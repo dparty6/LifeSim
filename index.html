@@ -34,6 +34,26 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
 .person.sel canvas{outline:3px solid #fff;border-radius:50%}
 #msg{position:absolute;bottom:18px;left:12px;right:12px;text-align:center;color:#fff;background:rgba(30,30,30,.88);border-radius:14px;padding:10px;font-size:14px;z-index:5}
 .sheet{position:absolute;inset:0;z-index:20;background:var(--bg);color:var(--fg);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 30px;display:none}
+#cwrap{position:absolute;inset:0;z-index:25;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 14px;box-sizing:border-box}
+#ccard{background:var(--bg);color:var(--fg);border-radius:28px;width:100%;max-height:100%;display:flex;flex-direction:column;padding:22px 20px 16px;box-sizing:border-box}
+#ccard h2{margin:0 0 14px;font-size:24px;font-weight:400}
+#ctabs{flex:none}
+#chead{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:10px}
+#cscroll{flex:1;overflow-y:auto;min-height:120px;padding-bottom:6px}
+.clabel{margin:14px 0 6px;font-size:14px;font-weight:600;letter-spacing:.1px}
+.orow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:1px 0}
+.orow::-webkit-scrollbar{display:none}
+.obtn,.fbtn{flex:none;height:40px;border-radius:20px;padding:0 14px;font-size:14px;font-weight:500;white-space:nowrap}
+.obtn{background:transparent;border:1px solid var(--line);color:#6aa3ff}
+.fbtn,.obtn.on{background:#6aa3ff;border:1px solid #6aa3ff;color:#0d2d5c}
+.sw{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid #888;box-sizing:border-box}
+.sw.on{border:3px solid #6aa3ff}
+#cbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+#cbtns .obtn,#cbtns .fbtn{padding:0 22px}
+.cnote{font-size:13px;color:var(--mut);margin:6px 0}
+.cinp{width:100%;box-sizing:border-box;height:56px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:16px;padding:0 14px;-webkit-user-select:text;user-select:text}
+.step{display:flex;align-items:center;gap:10px;font-size:18px}
+.step button{height:34px;border-radius:17px;padding:0 16px;background:transparent;border:1px solid var(--line);color:#6aa3ff;font-size:16px}
 #setwrap{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.5);display:none;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 12px;box-sizing:border-box}
 #setcard{background:var(--bg);color:var(--fg);border-radius:26px;height:100%;display:flex;flex-direction:column;padding:16px 14px 6px;box-sizing:border-box}
 #settabs{display:flex;gap:6px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
@@ -89,19 +109,12 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
     <span style="display:none"><button id="imp"></button><button id="reset"></button></span>
   </div>
   <div class="rowb" id="chips"></div>
-  <span id="vtag" style="display:none">v10</span>
+  <span id="vtag" style="display:none">v11</span>
 </div>
 <div id="card"><button class="x" id="cx">×</button><div class="top"><div id="cface"></div><div><div class="nmx" id="cname"></div><div class="sub" id="csub"></div><div class="st" id="cst"></div></div></div><div id="needs"></div><button class="hm" id="chm">Set home</button><button class="hm" id="cfav" style="background:var(--btn);color:var(--fg)">Favorite</button><button class="rm" id="crm">Remove this person</button></div>
 <div id="msg">Loading the map…</div>
 <div id="setwrap"><div id="setcard"><div id="settabs"></div><div id="setbody"></div></div></div>
-<div class="sheet" id="sheet">
-  <h2>Create a person</h2>
-  <div id="prev"></div>
-  <input id="nm" placeholder="Name" maxlength="20">
-  <div class="gnd"><button id="gM">Male</button><button id="gF">Female</button><button id="gN">Any</button></div>
-  <div id="opts"></div>
-  <div class="btns"><button id="rand">Random</button><button id="cancel">Cancel</button><button class="go" id="ok">Create</button></div>
-</div>
+<div id="cwrap"><div id="ccard"><h2>New person</h2><div id="chead"></div><div id="ctabs"></div><div id="cscroll"></div><div id="cbtns"><button class="obtn" id="cancel">Cancel</button><button class="fbtn" id="ok">Create</button></div></div></div>
 <script>
 // ---- The game's face drawing, ported from the Android app (FaceRenderer.kt) ----
 var Palette={
@@ -354,7 +367,7 @@ function select(p){
 }
 function updateCard(){
   var p=selected;if(!p)return;
-  document.getElementById("csub").textContent=Palette.hairStyles[p.look.hairStyle]+" hair";
+  document.getElementById("csub").textContent=(p.age!=null?p.age+" • ":"")+(p.gender||"")+(p.gender?" • ":"")+Palette.hairStyles[p.look.hairStyle]+" hair";
   document.getElementById("cst").textContent=statusText(p);
   document.getElementById("chm").textContent=p.home?"Move home":"Set home";
   document.getElementById("cfav").textContent=p.fav?"Remove favorite":"Favorite";
@@ -370,57 +383,69 @@ document.getElementById("crm").onclick=function(){
   select(null);save();buildChips();
 };
 
-// ---- create-a-person screen ----
-var OPTS=[
- ["Skin","skin",8,function(i){return "Tone "+(i+1)}],
- ["Hair style","hairStyle",13,function(i){return Palette.hairStyles[i]}],
- ["Hair color","hair",13,function(i){return "Color "+(i+1)}],
- ["Eyes","eyes",8,function(i){return "Color "+(i+1)}],
- ["Eye style","eyeStyle",5,function(i){return Palette.eyeStyles[i]}],
- ["Brows","brows",4,function(i){return Palette.brows[i]}],
- ["Nose","nose",3,function(i){return Palette.noses[i]}],
- ["Mouth","mouth",6,function(i){return Palette.mouths[i]}],
- ["Facial hair","beard",5,function(i){return Palette.beards[i]}],
- ["Marks","marks",4,function(i){return Palette.marks[i]}],
- ["Accessory","accessory",6,function(i){return Palette.accessories[i]}],
- ["Glasses","glasses",2,function(i){return i?"On":"Off"}],
- ["Top","top",4,function(i){return Palette.tops[i]}],
- ["Outfit color","outfit",12,function(i){return "Color "+(i+1)}]
-];
-var draft=null,gender="A";
-function val(k){return k==="glasses"?(draft.look.glasses?1:0):draft.look[k]}
-function setVal(k,n){draft.look[k]=k==="glasses"?!!n:n}
-function drawPrev(){var d=document.getElementById("prev");d.innerHTML="";d.appendChild(faceCanvas(draft.look,150))}
-function buildOpts(){
-  var box=document.getElementById("opts");box.innerHTML="";
-  OPTS.forEach(function(o){
-    var row=document.createElement("div");row.className="row";
-    var l=document.createElement("div");l.className="l";l.textContent=o[0];
-    var v=document.createElement("div");v.className="v";v.textContent=o[3](val(o[1]));
-    function step(d){return function(){setVal(o[1],(val(o[1])+d+o[2])%o[2]);v.textContent=o[3](val(o[1]));drawPrev()}}
-    var a=document.createElement("button");a.textContent="‹";a.onclick=step(-1);
-    var b=document.createElement("button");b.textContent="›";b.onclick=step(1);
-    row.appendChild(l);row.appendChild(a);row.appendChild(v);row.appendChild(b);box.appendChild(row);
-  });
+// ---- create-a-person dialog (same layout as the Android "New person" dialog) ----
+var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],MDAYS=[31,28,31,30,31,30,31,31,30,31,30,31];
+var GENDERS=[["Male","M"],["Female","F"],["Nonbinary","A"]],ORIENTS=["Straight","Gay / lesbian","Bisexual","Pansexual","Asexual"];
+var draft=null;
+function gcode(){return GENDERS[draft.gender][1]}
+function drawPrev(){var d=document.getElementById("chead");d.innerHTML="";var c=faceCanvas(draft.look,192);c.style.width="96px";c.style.height="96px";d.appendChild(c);
+  var r=document.createElement("button");r.className="obtn";r.textContent="Random look";r.onclick=function(){draft.look=randomLook(gcode());drawPrev();renderCreate()};d.appendChild(r)}
+function optRow(labels,sel,pick){
+  var row=document.createElement("div");row.className="orow";
+  labels.forEach(function(l,i){var b=document.createElement("button");b.className="obtn"+(i===sel?" on":"");b.textContent=l;b.onclick=function(){pick(i)};row.appendChild(b)});
+  return row;
 }
-function setGender(g){gender=g;["M","F","A"].forEach(function(x){document.getElementById("g"+(x==="A"?"N":x)).classList.toggle("on",x===g)})}
-function reroll(){draft.look=randomLook(gender);buildOpts();drawPrev()}
+function swRow(cols,sel,pick){
+  var row=document.createElement("div");row.className="orow";row.style.gap="8px";
+  cols.forEach(function(c,i){var b=document.createElement("button");b.className="sw"+(i===sel?" on":"");b.style.background=hex(c);b.onclick=function(){pick(i)};row.appendChild(b)});
+  return row;
+}
+function addLabel(box,t){var d=document.createElement("div");d.className="clabel";d.textContent=t;box.appendChild(d)}
+function stepper(v,min,max,set){
+  var d=document.createElement("div");d.className="step";
+  var m=document.createElement("button");m.textContent="-";var n=document.createElement("span");n.textContent=v;var p=document.createElement("button");p.textContent="+";
+  m.onclick=function(){set(Math.max(min,v-1))};p.onclick=function(){set(Math.min(max,v+1))};
+  d.appendChild(m);d.appendChild(n);d.appendChild(p);return d;
+}
+function renderCreate(){
+  var L=draft.look,box=document.getElementById("cscroll"),top=box.scrollTop;box.innerHTML="";
+  var tabs=document.getElementById("ctabs");tabs.innerHTML="";tabs.className="orow";tabs.style.margin="4px 0";
+  tabs.appendChild(optRow(["Look","About"],draft.tab,function(i){draft.tab=i;box.scrollTop=0;renderCreate()}));
+  function K(label,key,list){addLabel(box,label);box.appendChild(optRow(list,L[key],function(i){L[key]=i;drawPrev();renderCreate()}))}
+  function S(label,key,cols){addLabel(box,label);box.appendChild(swRow(cols,L[key],function(i){L[key]=i;drawPrev();renderCreate()}))}
+  if(draft.tab===0){
+    S("Skin","skin",Palette.skin);K("Hair style","hairStyle",Palette.hairStyles);S("Hair color","hair",Palette.hair);
+    K("Eyes","eyeStyle",Palette.eyeStyles);var sp=document.createElement("div");sp.style.height="6px";box.appendChild(sp);box.appendChild(swRow(Palette.eyes,L.eyes,function(i){L.eyes=i;drawPrev();renderCreate()}));
+    K("Eyebrows","brows",Palette.brows);K("Nose","nose",Palette.noses);K("Expression","mouth",Palette.mouths);K("Facial hair","beard",Palette.beards);K("Face marks","marks",Palette.marks);
+    addLabel(box,"Glasses");box.appendChild(optRow(["No","Yes"],L.glasses?1:0,function(i){L.glasses=i===1;drawPrev();renderCreate()}));
+    K("Extras","accessory",Palette.accessories);K("Top","top",Palette.tops);S("Outfit color (ring on the map)","outfit",Palette.outfit);
+  }else{
+    var nm=document.createElement("input");nm.className="cinp";nm.placeholder="Name";nm.value=draft.name;nm.oninput=function(){draft.name=nm.value};
+    var wrap=document.createElement("div");wrap.style.cssText="display:flex;gap:8px;align-items:center;margin-top:6px";wrap.appendChild(nm);
+    var rb=document.createElement("button");rb.className="obtn";rb.textContent="New name";rb.onclick=function(){draft.name=pick(FIRST);renderCreate()};wrap.appendChild(rb);box.appendChild(wrap);
+    addLabel(box,"Gender");box.appendChild(optRow(GENDERS.map(function(g){return g[0]}),draft.gender,function(i){draft.gender=i;renderCreate()}));
+    addLabel(box,"Orientation");box.appendChild(optRow(ORIENTS,draft.orient,function(i){draft.orient=i;renderCreate()}));
+    addLabel(box,"Age");box.appendChild(stepper(draft.age,0,100,function(v){draft.age=v;renderCreate()}));
+    addLabel(box,"Birthday");box.appendChild(optRow(MONTHS,draft.bm,function(i){draft.bm=i;draft.bd=Math.min(draft.bd,MDAYS[i]);renderCreate()}));
+    var sp2=document.createElement("div");sp2.style.height="8px";box.appendChild(sp2);
+    box.appendChild(stepper(Math.min(draft.bd,MDAYS[draft.bm]),1,MDAYS[draft.bm],function(v){draft.bd=v;renderCreate()}));
+    var nt=document.createElement("div");nt.className="cnote";nt.style.marginTop="14px";nt.textContent="Dreams, hobbies and how they get around come with the next updates.";box.appendChild(nt);
+  }
+  box.scrollTop=top;
+}
 function openCreate(){
-  draft={name:"",look:randomLook("A")};setGender("A");
-  document.getElementById("nm").value="";document.getElementById("nm").placeholder=pick(FIRST);
-  buildOpts();drawPrev();document.getElementById("sheet").style.display="block";document.getElementById("sheet").scrollTop=0;
+  draft={name:"",look:randomLook("M"),gender:0,orient:0,age:25,bm:Math.floor(Math.random()*12),bd:1+Math.floor(Math.random()*28),tab:0};
+  draft.name=pick(FIRST);
+  drawPrev();renderCreate();document.getElementById("cwrap").style.display="flex";document.getElementById("cscroll").scrollTop=0;
 }
-document.getElementById("gM").onclick=function(){setGender("M");reroll()};
-document.getElementById("gF").onclick=function(){setGender("F");reroll()};
-document.getElementById("gN").onclick=function(){setGender("A");reroll()};
-document.getElementById("rand").onclick=reroll;
-document.getElementById("cancel").onclick=function(){document.getElementById("sheet").style.display="none"};
+document.getElementById("cancel").onclick=function(){document.getElementById("cwrap").style.display="none"};
 document.getElementById("ok").onclick=function(){
-  var nm=document.getElementById("nm").value.trim()||document.getElementById("nm").placeholder;
+  var nm=(draft.name||"").trim()||"Unnamed";
   var c=map.getCenter();
-  var p={lng:c.lng+(Math.random()-.5)*0.0006,lat:c.lat+(Math.random()-.5)*0.0006,name:nm,look:draft.look,hunger:80,energy:80,fun:70};
+  var p={lng:c.lng+(Math.random()-.5)*0.0006,lat:c.lat+(Math.random()-.5)*0.0006,name:nm,look:draft.look,hunger:80,energy:80,fun:70,
+    gender:GENDERS[draft.gender][0],orient:ORIENTS[draft.orient],age:draft.age,bm:draft.bm,bd:Math.min(draft.bd,MDAYS[draft.bm])};
   state.people.push(p);addMarker(p);save();buildChips();
-  document.getElementById("sheet").style.display="none";select(p);
+  document.getElementById("cwrap").style.display="none";select(p);
 };
 document.getElementById("add").onclick=openCreate;
 document.getElementById("reset").onclick=function(){if(confirm("Erase everyone and start over?")){resetting=true;state.people=[];try{localStorage.clear()}catch(e){}location.href=location.pathname+"?fresh="+Date.now()}};
@@ -746,7 +771,7 @@ function renderSettings(){
   }else if(tab==="Saves"){
     b+='<h4>Saves</h4><p>Everything saves by itself on this device, in this browser.</p><button class="wide red" id="s_reset">Erase everyone and start over</button>';
   }else{
-    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Use Import places to add more.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v10</p>';
+    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Use Import places to add more.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v11</p>';
   }
   var body=document.getElementById("setbody");body.innerHTML=b;
   Array.prototype.forEach.call(document.querySelectorAll("#settabs .tab"),function(x){x.onclick=function(){tab=x.getAttribute("data-t");renderSettings()}});
