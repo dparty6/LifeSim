@@ -39,15 +39,18 @@ button.pill{background:#4d8dff}
 .need i{flex:1;height:8px;border-radius:4px;background:#3a3a3c;overflow:hidden}
 .need b{display:block;height:100%;border-radius:4px}
 #card .x{position:absolute;right:10px;top:6px;background:none;border:0;color:#aaa;font-size:22px}
+#card .hm{margin-top:10px;margin-right:8px;background:#4d8dff;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:14px}
+#card .st{font-size:13px;color:#8ec5ff;margin-top:4px}
+.home canvas{display:block;filter:drop-shadow(0 1px 3px #0009)}
 #card .rm{margin-top:10px;background:#3a3a3c;color:#ff8a80;border:0;border-radius:10px;padding:8px 12px;font-size:14px}
 </style></head><body>
 <div id="map"></div>
 <div id="bar">
-  <span class="pill" id="clock">--</span><span class="pill" style="font-size:12px;padding:10px 10px">v4</span>
+  <span class="pill" id="clock">--</span><span class="pill" style="font-size:12px;padding:10px 10px">v5</span>
   <button class="pill" id="add">+ Person</button>
   <button class="pill" id="reset">Reset</button>
 </div>
-<div id="card"><button class="x" id="cx">×</button><div class="top"><div id="cface"></div><div><div class="nmx" id="cname"></div><div class="sub" id="csub"></div></div></div><div id="needs"></div><button class="rm" id="crm">Remove this person</button></div>
+<div id="card"><button class="x" id="cx">×</button><div class="top"><div id="cface"></div><div><div class="nmx" id="cname"></div><div class="sub" id="csub"></div><div class="st" id="cst"></div></div></div><div id="needs"></div><button class="hm" id="chm">🏠 Set home</button><button class="rm" id="crm">Remove this person</button></div>
 <div id="msg">Loading the map…</div>
 <div class="sheet" id="sheet">
   <h2>Create a person</h2>
@@ -280,7 +283,7 @@ state.people.forEach(function(p,i){
 if(!state.people.length)state.people.push({lng:START[0],lat:START[1],name:"You",look:randomLook("A"),hunger:80,energy:80,fun:70});
 
 var map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/liberty",center:START,zoom:16.5,attributionControl:true});
-map.on("load",function(){document.getElementById("msg").textContent=(saved?"Welcome back — your people are where you left them. ":"")+"People walk the real roads. Tap a person to see them. Tap + Person to make someone new."});
+map.on("load",function(){document.getElementById("msg").textContent=(saved?"Welcome back — your people are where you left them. ":"")+"People walk the real roads. Tap a person, then Set home. Tap + Person to make someone new."});
 map.on("error",function(){document.getElementById("msg").textContent="The map couldn't load — check your connection."});
 
 var markers=[],selected=null;
@@ -292,7 +295,7 @@ function addMarker(p){
   markers.push({p:p,el:el,m:new maplibregl.Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(map)});
 }
 state.people.forEach(addMarker);
-map.on("click",function(){select(null)});
+map.on("click",function(){if(!picking)select(null)});
 
 // ---- person card ----
 function bar(label,v,col){return '<div class="need"><span>'+label+'</span><i><b style="width:'+Math.max(0,Math.min(100,v))+'%;background:'+col+'"></b></i></div>'}
@@ -309,13 +312,15 @@ function select(p){
 function updateCard(){
   var p=selected;if(!p)return;
   document.getElementById("csub").textContent=Palette.hairStyles[p.look.hairStyle]+" hair";
+  document.getElementById("cst").textContent=statusText(p);
+  document.getElementById("chm").textContent=p.home?"🏠 Move home":"🏠 Set home";
   document.getElementById("needs").innerHTML=bar("Hunger",p.hunger,"#ff9800")+bar("Energy",p.energy,"#4caf50")+bar("Fun",p.fun,"#4d8dff");
 }
 document.getElementById("cx").onclick=function(){select(null)};
 document.getElementById("crm").onclick=function(){
   if(!selected)return;
   if(state.people.length<=1){document.getElementById("msg").textContent="Keep at least one person on the map.";return}
-  var i=state.people.indexOf(selected);state.people.splice(i,1);
+  if(selected.homeMk)selected.homeMk.remove();var i=state.people.indexOf(selected);state.people.splice(i,1);
   markers=markers.filter(function(o){if(o.p===selected){o.m.remove();return false}return true});
   select(null);save();
 };
@@ -434,9 +439,86 @@ function walkPerson(p,dt){
   }
 }
 
+// ---- homes and a daily routine ----
+var homeMarkers=[],picking=null;
+function houseCanvas(col){
+  var c=document.createElement("canvas");c.width=c.height=44;var g=c.getContext("2d");
+  var o=hex(Palette.outfit[col]);
+  g.fillStyle="#fff";g.beginPath();g.moveTo(22,3);g.lineTo(41,20);g.lineTo(35,20);g.lineTo(35,40);g.lineTo(9,40);g.lineTo(9,20);g.lineTo(3,20);g.closePath();g.fill();
+  g.fillStyle=o;g.beginPath();g.moveTo(22,6);g.lineTo(38,20);g.lineTo(6,20);g.closePath();g.fill();
+  g.fillStyle="#f3efe6";g.fillRect(12,20,20,17);
+  g.fillStyle=o;g.fillRect(19,26,7,11);g.fillStyle="#9ad";g.fillRect(13,23,5,5);g.fillRect(27,23,4,5);
+  return c;
+}
+function placeHomeMarker(p){
+  if(p.homeMk){p.homeMk.remove();p.homeMk=null}
+  if(!p.home)return;
+  var el=document.createElement("div");el.className="home";el.appendChild(houseCanvas(p.look.outfit));
+  el.addEventListener("click",function(e){e.stopPropagation();select(p)});
+  p.homeMk=new maplibregl.Marker({element:el}).setLngLat([p.home.lng,p.home.lat]).addTo(map);
+}
+state.people.forEach(function(p){if(p.home)placeHomeMarker(p)});
+document.getElementById("chm").onclick=function(){
+  if(!selected)return;picking=selected;
+  document.getElementById("card").style.display="none";
+  document.getElementById("msg").textContent="Tap the map where "+picking.name+" lives.";
+};
+map.on("click",function(e){
+  if(!picking)return;
+  var p=picking;picking=null;
+  p.home={lng:e.lngLat.lng,lat:e.lngLat.lat};p.route=null;p.asleep=false;p.to=null;
+  placeHomeMarker(p);save();select(p);
+  document.getElementById("msg").textContent=p.name+" has a home now. At night they'll walk back and sleep until morning.";
+});
+function hourNow(){return Math.floor(state.minutes/60)%24}
+function isNight(){var h=hourNow();return h>=22||h<6}
+function statusText(p){
+  if(p.asleep)return "😴 Sleeping at home";
+  if(p.mode==="home")return "🚶 Heading home";
+  if(!p.home&&isNight())return "Out late (no home yet)";
+  return p.home?"Out and about":"Out and about — set a home!";
+}
+function routeTo(p){
+  var a=nearestNode(p.lng,p.lat,150),b=nearestNode(p.home.lng,p.home.lat,150);
+  if(!a||!b)return [];
+  if(a===b)return [a];
+  var par={},q=[a],i=0;par[a]=null;
+  while(i<q.length&&i<40000){
+    var k=q[i++];if(k===b)break;
+    var ns=NODES[k].n;
+    for(var j=0;j<ns.length;j++){if(!(ns[j] in par)){par[ns[j]]=k;q.push(ns[j])}}
+  }
+  if(!(b in par))return [];
+  var path=[],c=b;while(c){path.push(c);c=par[c]}
+  return path.reverse();
+}
+function stepToward(p,x,y,left){
+  var mx=MPD_Y*Math.cos(p.lat*Math.PI/180),dx=(x-p.lng)*mx,dy=(y-p.lat)*MPD_Y,d=Math.sqrt(dx*dx+dy*dy);
+  if(d<=left){p.lng=x;p.lat=y;return left-d}
+  p.lng+=dx/d*left/mx;p.lat+=dy/d*left/MPD_Y;return -1;
+}
+function personTick(p,dt,el){
+  var night=isNight();
+  if(p.home&&night){
+    if(p.asleep){p.energy=Math.min(100,p.energy+dt*0.6);el.style.opacity=0.45;return}
+    if(p.mode!=="home"){p.mode="home";p.route=null}
+    if(!p.route){p.route=routeTo(p);p.ri=0}
+    var left=7*dt;
+    while(left>0&&p.route&&p.ri<p.route.length){
+      var n=NODES[p.route[p.ri]];if(!n){p.ri++;continue}
+      left=stepToward(p,n.x,n.y,left);if(left>=0)p.ri++;
+    }
+    if(left>=0){left=stepToward(p,p.home.lng,p.home.lat,left>0?left:7*dt)}
+    if(Math.abs(p.lng-p.home.lng)<1e-9&&Math.abs(p.lat-p.home.lat)<1e-9){p.asleep=true;p.mode="";p.route=null}
+    return;
+  }
+  if(p.asleep||p.mode==="home"){p.asleep=false;p.mode="";p.route=null;p.to=null;p.prev=null;el.style.opacity=1}
+  walkPerson(p,dt);
+}
+
 function clockText(m){var h=Math.floor(m/60)%24,mm=Math.floor(m%60),ap=h>=12?"PM":"AM",h12=h%12||12;return h12+":"+(mm<10?"0":"")+mm+" "+ap}
 var resetting=false;
-function save(){if(resetting)return;try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function save(){if(resetting)return;try{localStorage.setItem(KEY,JSON.stringify(state,function(k,v){return (k==="homeMk"||k==="route")?undefined:v}))}catch(e){}}
 
 var last=performance.now(),cardT=0;
 function tick(now){
@@ -445,7 +527,7 @@ function tick(now){
   document.getElementById("clock").textContent=clockText(state.minutes);
   state.people.forEach(function(p){p.hunger-=dt*0.15;p.energy-=dt*0.08;p.fun-=dt*0.1;
     if(p.hunger<5)p.hunger=5;if(p.energy<5)p.energy=5;if(p.fun<5)p.fun=5});
-  markers.forEach(function(o){walkPerson(o.p,dt);o.m.setLngLat([o.p.lng,o.p.lat])});
+  markers.forEach(function(o){personTick(o.p,dt,o.el);o.m.setLngLat([o.p.lng,o.p.lat])});
   cardT+=dt;if(cardT>1){cardT=0;updateCard()}
   requestAnimationFrame(tick);
 }
