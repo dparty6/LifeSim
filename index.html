@@ -46,7 +46,7 @@ button.pill{background:#4d8dff}
 </style></head><body>
 <div id="map"></div>
 <div id="bar">
-  <span class="pill" id="clock">--</span><span class="pill" style="font-size:12px;padding:10px 10px">v5</span>
+  <span class="pill" id="clock">--</span><span class="pill" style="font-size:12px;padding:10px 10px">v6</span>
   <button class="pill" id="add">+ Person</button>
   <button class="pill" id="reset">Reset</button>
 </div>
@@ -283,7 +283,7 @@ state.people.forEach(function(p,i){
 if(!state.people.length)state.people.push({lng:START[0],lat:START[1],name:"You",look:randomLook("A"),hunger:80,energy:80,fun:70});
 
 var map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/liberty",center:START,zoom:16.5,attributionControl:true});
-map.on("load",function(){document.getElementById("msg").textContent=(saved?"Welcome back — your people are where you left them. ":"")+"People walk the real roads. Tap a person, then Set home. Tap + Person to make someone new."});
+map.on("load",function(){document.getElementById("msg").textContent=(saved?"Welcome back — your people are where you left them. ":"")+"People walk the real roads. Hungry people go eat. Tap a person, then Set home. Tap + Person to make someone new."});
 map.on("error",function(){document.getElementById("msg").textContent="The map couldn't load — check your connection."});
 
 var markers=[],selected=null;
@@ -393,7 +393,8 @@ function addLine(c){
     prev=k;
   }
 }
-var gTimer=null,roadsReady=false;
+var gTimer=null,roadsReady=false,POIS=[],POIKEYS={};
+var FOODRE=/restaurant|fast_food|cafe|bakery|ice_cream|food_court|pub|bar|deli/i,FUNRE=/attraction|amusement|theme_park|park|playground|cinema|theatre|zoo|museum|stadium|water_park|garden|beach/i;
 function loadRoads(){
   try{
     var fs=map.querySourceFeatures("openmaptiles",{sourceLayer:"transportation"});
@@ -404,6 +405,16 @@ function loadRoads(){
       else if(g.type==="MultiLineString")g.coordinates.forEach(addLine);
     });
     roadsReady=NODECOUNT>0;
+    var ps=map.querySourceFeatures("openmaptiles",{sourceLayer:"poi"});
+    ps.forEach(function(f){
+      var g=f.geometry,pr=f.properties||{};if(!g||g.type!=="Point")return;
+      var c=(pr["class"]||"")+" "+(pr.subclass||""),kind=null;
+      if(FOODRE.test(c))kind="food";else if(FUNRE.test(c))kind="fun";
+      if(!kind)return;
+      var key=kind+g.coordinates[0].toFixed(5)+","+g.coordinates[1].toFixed(5);
+      if(POIKEYS[key]||POIS.length>3000)return;POIKEYS[key]=1;
+      POIS.push({kind:kind,x:g.coordinates[0],y:g.coordinates[1],name:pr.name||""});
+    });
   }catch(e){}
 }
 function queueRoads(){clearTimeout(gTimer);gTimer=setTimeout(loadRoads,400)}
@@ -474,12 +485,15 @@ function hourNow(){return Math.floor(state.minutes/60)%24}
 function isNight(){var h=hourNow();return h>=22||h<6}
 function statusText(p){
   if(p.asleep)return "😴 Sleeping at home";
+  if(p.doing)return (p.doing==="food"?"🍽 Eating at ":"🎡 Having fun at ")+(p.errand&&p.errand.name?p.errand.name:(p.doing==="food"?"a restaurant":"a fun spot"));
+  if(p.errand)return (p.errand.kind==="food"?"🚶 Heading to eat at ":"🚶 Heading to ")+(p.errand.name||(p.errand.kind==="food"?"a restaurant":"a fun spot"));
   if(p.mode==="home")return "🚶 Heading home";
   if(!p.home&&isNight())return "Out late (no home yet)";
   return p.home?"Out and about":"Out and about — set a home!";
 }
-function routeTo(p){
-  var a=nearestNode(p.lng,p.lat,150),b=nearestNode(p.home.lng,p.home.lat,150);
+function routeTo(p){return routeXY(p,p.home.lng,p.home.lat)}
+function routeXY(p,tx,ty){
+  var a=nearestNode(p.lng,p.lat,150),b=nearestNode(tx,ty,150);
   if(!a||!b)return [];
   if(a===b)return [a];
   var par={},q=[a],i=0;par[a]=null;
@@ -501,7 +515,7 @@ function personTick(p,dt,el){
   var night=isNight();
   if(p.home&&night){
     if(p.asleep){p.energy=Math.min(100,p.energy+dt*0.6);el.style.opacity=0.45;return}
-    if(p.mode!=="home"){p.mode="home";p.route=null}
+    if(p.mode!=="home"){p.mode="home";p.route=null;p.errand=null;p.doing=null}
     if(!p.route){p.route=routeTo(p);p.ri=0}
     var left=7*dt;
     while(left>0&&p.route&&p.ri<p.route.length){
@@ -513,12 +527,43 @@ function personTick(p,dt,el){
     return;
   }
   if(p.asleep||p.mode==="home"){p.asleep=false;p.mode="";p.route=null;p.to=null;p.prev=null;el.style.opacity=1}
+  if(errandTick(p,dt))return;
   walkPerson(p,dt);
+}
+function nearestPoi(p,kind){
+  var best=null,bd=1e18,mx=MPD_Y*Math.cos(p.lat*Math.PI/180);
+  POIS.forEach(function(q){if(q.kind!==kind)return;var dx=(q.x-p.lng)*mx,dy=(q.y-p.lat)*MPD_Y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=q}});
+  return best&&bd<500*500?best:null;           // only places within about 500 m
+}
+function errandTick(p,dt){
+  if(p.doing){                                   // busy: enjoying it
+    p.until-=dt;
+    if(p.doing==="food")p.hunger=Math.min(100,p.hunger+dt*9);else p.fun=Math.min(100,p.fun+dt*9);
+    if(p.until<=0){p.doing=null;p.errand=null;p.route=null;p.to=null;p.prev=null;p.cool=20}
+    return true;
+  }
+  if(!p.errand){
+    p.cool=(p.cool||0)-dt;
+    if(p.cool>0||!roadsReady)return false;
+    var kind=p.hunger<35?"food":(p.fun<30?"fun":null);
+    if(!kind)return false;
+    var q=nearestPoi(p,kind);
+    if(!q){p.cool=10;return false}
+    p.errand={kind:kind,x:q.x,y:q.y,name:q.name};p.route=routeXY(p,q.x,q.y);p.ri=0;
+  }
+  var e=p.errand,left=7*dt;
+  while(left>0&&p.route&&p.ri<p.route.length){
+    var n=NODES[p.route[p.ri]];if(!n){p.ri++;continue}
+    left=stepToward(p,n.x,n.y,left);if(left>=0)p.ri++;
+  }
+  if(left>=0)left=stepToward(p,e.x,e.y,left>0?left:7*dt);
+  if(Math.abs(p.lng-e.x)<1e-9&&Math.abs(p.lat-e.y)<1e-9){p.doing=e.kind;p.until=8}
+  return true;
 }
 
 function clockText(m){var h=Math.floor(m/60)%24,mm=Math.floor(m%60),ap=h>=12?"PM":"AM",h12=h%12||12;return h12+":"+(mm<10?"0":"")+mm+" "+ap}
 var resetting=false;
-function save(){if(resetting)return;try{localStorage.setItem(KEY,JSON.stringify(state,function(k,v){return (k==="homeMk"||k==="route")?undefined:v}))}catch(e){}}
+function save(){if(resetting)return;try{localStorage.setItem(KEY,JSON.stringify(state,function(k,v){return (k==="homeMk"||k==="route"||k==="errand")?undefined:v}))}catch(e){}}
 
 var last=performance.now(),cardT=0;
 function tick(now){
