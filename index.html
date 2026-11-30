@@ -46,8 +46,9 @@ button.pill{background:#4d8dff}
 </style></head><body>
 <div id="map"></div>
 <div id="bar">
-  <span class="pill" id="clock">--</span><span class="pill" style="font-size:12px;padding:10px 10px">v6</span>
+  <span class="pill" id="clock">--</span><span class="pill" style="font-size:12px;padding:10px 10px">v7</span>
   <button class="pill" id="add">+ Person</button>
+  <button class="pill" id="imp">📥 Import</button>
   <button class="pill" id="reset">Reset</button>
 </div>
 <div id="card"><button class="x" id="cx">×</button><div class="top"><div id="cface"></div><div><div class="nmx" id="cname"></div><div class="sub" id="csub"></div><div class="st" id="cst"></div></div></div><div id="needs"></div><button class="hm" id="chm">🏠 Set home</button><button class="rm" id="crm">Remove this person</button></div>
@@ -274,6 +275,7 @@ var FIRST=["Alex","Sam","Jordan","Taylor","Riley","Casey","Morgan","Jamie","Aver
 var state; try{state=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 var saved=!!state;
 if(!state) state={minutes:8*60,people:[]};
+if(!state.places)state.places=[];
 // old saves (emoji people) get a face and a name
 state.people.forEach(function(p,i){
   if(!p.look)p.look=randomLook("A");
@@ -283,7 +285,7 @@ state.people.forEach(function(p,i){
 if(!state.people.length)state.people.push({lng:START[0],lat:START[1],name:"You",look:randomLook("A"),hunger:80,energy:80,fun:70});
 
 var map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/liberty",center:START,zoom:16.5,attributionControl:true});
-map.on("load",function(){document.getElementById("msg").textContent=(saved?"Welcome back — your people are where you left them. ":"")+"People walk the real roads. Hungry people go eat. Tap a person, then Set home. Tap + Person to make someone new."});
+map.on("load",function(){document.getElementById("msg").textContent=(saved?"Welcome back — your people are where you left them. ":"")+"People walk the real roads. Tap Import to bring in real places. Tap a person, then Set home. Tap + Person to make someone new."});
 map.on("error",function(){document.getElementById("msg").textContent="The map couldn't load — check your connection."});
 
 var markers=[],selected=null;
@@ -450,6 +452,70 @@ function walkPerson(p,dt){
   }
 }
 
+// ---- import real places from OpenStreetMap for the area on screen ----
+var FOODAM=/^(restaurant|fast_food|cafe|bar|pub|ice_cream|food_court|biergarten)$/;
+var FOODSHOP=/^(supermarket|convenience|bakery|deli|greengrocer|butcher|confectionery|pastry|coffee|seafood|farm)$/;
+var FUNAM=/^(cinema|theatre|library|arts_centre|nightclub|community_centre|gym|bowling_alley|events_venue)$/;
+var FUNLEI=/^(park|playground|fitness_centre|sports_centre|garden|pitch|swimming_pool|golf_course|water_park|beach_resort|miniature_golf|amusement_arcade|stadium|dog_park)$/;
+var FUNTOUR=/^(attraction|museum|zoo|theme_park|gallery|aquarium|viewpoint|artwork)$/;
+function classify(t){
+  if(t.amenity&&FOODAM.test(t.amenity))return "food";
+  if(t.shop&&FOODSHOP.test(t.shop))return "food";
+  if(t.amenity&&FUNAM.test(t.amenity))return "fun";
+  if(t.leisure&&FUNLEI.test(t.leisure))return "fun";
+  if(t.tourism&&FUNTOUR.test(t.tourism))return "fun";
+  if(t.shop)return "fun";
+  return null;
+}
+function placesGeo(){
+  return {type:"FeatureCollection",features:state.places.map(function(q){return {type:"Feature",properties:{kind:q.kind},geometry:{type:"Point",coordinates:[q.x,q.y]}}})};
+}
+function refreshPlaces(){
+  try{
+    if(map.getSource("places")){map.getSource("places").setData(placesGeo());return}
+    map.addSource("places",{type:"geojson",data:placesGeo()});
+    map.addLayer({id:"places-dots",type:"circle",source:"places",minzoom:14,paint:{"circle-radius":4,"circle-stroke-width":1.5,"circle-stroke-color":"#fff","circle-color":["match",["get","kind"],"food","#ff9800","#4d8dff"]}});
+  }catch(e){}
+}
+map.on("load",refreshPlaces);
+async function overpass(q){
+  var urls=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"],err;
+  for(var i=0;i<urls.length;i++){
+    try{
+      var r=await fetch(urls[i],{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}});
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      return await r.json();
+    }catch(e){err=e}
+  }
+  throw err;
+}
+function parsePlaces(json){
+  var seen={};state.places.forEach(function(q){seen[q.id]=1});
+  var added=0,f=0,u=0;
+  (json.elements||[]).forEach(function(e){
+    var t=e.tags||{};var x=e.lon!=null?e.lon:(e.center&&e.center.lon),y=e.lat!=null?e.lat:(e.center&&e.center.lat);
+    if(x==null||y==null)return;
+    var kind=classify(t);if(!kind)return;
+    var id=e.type+e.id;if(seen[id]||state.places.length>=4000)return;seen[id]=1;
+    state.places.push({id:id,kind:kind,x:x,y:y,name:t.name||""});added++;if(kind==="food")f++;else u++;
+  });
+  return {added:added,food:f,fun:u};
+}
+var importing=false;
+document.getElementById("imp").onclick=async function(){
+  if(importing)return;
+  var msg=document.getElementById("msg");
+  if(map.getZoom()<14.5){msg.textContent="Zoom in a bit first (to the neighborhood), then tap Import.";return}
+  var b=map.getBounds(),bb=b.getSouth()+","+b.getWest()+","+b.getNorth()+","+b.getEast();
+  var q='[out:json][timeout:25];(nwr["amenity"~"restaurant|fast_food|cafe|bar|pub|ice_cream|food_court|cinema|theatre|library|arts_centre|nightclub|community_centre|gym|bowling_alley"]('+bb+');nwr["shop"]('+bb+');nwr["leisure"~"park|playground|fitness_centre|sports_centre|garden|swimming_pool|golf_course|water_park|miniature_golf|amusement_arcade|stadium|dog_park"]('+bb+');nwr["tourism"~"attraction|museum|zoo|theme_park|gallery|aquarium"]('+bb+'););out center 1500;';
+  importing=true;msg.textContent="Importing places from OpenStreetMap…";
+  try{
+    var json=await overpass(q);var r=parsePlaces(json);save();refreshPlaces();
+    msg.textContent=r.added?("Imported "+r.added+" places ("+r.food+" food, "+r.fun+" fun). People will use them now. You have "+state.places.length+" in total."):"No new places found here (already imported, or none mapped).";
+  }catch(e){msg.textContent="Import failed — check your connection and try again in a moment."}
+  importing=false;
+};
+
 // ---- homes and a daily routine ----
 var homeMarkers=[],picking=null;
 function houseCanvas(col){
@@ -532,7 +598,7 @@ function personTick(p,dt,el){
 }
 function nearestPoi(p,kind){
   var best=null,bd=1e18,mx=MPD_Y*Math.cos(p.lat*Math.PI/180);
-  POIS.forEach(function(q){if(q.kind!==kind)return;var dx=(q.x-p.lng)*mx,dy=(q.y-p.lat)*MPD_Y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=q}});
+  POIS.concat(state.places).forEach(function(q){if(q.kind!==kind)return;var dx=(q.x-p.lng)*mx,dy=(q.y-p.lat)*MPD_Y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=q}});
   return best&&bd<500*500?best:null;           // only places within about 500 m
 }
 function errandTick(p,dt){
