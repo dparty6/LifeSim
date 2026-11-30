@@ -50,6 +50,17 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
 .sw.on{border:3px solid #6aa3ff}
 #cbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 #cbtns .obtn,#cbtns .fbtn{padding:0 22px}
+#addcard{height:auto;max-height:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips .obtn{height:40px;padding:0 12px 0 8px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.chips .obtn[data-c]{padding:0 12px}
+.gi{flex:none;display:block}
+.ih{display:flex;align-items:center;gap:8px}
+#pcard .t{display:flex;align-items:center;gap:8px}
+.chips .obtn.big{height:40px}
+#pcard{position:absolute;left:10px;right:10px;bottom:70px;z-index:9;background:var(--bg);color:var(--fg);border-radius:16px;padding:14px;display:none}
+#pcard .t{font-size:20px;font-weight:600}#pcard .s{font-size:14px;color:var(--mut);margin:2px 0 10px}
+#pcard .r{display:flex;gap:8px;flex-wrap:wrap}
 .cmonth{display:flex;align-items:center;justify-content:space-between;margin:6px 0 8px}
 .cmonth button{background:none;border:0;color:#6aa3ff;font-size:20px;padding:6px 14px}
 .cmonth span{font-size:19px;font-weight:500}
@@ -69,15 +80,15 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
 .cinp{width:100%;box-sizing:border-box;height:56px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:16px;padding:0 14px;-webkit-user-select:text;user-select:text}
 .step{display:flex;align-items:center;gap:10px;font-size:18px}
 .step button{height:34px;border-radius:17px;padding:0 16px;background:transparent;border:1px solid var(--line);color:#6aa3ff;font-size:16px}
-#setwrap,#calwrap{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.5);display:none;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 12px;box-sizing:border-box}
-#setcard,#calcard{background:var(--bg);color:var(--fg);border-radius:26px;height:100%;display:flex;flex-direction:column;padding:16px 14px 6px;box-sizing:border-box}
-#settabs,#caltabs{display:flex;gap:6px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+#setwrap,#calwrap,#addwrap{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.5);display:none;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 12px;box-sizing:border-box}
+#setcard,#calcard,#addcard{background:var(--bg);color:var(--fg);border-radius:26px;height:100%;display:flex;flex-direction:column;padding:16px 14px 6px;box-sizing:border-box}
+#settabs,#caltabs,#addtabs{display:flex;gap:6px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 .tab{flex:none;border:1.5px solid var(--line);background:transparent;color:#6aa3ff;border-radius:22px;padding:9px 13px;font-size:16px;font-weight:600}
 .tab.on{background:#6aa3ff;border-color:#6aa3ff;color:#0d2d5c}
-#setx,#calx{flex:none;margin-left:auto;background:none;border:0;color:#ff5252;font-size:32px;line-height:1;padding:0 4px}
-#setbody,#calbody{flex:1;overflow-y:auto;padding:10px 4px 30px}
-#setbody h4,#calbody h4{margin:22px 0 10px;font-size:17px;font-weight:600}
-#setbody p,#calbody p{color:var(--mut);font-size:14px;margin:6px 0}
+#setx,#calx,#addx{flex:none;margin-left:auto;background:none;border:0;color:#ff5252;font-size:32px;line-height:1;padding:0 4px}
+#setbody,#calbody,#addbody{flex:1;overflow-y:auto;padding:10px 4px 30px}
+#setbody h4,#calbody h4,#addbody h4{margin:22px 0 10px;font-size:17px;font-weight:600}
+#setbody p,#calbody p,#addbody p{color:var(--mut);font-size:14px;margin:6px 0}
 .seg{display:flex;gap:10px;flex-wrap:wrap}
 .seg button{border:1.5px solid var(--line);background:transparent;color:#6aa3ff;border-radius:24px;padding:13px 22px;font-size:17px;font-weight:600}
 .seg button.on{background:#6aa3ff;border-color:#6aa3ff;color:#0d2d5c}
@@ -124,11 +135,13 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
     <span style="display:none"><button id="imp"></button><button id="reset"></button></span>
   </div>
   <div class="rowb" id="chips"></div>
-  <span id="vtag" style="display:none">v14</span>
+  <span id="vtag" style="display:none">v15</span>
 </div>
 <div id="card"><button class="x" id="cx">×</button><div class="top"><div id="cface"></div><div><div class="nmx" id="cname"></div><div class="sub" id="csub"></div><div class="st" id="cst"></div></div></div><div id="needs"></div><button class="hm" id="chm">Set home</button><button class="hm" id="cfav" style="background:var(--btn);color:var(--fg)">Favorite</button><button class="rm" id="crm">Remove this person</button></div>
 <div id="msg">Loading the map…</div>
 <div id="calwrap"><div id="calcard"><div id="caltabs"></div><div id="calbody"></div></div></div>
+<div id="addwrap"><div id="addcard"><div id="addtabs"></div><div id="addbody"></div></div></div>
+<div id="pcard"></div>
 <div id="setwrap"><div id="setcard"><div id="settabs"></div><div id="setbody"></div></div></div>
 <div id="cwrap"><div id="ccard"><h2>New person</h2><div id="chead"></div><div id="ctabs"></div><div id="cscroll"></div><div id="cbtns"><button class="obtn" id="cancel">Cancel</button><button class="fbtn" id="ok">Create</button></div></div></div>
 <script>
@@ -355,7 +368,7 @@ state.people.forEach(function(p,i){
 if(!state.people.length)state.people.push({lng:START[0],lat:START[1],name:"You",look:randomLook("A"),hunger:80,energy:80,fun:70});
 
 var map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/liberty",center:START,zoom:16.5,attributionControl:true});
-map.on("load",function(){document.getElementById("msg").textContent=(saved?"Welcome back — your people are where you left them. ":"")+"People walk the real roads. Tap Import to bring in real places. Tap a person, then Set home. Tap + Person to make someone new."});
+map.on("load",function(){document.getElementById("msg").textContent=(saved?"Welcome back — your people are where you left them. ":"")+"People walk the real roads. Long-press the map to import real places. Tap a person, then Set home. Tap + Person to make someone new."});
 map.on("error",function(){document.getElementById("msg").textContent="The map couldn't load — check your connection."});
 
 var markers=[],selected=null;
@@ -536,77 +549,264 @@ function walkPerson(p,dt){
   }
 }
 
-// ---- import real places from OpenStreetMap for the area on screen ----
-var FOODAM=/^(restaurant|fast_food|cafe|bar|pub|ice_cream|food_court|biergarten)$/;
-var FOODSHOP=/^(supermarket|convenience|bakery|deli|greengrocer|butcher|confectionery|pastry|coffee|seafood|farm)$/;
-var FUNAM=/^(cinema|theatre|library|arts_centre|nightclub|community_centre|gym|bowling_alley|events_venue)$/;
-var FUNLEI=/^(park|playground|fitness_centre|sports_centre|garden|pitch|swimming_pool|golf_course|water_park|beach_resort|miniature_golf|amusement_arcade|stadium|dog_park)$/;
-var FUNTOUR=/^(attraction|museum|zoo|theme_park|gallery|aquarium|viewpoint|artwork)$/;
+// ---- places: business types, long-press menu and real-place import (same as the Android app) ----
+// [label, color, mealFactor (>0 sells meals), funFactor (>=0 is a place to have fun)]
+var BT={
+FOOD:["Food store","#43A047",1,-1],CONVENIENCE:["Convenience store","#FB8C00",1,-1],URGENT:["Urgent care","#E53935",0,-1],LIQUOR:["Liquor store","#8E24AA",0,1],
+GAS:["Gas / charging station","#1E88E5",0,-1],RESTAURANT:["Restaurant","#E65100",1.5,-1],CAFE:["Café","#6D4C41",.5,.5],BAR:["Bar","#FFB300",0,1.3],
+GYM:["Gym","#00897B",0,.7],PARK:["Park","#2E7D32",0,0],SCHOOL:["School","#3949AB",0,-1],BANK:["Bank","#455A64",0,-1],POLICE:["Police station","#1A237E",0,-1],
+FIRE:["Fire station","#B71C1C",0,-1],JAIL:["Jail","#37474F",0,-1],MECHANIC:["Auto repair","#546E7A",0,-1],COLLEGE:["College","#6A1B9A",0,-1],TAXI:["Taxi depot","#F9A825",0,-1],
+EMS:["Ambulance station","#C62828",0,-1],CINEMA:["Movie theater","#AD1457",0,1.2],ICE_CREAM:["Ice cream shop","#F06292",0,.4],PHARMACY:["Pharmacy","#00ACC1",0,-1],
+HOTEL:["Hotel","#5E35B1",0,-1],ELECTRICIAN_SHOP:["Electrician shop","#F9A825",0,-1],PLUMBER_SHOP:["Plumbing shop","#0277BD",0,-1],CARPENTER_SHOP:["Carpentry workshop","#8D6E63",0,-1],
+WELDING_SHOP:["Welding shop","#E64A19",0,-1],HVAC_SHOP:["HVAC company","#26C6DA",0,-1],CONSTRUCTION:["Construction site","#FFA000",0,-1],LANDSCAPING:["Landscaping company","#558B2F",0,-1],
+PAINTER_SHOP:["Painting company","#AB47BC",0,-1],THEATER:["Theater","#880E4F",0,1.4],MUSIC_VENUE:["Music venue","#4527A0",0,1.3],DANCE_STUDIO:["Dance studio","#EC407A",0,.8],
+TOWN_HALL:["Town hall","#546E7A",0,-1],STATE_HOUSE:["State capitol","#37474F",0,-1],NATIONAL_GOV:["National government","#263238",0,-1],COUNTY_BUILDING:["County building","#4E342E",0,-1],
+COURTHOUSE:["Courthouse","#5D4037",0,-1],LIBRARY:["Library","#2E7D32",0,0],SALON:["Hair salon","#AD1457",0,.4],BARBER:["Barber shop","#C62828",0,.4],NAIL_SALON:["Nail salon","#EC407A",0,.4],
+SPA:["Spa & massage","#7E57C2",0,.6],TATTOO:["Tattoo shop","#37474F",0,.3],LAUNDRY:["Laundromat & cleaners","#0288D1",0,-1],VET:["Veterinarian","#43A047",0,-1],
+CLOTHING:["Clothing store","#5C6BC0",0,.3],HARDWARE_STORE:["Hardware store","#E65100",0,-1],GARDEN_CENTER:["Garden center","#388E3C",0,-1],FAST_FOOD:["Fast food","#D32F2F",.6,-1],AMUSEMENT:["Amusement park","#E91E63",0,2]
+};
+var BCATS=[
+ ["First responders",["POLICE","FIRE","EMS","JAIL"]],["Medical",["URGENT","PHARMACY"]],
+ ["Shops",["FOOD","CONVENIENCE","LIQUOR","HARDWARE_STORE","GARDEN_CENTER","CLOTHING"]],["Food & drink",["RESTAURANT","FAST_FOOD","CAFE","BAR","ICE_CREAM"]],
+ ["Fun & fitness",["GYM","PARK","CINEMA"]],["Education",["SCHOOL","COLLEGE"]],["Travel & transport",["GAS","MECHANIC","TAXI","HOTEL"]],
+ ["Beauty & care",["SALON","BARBER","NAIL_SALON","SPA","TATTOO"]],["Services",["BANK","LAUNDRY","VET"]],
+ ["Trades",["ELECTRICIAN_SHOP","PLUMBER_SHOP","CARPENTER_SHOP","WELDING_SHOP","HVAC_SHOP","CONSTRUCTION","LANDSCAPING","PAINTER_SHOP"]],
+ ["Government",["TOWN_HALL","COUNTY_BUILDING","STATE_HOUSE","NATIONAL_GOV","COURTHOUSE","LIBRARY"]],["Performing arts",["THEATER","MUSIC_VENUE","DANCE_STUDIO"]]
+];
+(function(){var listed={};BCATS.forEach(function(c){c[1].forEach(function(k){listed[k]=1})});var o=Object.keys(BT).filter(function(k){return !listed[k]});if(o.length)BCATS.push(["Other",o])})();
+function kindOfType(t){var b=BT[t];if(!b)return null;if(b[2]>0)return "food";if(b[3]>=0)return "fun";return null}
+function isFoodSpot(q){return q.type?(BT[q.type]&&BT[q.type][2]>0):q.kind==="food"}
+function isFunSpot(q){return q.type?(BT[q.type]&&BT[q.type][3]>=0):q.kind==="fun"}
+
+function isCoffeeSpot(name,cuisine){
+  var c=(cuisine||"").toLowerCase().split(";").map(function(x){return x.trim()});
+  if(c.some(function(x){return ["coffee_shop","coffee","donut","tea","bubble_tea","cafe"].indexOf(x)>=0}))return true;
+  var n=(name||"").toLowerCase();
+  return ["dunkin","starbucks","tim hortons","dutch bros","peet's","peets","caribou coffee","scooter's coffee","biggby","krispy kreme","coffee","espresso","boba","bubble tea"].some(function(x){return n.indexOf(x)>=0});
+}
+function isFastFoodChain(name){
+  var n=(name||"").toLowerCase().replace(/’/g,"'");
+  return ["mcdonald","wendy's","wendys","burger king","taco bell","kfc","kentucky fried","subway","chick-fil-a","chick fil a","popeyes","arby's","sonic drive","five guys","whataburger","jack in the box","carl's jr","hardee's","in-n-out","panda express","chipotle","dairy queen","domino's","pizza hut","papa john","little caesars","culver's","white castle","jimmy john","jersey mike","qdoba","wingstop","zaxby","raising cane","checkers","rally's","el pollo loco","del taco","long john silver","firehouse subs","bojangles","church's chicken","captain d","freddy's","steak n shake","moe's southwest","wingstreet","papa murphy","cici's"].some(function(x){return n.indexOf(x)>=0});
+}
 function classify(t){
-  if(t.amenity&&FOODAM.test(t.amenity))return "food";
-  if(t.shop&&FOODSHOP.test(t.shop))return "food";
-  if(t.amenity&&FUNAM.test(t.amenity))return "fun";
-  if(t.leisure&&FUNLEI.test(t.leisure))return "fun";
-  if(t.tourism&&FUNTOUR.test(t.tourism))return "fun";
-  if(t.shop)return "fun";
+  var shop=t.shop||"",am=t.amenity||"",leisure=t.leisure||"",tourism=t.tourism||"",craft=t.craft||"",name=t.name||"";
+  function inn(v,a){return a.indexOf(v)>=0}
+  if(shop==="tattoo")return "TATTOO";
+  if(shop==="barber")return "BARBER";
+  if(shop==="hairdresser")return /barber/i.test(name)?"BARBER":"SALON";
+  if(shop==="beauty"||shop==="nails"){
+    if(t.beauty==="nails"||shop==="nails"||/nail/i.test(name))return "NAIL_SALON";
+    if(t.beauty==="spa"||t.beauty==="massage")return "SPA";
+    return "SALON";
+  }
+  if(shop==="massage"||am==="spa"||leisure==="spa")return "SPA";
+  if(inn(shop,["laundry","dry_cleaning"])||am==="laundry")return "LAUNDRY";
+  if(am==="veterinary")return "VET";
+  if(inn(shop,["clothes","shoes","department_store","boutique"]))return "CLOTHING";
+  if(inn(tourism,["hotel","motel","hostel","guest_house"]))return "HOTEL";
+  if(tourism==="theme_park")return "AMUSEMENT";
+  if(inn(shop,["supermarket","greengrocer","bakery","butcher"]))return "FOOD";
+  if(inn(shop,["convenience","kiosk"]))return "CONVENIENCE";
+  if(shop==="alcohol")return "LIQUOR";
+  if(inn(am,["hospital","clinic","doctors"]))return "URGENT";
+  if(am==="fuel")return "GAS";
+  if((am==="restaurant"||am==="fast_food")&&isCoffeeSpot(name,t.cuisine))return "CAFE";
+  if(am==="fast_food"||(am==="restaurant"&&isFastFoodChain(name)))return "FAST_FOOD";
+  if(am==="restaurant")return "RESTAURANT";
+  if(am==="cafe")return "CAFE";
+  if(am==="cinema")return "CINEMA";
+  if(am==="pharmacy"||shop==="chemist")return "PHARMACY";
+  if(am==="ice_cream"||shop==="ice_cream")return "ICE_CREAM";
+  if(am==="bar"||am==="pub")return "BAR";
+  if(leisure==="fitness_centre")return "GYM";
+  if(leisure==="park")return "PARK";
+  if(am==="school")return "SCHOOL";
+  if(am==="university"||am==="college")return "COLLEGE";
+  if(am==="taxi")return "TAXI";
+  if(am==="ambulance_station")return "EMS";
+  if(am==="bank")return "BANK";
+  if(shop==="car_repair")return "MECHANIC";
+  if(am==="police")return "POLICE";
+  if(am==="fire_station")return "FIRE";
+  if(craft==="electrician")return "ELECTRICIAN_SHOP";
+  if(craft==="plumber")return "PLUMBER_SHOP";
+  if(inn(craft,["carpenter","joiner"]))return "CARPENTER_SHOP";
+  if(inn(craft,["welder","metal_construction","blacksmith"]))return "WELDING_SHOP";
+  if(craft==="hvac")return "HVAC_SHOP";
+  if(inn(shop,["doityourself","hardware"]))return "HARDWARE_STORE";
+  if(shop==="garden_centre")return "GARDEN_CENTER";
+  if(inn(craft,["builder","roofer","stonemason","tiler"])||shop==="trade"||t.landuse==="construction")return "CONSTRUCTION";
+  if(craft==="gardener")return "LANDSCAPING";
+  if(craft==="painter")return "PAINTER_SHOP";
+  if((am==="townhall"||t.office==="government")&&/County/i.test(name))return "COUNTY_BUILDING";
+  if(am==="townhall")return "TOWN_HALL";
+  if(am==="courthouse")return "COURTHOUSE";
+  if(am==="library")return "LIBRARY";
+  if(t.government==="legislative"||t.building==="capitol")return "STATE_HOUSE";
+  if(am==="theatre"||am==="arts_centre")return "THEATER";
+  if(inn(am,["music_venue","nightclub"]))return "MUSIC_VENUE";
+  if(leisure==="dance"||am==="dancing_school")return "DANCE_STUDIO";
   return null;
 }
+var ICONRAW={"ambulance":"ambulance|1.0|#FFFFFF|#444441|2.5|M-31 -14H3A3 3 0 0 1 6 -11V15A3 3 0 0 1 3 18H-31A3 3 0 0 1 -34 15V-11A3 3 0 0 1 -31 -14Z@#FFFFFF|#444441|2.5|M6 -6 L20 -6 L33 5 L33 18 L6 18 Z@#B5D4F4|#185FA5|1.6|M10 -3 L19 -3 L27 5 L10 5Z@#E24B4A|#A32D2D|1.6|M-18 -9 H-12 V-3 H-6 V3 H-12 V9 H-18 V3 H-24 V-3 H-18 Z@-|#E24B4A|2.4|M-34 12L33 12@#E24B4A|#A32D2D|1.4|M-4 -20H1A2 2 0 0 1 3 -18V-16A2 2 0 0 1 1 -14H-4A2 2 0 0 1 -6 -16V-18A2 2 0 0 1 -4 -20Z@#2C2C2A|-|2.5|M-27.5 19A7.5 7.5 0 1 0 -12.5 19A7.5 7.5 0 1 0 -27.5 19Z@#D3D1C7|-|2.5|M-23 19A3 3 0 1 0 -17 19A3 3 0 1 0 -23 19Z@#2C2C2A|-|2.5|M12.5 19A7.5 7.5 0 1 0 27.5 19A7.5 7.5 0 1 0 12.5 19Z@#D3D1C7|-|2.5|M17 19A3 3 0 1 0 23 19A3 3 0 1 0 17 19Z","art":"art|1.0|#FAC775|#854F0B|2.5|M0 -26 C20 -28 33 -14 31 0 C29 12 19 11 13 13 C7 15 9 27 -4 27 C-22 27 -33 14 -31 -3 C-29 -18 -17 -26 0 -26 Z@#E24B4A|#A32D2D|1.6|M-21 -4A5 5 0 1 0 -11 -4A5 5 0 1 0 -21 -4Z@#378ADD|#185FA5|1.6|M-11 -15A5 5 0 1 0 -1 -15A5 5 0 1 0 -11 -15Z@#639922|#3B6D11|1.6|M3 -15A5 5 0 1 0 13 -15A5 5 0 1 0 3 -15Z@#7F77DD|#3C3489|1.6|M14 -4A5 5 0 1 0 24 -4A5 5 0 1 0 14 -4Z@#D4537E|#72243E|1.4|M-20.2 12A4.2 4.2 0 1 0 -11.8 12A4.2 4.2 0 1 0 -20.2 12Z","ballet":"ballet|1.0|-|#D4537E|2.8|M-16 20Q-6 28 -22 35@#F4A3B8|#72243E|2.8|M-16 -28C-7 -28 -4 -18 -4 -8V12C-4 22 -10 26 -16 26C-22 26 -28 22 -28 12V-8C-28 -18 -25 -28 -16 -28Z@#FBD3DF|#72243E|1.6|M-23 -17A7 9 0 1 0 -9 -17A7 9 0 1 0 -23 -17Z@#B8456F|#72243E|1.6|M-23 17A7 5 0 1 0 -9 17A7 5 0 1 0 -23 17Z@-|#72243E|1.8|M-25 4Q-16 9 -7 4@-|#D4537E|2.8|M16 20Q26 28 10 35@#F4A3B8|#72243E|2.8|M16 -28C25 -28 28 -18 28 -8V12C28 22 22 26 16 26C10 26 4 22 4 12V-8C4 -18 7 -28 16 -28Z@#FBD3DF|#72243E|1.6|M9 -17A7 9 0 1 0 23 -17A7 9 0 1 0 9 -17Z@#B8456F|#72243E|1.6|M9 17A7 5 0 1 0 23 17A7 5 0 1 0 9 17Z@-|#72243E|1.8|M7 4Q16 9 25 4","bank":"bank|1.0|#D3D1C7|#444441|2.5|M-32.5 22H32.5A1.5 1.5 0 0 1 34 23.5V28.5A1.5 1.5 0 0 1 32.5 30H-32.5A1.5 1.5 0 0 1 -34 28.5V23.5A1.5 1.5 0 0 1 -32.5 22Z@#F1EFE8|#444441|2.5|M-28.5 16H28.5A1.5 1.5 0 0 1 30 17.5V20.5A1.5 1.5 0 0 1 28.5 22H-28.5A1.5 1.5 0 0 1 -30 20.5V17.5A1.5 1.5 0 0 1 -28.5 16Z@#FFFFFF|#444441|1.6|M-23.5 -6H-18.5A1.5 1.5 0 0 1 -17 -4.5V14.5A1.5 1.5 0 0 1 -18.5 16H-23.5A1.5 1.5 0 0 1 -25 14.5V-4.5A1.5 1.5 0 0 1 -23.5 -6Z@#FFFFFF|#444441|1.6|M-10.5 -6H-5.5A1.5 1.5 0 0 1 -4 -4.5V14.5A1.5 1.5 0 0 1 -5.5 16H-10.5A1.5 1.5 0 0 1 -12 14.5V-4.5A1.5 1.5 0 0 1 -10.5 -6Z@#FFFFFF|#444441|1.6|M5.5 -6H10.5A1.5 1.5 0 0 1 12 -4.5V14.5A1.5 1.5 0 0 1 10.5 16H5.5A1.5 1.5 0 0 1 4 14.5V-4.5A1.5 1.5 0 0 1 5.5 -6Z@#FFFFFF|#444441|1.6|M18.5 -6H23.5A1.5 1.5 0 0 1 25 -4.5V14.5A1.5 1.5 0 0 1 23.5 16H18.5A1.5 1.5 0 0 1 17 14.5V-4.5A1.5 1.5 0 0 1 18.5 -6Z@#F1EFE8|#444441|2.5|M-30.5 -12H30.5A1.5 1.5 0 0 1 32 -10.5V-7.5A1.5 1.5 0 0 1 30.5 -6H-30.5A1.5 1.5 0 0 1 -32 -7.5V-10.5A1.5 1.5 0 0 1 -30.5 -12Z@#1D9E75|#085041|2.5|M-34 -12 L0 -30 L34 -12Z@#FAC775|#854F0B|1.8|M-6.5 -17A6.5 6.5 0 1 0 6.5 -17A6.5 6.5 0 1 0 -6.5 -17Z@-|#854F0B|1.2|M1 -20 Q-2 -21 -2 -18 Q-1 -16 1 -16 Q3 -15 2 -13.5 Q0 -12.5 -2 -13.5 M0 -22 V-11","barber":"barber|1.0|#FFFFFF|#444441|2.5|M-4 -24H4A8 8 0 0 1 12 -16V18A8 8 0 0 1 4 26H-4A8 8 0 0 1 -12 18V-16A8 8 0 0 1 -4 -24Z@-|#E24B4A|5|M-12 -14 L12 -2 M-12 2 L12 14 M-12 -26 L12 -18 M-12 18 L12 26@#888780|#444441|2|M-11 -32H11A3 3 0 0 1 14 -29V-27A3 3 0 0 1 11 -24H-11A3 3 0 0 1 -14 -27V-29A3 3 0 0 1 -11 -32Z@#888780|#444441|2|M-11 24H11A3 3 0 0 1 14 27V29A3 3 0 0 1 11 32H-11A3 3 0 0 1 -14 29V27A3 3 0 0 1 -11 24Z","beer":"beer|1.0|-|#444441|9.4|M22 -14 H32 Q36 -14 36 -8 V10 Q36 16 30 16 H22@-|#FFFFFF|5|M22 -14 H32 Q36 -14 36 -8 V10 Q36 16 30 16 H22@#EF9F27|#854F0B|2.5|M-24 -18 L-20 28 H18 L22 -18 Z@#FFFFFF|#444441|2.2|M-26 -18 Q-26 -32 -12 -28 Q-6 -36 6 -28 Q22 -32 24 -18 Z","books":"books|1.0|#E24B4A|#A32D2D|2.5|M-28 10H28A2 2 0 0 1 30 12V22A2 2 0 0 1 28 24H-28A2 2 0 0 1 -30 22V12A2 2 0 0 1 -28 10Z@-|#A32D2D|2|M-22 10L-22 24@#378ADD|#185FA5|2.5|M-24 -6H24A2 2 0 0 1 26 -4V8A2 2 0 0 1 24 10H-24A2 2 0 0 1 -26 8V-4A2 2 0 0 1 -24 -6Z@-|#185FA5|2|M14 -6L14 10@#639922|#3B6D11|2.5|M-23.6 -28.91 L-9.74 -30.86 L-6.4 -7.09 L-20.26 -5.14Z@#EF9F27|#854F0B|2.5|M-1.35 -31.19 L12.34 -28.28 L7.35 -4.81 L-6.34 -7.72Z@#FFFFFF|-|2.5|M-3.02 -23.37 L10.68 -20.46 L10.05 -17.52 L-3.64 -20.43Z","bulb":"bulb|1.0|#FAC775|#854F0B|2.5|M0 -30 Q-22 -30 -22 -10 Q-22 2 -12 10 V18 H12 V10 Q22 2 22 -10 Q22 -30 0 -30 Z@#888780|#444441|2|M-8 18H8A2 2 0 0 1 10 20V24A2 2 0 0 1 8 26H-8A2 2 0 0 1 -10 24V20A2 2 0 0 1 -8 18Z@#444441|-|2.5|M-4 26H4A2 2 0 0 1 6 28V29A2 2 0 0 1 4 31H-4A2 2 0 0 1 -6 29V28A2 2 0 0 1 -4 26Z@-|#854F0B|2.2|M-6 8 L-3 -4 L0 6 L3 -4 L6 8","burger":"burger|1.0|#EF9F27|#854F0B|2.5|M-28 -4 Q-28 -28 0 -28 Q28 -28 28 -4 Z@#FAC775|-|2.5|M-14 -18A2 1.2 0 1 0 -10 -18A2 1.2 0 1 0 -14 -18Z@#FAC775|-|2.5|M-4 -18A2 1.2 0 1 0 0 -18A2 1.2 0 1 0 -4 -18Z@#FAC775|-|2.5|M8 -18A2 1.2 0 1 0 12 -18A2 1.2 0 1 0 8 -18Z@#639922|#3B6D11|2|M-30 -2 H30 Q30 6 24 6 H-24 Q-30 6 -30 -2 Z@#712B13|#4A1B0C|2|M-25 6H25A3 3 0 0 1 28 9V11A3 3 0 0 1 25 14H-25A3 3 0 0 1 -28 11V9A3 3 0 0 1 -25 6Z@#FAC775|#854F0B|1.6|M-30 14 H30 L26 18 H-26 Z@#EF9F27|#854F0B|2.5|M-28 18 H28 Q28 28 18 28 H-18 Q-28 28 -28 18 Z","calendar":"calendar|1.0|#FFFFFF|#3C3489|2.5|M-21 -22H21A7 7 0 0 1 28 -15V23A7 7 0 0 1 21 30H-21A7 7 0 0 1 -28 23V-15A7 7 0 0 1 -21 -22Z@#7F77DD|#3C3489|2.5|M-28 -9 V-15 Q-28 -22 -21 -22 H21 Q28 -22 28 -15 V-9 Z@#3C3489|-|2.5|M-14 -30H-14A3 3 0 0 1 -11 -27V-20A3 3 0 0 1 -14 -17H-14A3 3 0 0 1 -17 -20V-27A3 3 0 0 1 -14 -30Z@#3C3489|-|2.5|M14 -30H14A3 3 0 0 1 17 -27V-20A3 3 0 0 1 14 -17H14A3 3 0 0 1 11 -20V-27A3 3 0 0 1 14 -30Z@#CECBF6|-|2.5|M-18.5 -2H-14.5A1.5 1.5 0 0 1 -13 -0.5V2.5A1.5 1.5 0 0 1 -14.5 4H-18.5A1.5 1.5 0 0 1 -20 2.5V-0.5A1.5 1.5 0 0 1 -18.5 -2Z@#CECBF6|-|2.5|M-18.5 8H-14.5A1.5 1.5 0 0 1 -13 9.5V12.5A1.5 1.5 0 0 1 -14.5 14H-18.5A1.5 1.5 0 0 1 -20 12.5V9.5A1.5 1.5 0 0 1 -18.5 8Z@#CECBF6|-|2.5|M-6.5 -2H-2.5A1.5 1.5 0 0 1 -1 -0.5V2.5A1.5 1.5 0 0 1 -2.5 4H-6.5A1.5 1.5 0 0 1 -8 2.5V-0.5A1.5 1.5 0 0 1 -6.5 -2Z@#CECBF6|-|2.5|M-6.5 8H-2.5A1.5 1.5 0 0 1 -1 9.5V12.5A1.5 1.5 0 0 1 -2.5 14H-6.5A1.5 1.5 0 0 1 -8 12.5V9.5A1.5 1.5 0 0 1 -6.5 8Z@#CECBF6|-|2.5|M5.5 -2H9.5A1.5 1.5 0 0 1 11 -0.5V2.5A1.5 1.5 0 0 1 9.5 4H5.5A1.5 1.5 0 0 1 4 2.5V-0.5A1.5 1.5 0 0 1 5.5 -2Z@#CECBF6|-|2.5|M5.5 8H9.5A1.5 1.5 0 0 1 11 9.5V12.5A1.5 1.5 0 0 1 9.5 14H5.5A1.5 1.5 0 0 1 4 12.5V9.5A1.5 1.5 0 0 1 5.5 8Z@#D85A30|#712B13|1.2|M17.5 -2H21.5A1.5 1.5 0 0 1 23 -0.5V2.5A1.5 1.5 0 0 1 21.5 4H17.5A1.5 1.5 0 0 1 16 2.5V-0.5A1.5 1.5 0 0 1 17.5 -2Z@#CECBF6|-|2.5|M-18.5 18H-14.5A1.5 1.5 0 0 1 -13 19.5V22.5A1.5 1.5 0 0 1 -14.5 24H-18.5A1.5 1.5 0 0 1 -20 22.5V19.5A1.5 1.5 0 0 1 -18.5 18Z@#CECBF6|-|2.5|M-6.5 18H-2.5A1.5 1.5 0 0 1 -1 19.5V22.5A1.5 1.5 0 0 1 -2.5 24H-6.5A1.5 1.5 0 0 1 -8 22.5V19.5A1.5 1.5 0 0 1 -6.5 18Z","cart":"cart|1.0|-|#444441|8.4|M-34 -26 H-24 L-14 14 H20 L28 -12 H-20@-|#378ADD|4.4|M-34 -26 H-24 L-14 14 H20 L28 -12 H-20@#2C2C2A|-|2.5|M-13 24A5 5 0 1 0 -3 24A5 5 0 1 0 -13 24Z@#2C2C2A|-|2.5|M11 24A5 5 0 1 0 21 24A5 5 0 1 0 11 24Z","chains":"chains|1.0|-|#444441|11.4|M-32.72 -0.16 L-3.28 -17.16 L6.72 0.16 L-22.72 17.16Z@-|#D3D1C7|7|M-32.72 -0.16 L-3.28 -17.16 L6.72 0.16 L-22.72 17.16Z@-|#444441|11.4|M-6.72 -0.16 L22.72 -17.16 L32.72 0.16 L3.28 17.16Z@-|#D3D1C7|7|M-6.72 -0.16 L22.72 -17.16 L32.72 0.16 L3.28 17.16Z","clapper":"clapper|1.0|#2C2C2A|#2C2C2A|2.5|M-25 -4H25A3 3 0 0 1 28 -1V23A3 3 0 0 1 25 26H-25A3 3 0 0 1 -28 23V-1A3 3 0 0 1 -25 -4Z@#FFFFFF|#2C2C2A|2|M-26 -18H26A2 2 0 0 1 28 -16V-8A2 2 0 0 1 26 -6H-26A2 2 0 0 1 -28 -8V-16A2 2 0 0 1 -26 -18Z@-|#2C2C2A|3|M-18 -18L-10 -6M-4 -18L4 -6M10 -18L18 -6@-|#FFFFFF|3|M-18 8H18M-18 16H8","coffee":"coffee|1.0|-|#444441|8.4|M22 -2 Q34 -2 33 9 Q31 18 20 16@-|#FFFFFF|4.4|M22 -2 Q34 -2 33 9 Q31 18 20 16@#FFFFFF|#444441|2.5|M-26 -8 H24 V10 Q24 26 -1 26 Q-26 26 -26 10 Z@#712B13|-|2.5|M-26 -8H24V0H-26Z@-|#888780|2.6|M-8 -16 Q-12 -24 -8 -30 M6 -16 Q2 -24 6 -30@#D3D1C7|#444441|1.6|M-30 28H28A2 2 0 0 1 30 30V30A2 2 0 0 1 28 32H-30A2 2 0 0 1 -32 30V30A2 2 0 0 1 -30 28Z","cold":"cold|1.0|#9FC9F0|#185FA5|2.5|M-26 0A26 26 0 1 0 26 0A26 26 0 1 0 -26 0Z@-|#185FA5|2.2|M-30 -8 Q-33 0 -30 8 M30 -8 Q33 0 30 8 M-34 -12 Q-38 0 -34 12 M34 -12 Q38 0 34 12@-|#185FA5|2.6|M-17 -8 L-7 -13 M17 -8 L7 -13@#2C2C2A|-|2.5|M-13.6 -3A3.6 3.6 0 1 0 -6.4 -3A3.6 3.6 0 1 0 -13.6 -3Z@#2C2C2A|-|2.5|M6.4 -3A3.6 3.6 0 1 0 13.6 -3A3.6 3.6 0 1 0 6.4 -3Z@#FFFFFF|-|2.5|M-10.2 -4.2A1.2 1.2 0 1 0 -7.8 -4.2A1.2 1.2 0 1 0 -10.2 -4.2Z@#FFFFFF|-|2.5|M9.8 -4.2A1.2 1.2 0 1 0 12.2 -4.2A1.2 1.2 0 1 0 9.8 -4.2Z@#FFFFFF|#185FA5|2|M-8 9H8A3 3 0 0 1 11 12V15A3 3 0 0 1 8 18H-8A3 3 0 0 1 -11 15V12A3 3 0 0 1 -8 9Z@-|#185FA5|1.6|M-4 9 V18 M4 9 V18","college":"college|1.0|#7F77DD|#26215C|2.5|M-18 -2 L-18 14 Q0 26 18 14 L18 -2 L0 6 Z@#3C3489|#26215C|2.5|M0 -28 L33 -12 L0 4 L-33 -12Z@-|#FAC775|3|M29 -10L29 10@#EF9F27|#854F0B|1.5|M25 14A4 4 0 1 0 33 14A4 4 0 1 0 25 14Z","construction":"construction|1.0|#EF9F27|#854F0B|2.5|M-27 -20H27A3 3 0 0 1 30 -17V3A3 3 0 0 1 27 6H-27A3 3 0 0 1 -30 3V-17A3 3 0 0 1 -27 -20Z@#2C2C2A|-|2.5|M-22 -20 L-14 -20 L-24 6 L-32 6Z@#2C2C2A|-|2.5|M-2 -20 L6 -20 L-4 6 L-12 6Z@#2C2C2A|-|2.5|M18 -20 L26 -20 L16 6 L8 6Z@#888780|#444441|2|M-23 6H-19A1 1 0 0 1 -18 7V31A1 1 0 0 1 -19 32H-23A1 1 0 0 1 -24 31V7A1 1 0 0 1 -23 6Z@#888780|#444441|2|M19 6H23A1 1 0 0 1 24 7V31A1 1 0 0 1 23 32H19A1 1 0 0 1 18 31V7A1 1 0 0 1 19 6Z","cutlery":"cutlery|1.1|#D3D1C7|#444441|2|M-21 -28 H-18 V-14 H-16.5 V-28 H-13.5 V-14 H-12 V-28 H-9 V-10 Q-9 -2 -13.5 -2 V28 H-16.5 V-2 Q-21 -2 -21 -10 Z@#D3D1C7|#444441|2|M10 -28 Q20 -24 18 2 H14 V28 H10 Z","dumbbell":"dumbbell|1.0|-|#888780|6|M-18 0H18@#444441|#2C2C2A|2|M-27 -14H-23A3 3 0 0 1 -20 -11V11A3 3 0 0 1 -23 14H-27A3 3 0 0 1 -30 11V-11A3 3 0 0 1 -27 -14Z@#444441|#2C2C2A|2|M23 -14H27A3 3 0 0 1 30 -11V11A3 3 0 0 1 27 14H23A3 3 0 0 1 20 11V-11A3 3 0 0 1 23 -14Z@#5F5E5A|#2C2C2A|2|M-20 -9H-18A2 2 0 0 1 -16 -7V7A2 2 0 0 1 -18 9H-20A2 2 0 0 1 -22 7V-7A2 2 0 0 1 -20 -9Z@#5F5E5A|#2C2C2A|2|M18 -9H20A2 2 0 0 1 22 -7V7A2 2 0 0 1 20 9H18A2 2 0 0 1 16 7V-7A2 2 0 0 1 18 -9Z","ferris":"ferris|0.95|-|#444441|4.4|M0 -4L-16 32@-|#444441|4.4|M0 -4L16 32@-|#444441|4.4|M-20 32L20 32@-|#444441|4.4|M-26 -4A26 26 0 1 0 26 -4A26 26 0 1 0 -26 -4Z@-|#444441|2|M0 -4L26 -4@-|#444441|2|M0 -4L18.38 14.38@-|#444441|2|M0 -4L0 22@-|#444441|2|M0 -4L-18.38 14.38@-|#444441|2|M0 -4L-26 -4@-|#444441|2|M0 -4L-18.38 -22.38@-|#444441|2|M0 -4L-0 -30@-|#444441|2|M0 -4L18.38 -22.38@#E24B4A|#A32D2D|1.6|M21.6 -4A4.4 4.4 0 1 0 30.4 -4A4.4 4.4 0 1 0 21.6 -4Z@#EF9F27|#854F0B|1.6|M13.98 14.38A4.4 4.4 0 1 0 22.78 14.38A4.4 4.4 0 1 0 13.98 14.38Z@#378ADD|#185FA5|1.6|M-4.4 22A4.4 4.4 0 1 0 4.4 22A4.4 4.4 0 1 0 -4.4 22Z@#639922|#3B6D11|1.6|M-22.78 14.38A4.4 4.4 0 1 0 -13.98 14.38A4.4 4.4 0 1 0 -22.78 14.38Z@#E24B4A|#A32D2D|1.6|M-30.4 -4A4.4 4.4 0 1 0 -21.6 -4A4.4 4.4 0 1 0 -30.4 -4Z@#EF9F27|#854F0B|1.6|M-22.78 -22.38A4.4 4.4 0 1 0 -13.98 -22.38A4.4 4.4 0 1 0 -22.78 -22.38Z@#378ADD|#185FA5|1.6|M-4.4 -30A4.4 4.4 0 1 0 4.4 -30A4.4 4.4 0 1 0 -4.4 -30Z@#639922|#3B6D11|1.6|M13.98 -22.38A4.4 4.4 0 1 0 22.78 -22.38A4.4 4.4 0 1 0 13.98 -22.38Z@#444441|-|2.5|M-4 -4A4 4 0 1 0 4 -4A4 4 0 1 0 -4 -4Z","fire":"fire|1.0|#E24B4A|#A32D2D|2.5|M0 -32 Q24 -14 24 6 Q24 28 0 30 Q-24 28 -24 6 Q-24 -6 -14 -16 Q-12 -4 -5 -2 Q-10 -18 0 -32 Z@#EF9F27|#854F0B|2|M0 -2 Q14 8 12 17 Q10 25 0 25 Q-10 25 -12 17 Q-12 8 0 -2 Z@#FFF3C4|-|2.5|M0 10 Q6 15 5 20 Q4 24 0 24 Q-4 24 -5 20 Q-5 15 0 10 Z@-|#F7C1C1|2.4|M-16 -2 Q-18 6 -15 12","fire_truck":"fire_truck|1.0|#E24B4A|#A32D2D|2.5|M-31 -6H5A3 3 0 0 1 8 -3V15A3 3 0 0 1 5 18H-31A3 3 0 0 1 -34 15V-3A3 3 0 0 1 -31 -6Z@#E24B4A|#A32D2D|2.5|M8 -6 L22 -6 L33 4 L33 18 L8 18 Z@#B5D4F4|#185FA5|1.6|M12 -3 L21 -3 L28 4 L12 4Z@#D3D1C7|#444441|2|M-28.5 -16H2.5A1.5 1.5 0 0 1 4 -14.5V-10.5A1.5 1.5 0 0 1 2.5 -9H-28.5A1.5 1.5 0 0 1 -30 -10.5V-14.5A1.5 1.5 0 0 1 -28.5 -16Z@-|#444441|1.6|M-23 -16L-23 -9@-|#444441|1.6|M-16 -16L-16 -9@-|#444441|1.6|M-9 -16L-9 -9@-|#444441|1.6|M-2 -16L-2 -9@-|#FAC775|2.4|M-34 8L33 8@#EF9F27|#854F0B|1.4|M15.5 -12H18.5A1.5 1.5 0 0 1 20 -10.5V-8.5A1.5 1.5 0 0 1 18.5 -7H15.5A1.5 1.5 0 0 1 14 -8.5V-10.5A1.5 1.5 0 0 1 15.5 -12Z@#2C2C2A|-|2.5|M-27.5 19A7.5 7.5 0 1 0 -12.5 19A7.5 7.5 0 1 0 -27.5 19Z@#D3D1C7|-|2.5|M-23 19A3 3 0 1 0 -17 19A3 3 0 1 0 -23 19Z@#2C2C2A|-|2.5|M12.5 19A7.5 7.5 0 1 0 27.5 19A7.5 7.5 0 1 0 12.5 19Z@#D3D1C7|-|2.5|M17 19A3 3 0 1 0 23 19A3 3 0 1 0 17 19Z","gas":"gas|1.0|#E24B4A|#A32D2D|2.5|M-18 -30H6A4 4 0 0 1 10 -26V24A4 4 0 0 1 6 28H-18A4 4 0 0 1 -22 24V-26A4 4 0 0 1 -18 -30Z@#DCEBFA|-|2.5|M-14 -24H2A2 2 0 0 1 4 -22V-10A2 2 0 0 1 2 -8H-14A2 2 0 0 1 -16 -10V-22A2 2 0 0 1 -14 -24Z@#444441|-|2.5|M-25 26H13A1 1 0 0 1 14 27V30A1 1 0 0 1 13 31H-25A1 1 0 0 1 -26 30V27A1 1 0 0 1 -25 26Z@-|#444441|4.4|M10 -10 H20 Q26 -10 26 -4 V14 Q26 20 30 20 Q34 20 34 14 V-10 L26 -18@#FAC775|-|2.5|M-11 2H-1A1 1 0 0 1 0 3V17A1 1 0 0 1 -1 18H-11A1 1 0 0 1 -12 17V3A1 1 0 0 1 -11 2Z","gear":"gear|1.0|#888780|#444441|2.5|M21.35 -5.32 L29.54 -5.21 L29.54 5.21 L21.35 5.32 L18.86 11.33 L24.57 17.21 L17.21 24.57 L11.33 18.86 L5.32 21.35 L5.21 29.54 L-5.21 29.54 L-5.32 21.35 L-11.33 18.86 L-17.21 24.57 L-24.57 17.21 L-18.86 11.33 L-21.35 5.32 L-29.54 5.21 L-29.54 -5.21 L-21.35 -5.32 L-18.86 -11.33 L-24.57 -17.21 L-17.21 -24.57 L-11.33 -18.86 L-5.32 -21.35 L-5.21 -29.54 L5.21 -29.54 L5.32 -21.35 L11.33 -18.86 L17.21 -24.57 L24.57 -17.21 L18.86 -11.33Z@#F1EFE8|#444441|2.6|M-10 0A10 10 0 1 0 10 0A10 10 0 1 0 -10 0Z","government":"government|1.0|#D3D1C7|#444441|2.5|M-32.5 22H32.5A1.5 1.5 0 0 1 34 23.5V28.5A1.5 1.5 0 0 1 32.5 30H-32.5A1.5 1.5 0 0 1 -34 28.5V23.5A1.5 1.5 0 0 1 -32.5 22Z@#F1EFE8|#444441|2.5|M-28.5 16H28.5A1.5 1.5 0 0 1 30 17.5V20.5A1.5 1.5 0 0 1 28.5 22H-28.5A1.5 1.5 0 0 1 -30 20.5V17.5A1.5 1.5 0 0 1 -28.5 16Z@#FFFFFF|#444441|1.6|M-23.5 -10H-18.5A1.5 1.5 0 0 1 -17 -8.5V14.5A1.5 1.5 0 0 1 -18.5 16H-23.5A1.5 1.5 0 0 1 -25 14.5V-8.5A1.5 1.5 0 0 1 -23.5 -10Z@#FFFFFF|#444441|1.6|M-10.5 -10H-5.5A1.5 1.5 0 0 1 -4 -8.5V14.5A1.5 1.5 0 0 1 -5.5 16H-10.5A1.5 1.5 0 0 1 -12 14.5V-8.5A1.5 1.5 0 0 1 -10.5 -10Z@#FFFFFF|#444441|1.6|M5.5 -10H10.5A1.5 1.5 0 0 1 12 -8.5V14.5A1.5 1.5 0 0 1 10.5 16H5.5A1.5 1.5 0 0 1 4 14.5V-8.5A1.5 1.5 0 0 1 5.5 -10Z@#FFFFFF|#444441|1.6|M18.5 -10H23.5A1.5 1.5 0 0 1 25 -8.5V14.5A1.5 1.5 0 0 1 23.5 16H18.5A1.5 1.5 0 0 1 17 14.5V-8.5A1.5 1.5 0 0 1 18.5 -10Z@#F1EFE8|#444441|2.5|M-30.5 -16H30.5A1.5 1.5 0 0 1 32 -14.5V-11.5A1.5 1.5 0 0 1 30.5 -10H-30.5A1.5 1.5 0 0 1 -32 -11.5V-14.5A1.5 1.5 0 0 1 -30.5 -16Z@#D3D1C7|#444441|2.5|M-34 -16 L0 -32 L34 -16Z@#EF9F27|#854F0B|1.5|M-3.5 -21A3.5 3.5 0 1 0 3.5 -21A3.5 3.5 0 1 0 -3.5 -21Z","hammer":"hammer|1.0|#BA7517|#633806|2|M-14.25 -11.54 L-8.89 -16.04 L21.96 20.73 L16.6 25.23Z@#888780|#444441|2.2|M-29.74 -12.99 L-3.69 -34.84 L6.59 -22.59 L-19.45 -0.73Z","heart":"heart|1.0|#E24B4A|#A32D2D|2.5|M0 26 Q-34 4 -28 -12 Q-24 -26 -10 -24 Q-2 -22 0 -14 Q2 -22 10 -24 Q24 -26 28 -12 Q34 4 0 26 Z","home":"home|1.0|#D85A30|#712B13|2.5|M11.5 -28H17.5A1.5 1.5 0 0 1 19 -26.5V-13.5A1.5 1.5 0 0 1 17.5 -12H11.5A1.5 1.5 0 0 1 10 -13.5V-26.5A1.5 1.5 0 0 1 11.5 -28Z@#F5C4B3|#712B13|2.5|M-21 -2H21A3 3 0 0 1 24 1V27A3 3 0 0 1 21 30H-21A3 3 0 0 1 -24 27V1A3 3 0 0 1 -21 -2Z@#D85A30|#712B13|2.5|M-33 0 L0 -32 L33 0Z@-|#F0997B|3|M-20 -6L-8 -17@#712B13|#712B13|1.5|M-4 10H4A2 2 0 0 1 6 12V28A2 2 0 0 1 4 30H-4A2 2 0 0 1 -6 28V12A2 2 0 0 1 -4 10Z@#FAC775|-|2.5|M1.6 20A1.4 1.4 0 1 0 4.4 20A1.4 1.4 0 1 0 1.6 20Z@#B5D4F4|#185FA5|1.8|M-18.5 4H-12.5A1.5 1.5 0 0 1 -11 5.5V11.5A1.5 1.5 0 0 1 -12.5 13H-18.5A1.5 1.5 0 0 1 -20 11.5V5.5A1.5 1.5 0 0 1 -18.5 4Z@#B5D4F4|#185FA5|1.8|M12.5 4H18.5A1.5 1.5 0 0 1 20 5.5V11.5A1.5 1.5 0 0 1 18.5 13H12.5A1.5 1.5 0 0 1 11 11.5V5.5A1.5 1.5 0 0 1 12.5 4Z@-|#185FA5|1.2|M-15.5 4L-15.5 13@-|#185FA5|1.2|M15.5 4L15.5 13","hospital":"hospital|1.0|#FFFFFF|#444441|2.5|M-27 -22H27A3 3 0 0 1 30 -19V25A3 3 0 0 1 27 28H-27A3 3 0 0 1 -30 25V-19A3 3 0 0 1 -27 -22Z@#E24B4A|#A32D2D|2.5|M-27 -22H27A3 3 0 0 1 30 -19V-15A3 3 0 0 1 27 -12H-27A3 3 0 0 1 -30 -15V-19A3 3 0 0 1 -27 -22Z@#E24B4A|-|2.5|M-4 -8H4A1 1 0 0 1 5 -7V15A1 1 0 0 1 4 16H-4A1 1 0 0 1 -5 15V-7A1 1 0 0 1 -4 -8Z@#E24B4A|-|2.5|M-11 -1H11A1 1 0 0 1 12 0V8A1 1 0 0 1 11 9H-11A1 1 0 0 1 -12 8V0A1 1 0 0 1 -11 -1Z@#B5D4F4|#185FA5|1.8|M-7 16H7A1 1 0 0 1 8 17V27A1 1 0 0 1 7 28H-7A1 1 0 0 1 -8 27V17A1 1 0 0 1 -7 16Z","hotel":"hotel|1.0|#7F77DD|#3C3489|2.5|M-25 -30H25A3 3 0 0 1 28 -27V27A3 3 0 0 1 25 30H-25A3 3 0 0 1 -28 27V-27A3 3 0 0 1 -25 -30Z@#FAC775|-|2.5|M-19 -22H-14A1 1 0 0 1 -13 -21V-16A1 1 0 0 1 -14 -15H-19A1 1 0 0 1 -20 -16V-21A1 1 0 0 1 -19 -22Z@#FAC775|-|2.5|M-19 -10H-14A1 1 0 0 1 -13 -9V-4A1 1 0 0 1 -14 -3H-19A1 1 0 0 1 -20 -4V-9A1 1 0 0 1 -19 -10Z@#FAC775|-|2.5|M-19 2H-14A1 1 0 0 1 -13 3V8A1 1 0 0 1 -14 9H-19A1 1 0 0 1 -20 8V3A1 1 0 0 1 -19 2Z@#FAC775|-|2.5|M-5 -22H0A1 1 0 0 1 1 -21V-16A1 1 0 0 1 0 -15H-5A1 1 0 0 1 -6 -16V-21A1 1 0 0 1 -5 -22Z@#FAC775|-|2.5|M-5 -10H0A1 1 0 0 1 1 -9V-4A1 1 0 0 1 0 -3H-5A1 1 0 0 1 -6 -4V-9A1 1 0 0 1 -5 -10Z@#FAC775|-|2.5|M-5 2H0A1 1 0 0 1 1 3V8A1 1 0 0 1 0 9H-5A1 1 0 0 1 -6 8V3A1 1 0 0 1 -5 2Z@#FAC775|-|2.5|M9 -22H14A1 1 0 0 1 15 -21V-16A1 1 0 0 1 14 -15H9A1 1 0 0 1 8 -16V-21A1 1 0 0 1 9 -22Z@#FAC775|-|2.5|M9 -10H14A1 1 0 0 1 15 -9V-4A1 1 0 0 1 14 -3H9A1 1 0 0 1 8 -4V-9A1 1 0 0 1 9 -10Z@#FAC775|-|2.5|M9 2H14A1 1 0 0 1 15 3V8A1 1 0 0 1 14 9H9A1 1 0 0 1 8 8V3A1 1 0 0 1 9 2Z@#FAC775|-|2.5|M21 -22H26A1 1 0 0 1 27 -21V-16A1 1 0 0 1 26 -15H21A1 1 0 0 1 20 -16V-21A1 1 0 0 1 21 -22Z@#FAC775|-|2.5|M21 -10H26A1 1 0 0 1 27 -9V-4A1 1 0 0 1 26 -3H21A1 1 0 0 1 20 -4V-9A1 1 0 0 1 21 -10Z@#3C3489|-|2.5|M-7 14H7A1 1 0 0 1 8 15V29A1 1 0 0 1 7 30H-7A1 1 0 0 1 -8 29V15A1 1 0 0 1 -7 14Z@#E24B4A|#A32D2D|1.8|M-11 -34H11A1 1 0 0 1 12 -33V-29A1 1 0 0 1 11 -28H-11A1 1 0 0 1 -12 -29V-33A1 1 0 0 1 -11 -34Z","icecream":"icecream|1.0|#FAC775|#854F0B|2.5|M-14 2 L14 2 L0 32Z@-|#854F0B|1.6|M-8 8 L6 20 M0 6 L8 14 M-12 4 L-2 24@#F4C0D1|#72243E|2.5|M-21 -4A13 13 0 1 0 5 -4A13 13 0 1 0 -21 -4Z@#F1EFE8|#444441|2.5|M-5 -4A13 13 0 1 0 21 -4A13 13 0 1 0 -5 -4Z@#F5C4B3|#712B13|2.5|M-12 -16A12 12 0 1 0 12 -16A12 12 0 1 0 -12 -16Z@#E24B4A|#A32D2D|1.4|M-3.4 -27A3.4 3.4 0 1 0 3.4 -27A3.4 3.4 0 1 0 -3.4 -27Z","laundry":"laundry|1.0|#F5C4B3|#712B13|2.5|M-28 -8 H28 L22 28 H-22 Z@-|#712B13|1.8|M-14 -8L-11.2 28@-|#712B13|1.8|M0 -8L0 28@-|#712B13|1.8|M14 -8L11.2 28@-|#712B13|1.8|M-26 6L26 6@-|#712B13|1.8|M-26 16L26 16@#D85A30|#712B13|2|M-27 -14H27A3 3 0 0 1 30 -11V-9A3 3 0 0 1 27 -6H-27A3 3 0 0 1 -30 -9V-11A3 3 0 0 1 -27 -14Z@#378ADD|#185FA5|2|M-16 -14 Q-14 -28 0 -26 Q14 -28 16 -14 Z","leaf":"leaf|1.0|#639922|#3B6D11|2.5|M-26 24 Q-30 -20 20 -28 Q30 10 -10 26 Q-18 28 -26 24 Z@-|#C0DD97|3|M-24 24 Q-8 4 12 -16","masks":"masks|1.0|#FAC775|#854F0B|2.5|M-30 -22 Q-8 -28 6 -20 L4 2 Q2 20 -12 22 Q-26 20 -28 4 Z@-|#854F0B|2.4|M-22 -8 Q-18 -12 -14 -8 M-8 -10 Q-4 -14 0 -9@-|#854F0B|2.6|M-24 4 Q-14 14 -2 4@#B5D4F4|#185FA5|2.5|M-4 -6 Q14 -12 28 -4 L28 12 Q26 28 12 30 Q-2 28 -4 12 Z@-|#185FA5|2.4|M2 6 Q6 2 10 6 M16 4 Q20 0 24 4@-|#185FA5|2.6|M4 20 Q14 12 24 20","mic":"mic|1.0|#888780|#444441|2.5|M-10 -20 Q-10 -30 0 -30 Q10 -30 10 -20 V-4 Q10 6 0 6 Q-10 6 -10 -4 Z@-|#444441|1.6|M-9 -22L9 -22@-|#444441|1.6|M-9 -16L9 -16@-|#444441|1.6|M-9 -10L9 -10@-|#444441|1.6|M-9 -4L9 -4@-|#444441|3.4|M-18 -6 Q-18 14 0 14 Q18 14 18 -6@-|#444441|3.4|M0 14L0 24@-|#444441|4|M-10 26L10 26","mirror":"mirror|1.0|#9A6B43|#6E4A2C|2.5|M-19 -2A19 27 0 1 0 19 -2A19 27 0 1 0 -19 -2Z@#DCEAEF|#B5D4F4|2|M-14 -2A14 22 0 1 0 14 -2A14 22 0 1 0 -14 -2Z@-|#6E4A2C|4|M0 25V32M-10 33H10@-|#FFFFFF|2.5|M-6 -12L2 -20","nails":"nails|1.0|#D4537E|#72243E|2.5|M-10 -4 H10 V24 Q10 30 4 30 H-4 Q-10 30 -10 24 Z@#2C2C2A|-|2.5|M-4 -14H4A2 2 0 0 1 6 -12V-6A2 2 0 0 1 4 -4H-4A2 2 0 0 1 -6 -6V-12A2 2 0 0 1 -4 -14Z@#F4C0D1|#72243E|1.8|M-2 -30H2A2 2 0 0 1 4 -28V-16A2 2 0 0 1 2 -14H-2A2 2 0 0 1 -4 -16V-28A2 2 0 0 1 -2 -30Z","park":"park|1.0|#639922|#3B6D11|2.5|M-31 18H31A3 3 0 0 1 34 21V25A3 3 0 0 1 31 28H-31A3 3 0 0 1 -34 25V21A3 3 0 0 1 -31 18Z@#639922|#3B6D11|2.5|M-32 -6A16 16 0 1 0 0 -6A16 16 0 1 0 -32 -6Z@#854F0B|-|2.5|M-18 6H-14A1 1 0 0 1 -13 7V19A1 1 0 0 1 -14 20H-18A1 1 0 0 1 -19 19V7A1 1 0 0 1 -18 6Z@#C0DD97|#3B6D11|2.5|M2 0A12 12 0 1 0 26 0A12 12 0 1 0 2 0Z@#854F0B|-|2.5|M12 10H16A1 1 0 0 1 17 11V21A1 1 0 0 1 16 22H12A1 1 0 0 1 11 21V11A1 1 0 0 1 12 10Z","paw":"paw|1.0|#712B13|#4A1B0C|2.5|M0 2 Q-16 2 -18 16 Q-18 28 -6 26 Q0 24 6 26 Q18 28 18 16 Q16 2 0 2 Z@#712B13|#4A1B0C|2.2|M-24.5 -6A5.5 8 0 1 0 -13.5 -6A5.5 8 0 1 0 -24.5 -6Z@#712B13|#4A1B0C|2.2|M-12.5 -17A5.5 8.5 0 1 0 -1.5 -17A5.5 8.5 0 1 0 -12.5 -17Z@#712B13|#4A1B0C|2.2|M1.5 -17A5.5 8.5 0 1 0 12.5 -17A5.5 8.5 0 1 0 1.5 -17Z@#712B13|#4A1B0C|2.2|M13.5 -6A5.5 8 0 1 0 24.5 -6A5.5 8 0 1 0 13.5 -6Z","pen":"pen|1.0|#378ADD|#185FA5|2.4|M-22.45 -23.34 L-14.26 -29.08 L10.98 6.96 L2.79 12.7Z@#888780|#444441|2.2|M2.79 12.7 L10.98 6.96 L16.06 22.94Z","pill":"pill|1.0|#FFFFFF|#A32D2D|2.4|M-7.07 -8.43 L7.07 8.43 L-7.48 20.64 L-10.43 22.41 L-13.79 23.19 L-17.22 22.89 L-20.38 21.54 L-22.98 19.28 L-24.75 16.33 L-25.53 12.98 L-25.23 9.55 L-23.88 6.38 L-21.63 3.79Z@#E24B4A|#A32D2D|2.4|M7.48 -20.64 L10.43 -22.41 L13.79 -23.19 L17.22 -22.89 L20.38 -21.54 L22.98 -19.28 L24.75 -16.33 L25.53 -12.98 L25.23 -9.55 L23.88 -6.38 L21.63 -3.79 L7.07 8.43 L-7.07 -8.43Z","plant":"plant|1.0|#639922|#3B6D11|2|M0 6 Q-26 6 -22 -16 Q-6 -16 0 6 Z@#639922|#3B6D11|2|M0 6 Q26 4 22 -22 Q6 -20 0 6 Z@#C0DD97|#3B6D11|2|M0 6 Q-4 -10 0 -30 Q8 -12 0 6 Z@#D85A30|#712B13|2.5|M-16 6 H16 L12 30 H-12 Z@#D85A30|#712B13|2|M-16 2H16A2 2 0 0 1 18 4V7A2 2 0 0 1 16 9H-16A2 2 0 0 1 -18 7V4A2 2 0 0 1 -16 2Z","plus":"plus|1.0|#639922|#3B6D11|2.5|M-27 0A27 27 0 1 0 27 0A27 27 0 1 0 -27 0Z@-|#FFFFFF|7|M-13 0H13M0 -13V13","police_car":"police_car|1.0|#FFFFFF|#444441|2.5|M-32 10 L-32 -2 Q-30 -8 -20 -10 L-12 -22 Q-10 -25 -5 -25 L12 -25 Q16 -25 18 -22 L24 -10 Q32 -8 32 0 L32 10 Z@#378ADD|#185FA5|1.5|M-32 4 L32 4 L32 10 L-32 10 Z@#B5D4F4|#185FA5|1.8|M-12 -10 L-7 -20 L3 -20 L3 -10 Z M8 -10 L8 -20 L14 -20 L19 -10 Z@#E24B4A|#A32D2D|1.5|M-5.5 -32H-1.5A1.5 1.5 0 0 1 0 -30.5V-26.5A1.5 1.5 0 0 1 -1.5 -25H-5.5A1.5 1.5 0 0 1 -7 -26.5V-30.5A1.5 1.5 0 0 1 -5.5 -32Z@#378ADD|#185FA5|1.5|M1.5 -32H5.5A1.5 1.5 0 0 1 7 -30.5V-26.5A1.5 1.5 0 0 1 5.5 -25H1.5A1.5 1.5 0 0 1 0 -26.5V-30.5A1.5 1.5 0 0 1 1.5 -32Z@#EF9F27|#854F0B|1|M-6 -7 L-4.94 -4.46 L-2.2 -4.24 L-4.29 -2.44 L-3.65 0.24 L-6 -1.2 L-8.35 0.24 L-7.71 -2.44 L-9.8 -4.24 L-7.06 -4.46Z@#FAC775|#854F0B|1.2|M26.6 -2A2.4 3 0 1 0 31.4 -2A2.4 3 0 1 0 26.6 -2Z@#2C2C2A|-|2.5|M-26 12A8 8 0 1 0 -10 12A8 8 0 1 0 -26 12Z@#D3D1C7|-|2.5|M-21.5 12A3.5 3.5 0 1 0 -14.5 12A3.5 3.5 0 1 0 -21.5 12Z@#2C2C2A|-|2.5|M10 12A8 8 0 1 0 26 12A8 8 0 1 0 10 12Z@#D3D1C7|-|2.5|M14.5 12A3.5 3.5 0 1 0 21.5 12A3.5 3.5 0 1 0 14.5 12Z","saw":"saw|1.0|#D3D1C7|#444441|2.5|M-34 -10 H20 L34 6 H-34 Z@-|#444441|2|M-30 6 L-24 14 L-18 6 L-12 14 L-6 6 L0 14 L6 6 L12 14 L18 6 L24 14 L30 6@#D85A30|#712B13|2.5|M-30 -20H-26A6 6 0 0 1 -20 -14V4A6 6 0 0 1 -26 10H-30A6 6 0 0 1 -36 4V-14A6 6 0 0 1 -30 -20Z","scales":"scales|1.0|#888780|#444441|1.8|M-1 -24H1A2 2 0 0 1 3 -22V20A2 2 0 0 1 1 22H-1A2 2 0 0 1 -3 20V-22A2 2 0 0 1 -1 -24Z@#888780|#444441|1.8|M-14 24 H14 L10 16 H-10 Z@-|#854F0B|4.2|M-26 -18L26 -18@#EF9F27|#854F0B|1.6|M-4.5 -27A4.5 4.5 0 1 0 4.5 -27A4.5 4.5 0 1 0 -4.5 -27Z@-|#854F0B|2.4|M-26 -18L-34 2@-|#854F0B|2.4|M-26 -18L-18 2@-|#854F0B|2.4|M26 -18L18 2@-|#854F0B|2.4|M26 -18L34 2@#EF9F27|#854F0B|1.8|M-36 2 H-16 Q-17 12 -26 13 Q-35 12 -36 2 Z@#EF9F27|#854F0B|1.8|M16 2 H36 Q35 12 26 13 Q17 12 16 2 Z","school":"school|0.84|#378ADD|#185FA5|2.5|M-38 -12 Q-19 -22 0 -12 Q19 -22 38 -12 L38 24 Q19 14 0 24 Q-19 14 -38 24 Z@#FFFFFF|#B5D4F4|1.5|M-33 -9 Q-17 -17 0 -9 Q17 -17 33 -9 L33 19 Q17 11 0 19 Q-17 11 -33 19 Z@-|#B5D4F4|2|M0 -9L0 19@-|#B5D4F4|1.6|M-26 -2 Q-16 -6 -7 -2 M-26 6 Q-16 2 -7 6 M7 -2 Q16 -6 26 -2 M7 6 Q16 2 26 6@#E24B4A|#A32D2D|2.2|M22 -20 C16 -26 4 -22 4 -10 C4 2 14 10 22 6 C30 10 40 2 40 -10 C40 -22 28 -26 22 -20 Z@-|#633806|3|M22 -20 Q22 -27 27 -32@#639922|#3B6D11|1.6|M25 -27 Q30 -36 39 -33 Q36 -23 25 -27 Z","spa":"spa|1.0|#D4537E|#72243E|2|M0 -8 Q-12 -20 0 -32 Q12 -20 0 -8 Z@#D4537E|#72243E|2|M-4 -4 Q-24 -8 -26 -22 Q-10 -22 -4 -4 Z@#D4537E|#72243E|2|M4 -4 Q24 -8 26 -22 Q10 -22 4 -4 Z@#639922|#3B6D11|2|M-30 18A30 12 0 1 0 30 18A30 12 0 1 0 -30 18Z@#C0DD97|-|2.5|M-22 14A22 6 0 1 0 22 14A22 6 0 1 0 -22 14Z","star":"star|1.0|#FAC775|#854F0B|2.5|M0 -29 L7.64 -8.52 L29.48 -7.58 L12.36 6.02 L18.22 27.08 L0 15 L-18.22 27.08 L-12.36 6.02 L-29.48 -7.58 L-7.64 -8.52Z","store":"store|1.0|#F1EFE8|#444441|2.5|M-24 -6H24A2 2 0 0 1 26 -4V24A2 2 0 0 1 24 26H-24A2 2 0 0 1 -26 24V-4A2 2 0 0 1 -24 -6Z@#FFFFFF|#A32D2D|2.5|M-30 -8 L-24 -26 H24 L30 -8 Z@#E24B4A|-|2.5|M-20 -26 L-10 -26 L-10 -8 L-22 -8Z@#E24B4A|-|2.5|M0 -26 L10 -26 L10 -8 L-2 -8Z@#E24B4A|#A32D2D|1.8|M-30 -8 Q-25 0 -20 -8 Q-15 0 -10 -8 Q-5 0 0 -8 Q5 0 10 -8 Q15 0 20 -8 Q25 0 30 -8@#B5D4F4|#185FA5|1.8|M-18 2H-4A2 2 0 0 1 -2 4V14A2 2 0 0 1 -4 16H-18A2 2 0 0 1 -20 14V4A2 2 0 0 1 -18 2Z@#712B13|#712B13|1.5|M7.5 2H16.5A1.5 1.5 0 0 1 18 3.5V24.5A1.5 1.5 0 0 1 16.5 26H7.5A1.5 1.5 0 0 1 6 24.5V3.5A1.5 1.5 0 0 1 7.5 2Z@#FAC775|-|2.5|M7.8 14A1.2 1.2 0 1 0 10.2 14A1.2 1.2 0 1 0 7.8 14Z","tap":"tap|1.0|#D3D1C7|#444441|2|M-34 -12H-24A2 2 0 0 1 -22 -10V2A2 2 0 0 1 -24 4H-34A2 2 0 0 1 -36 2V-10A2 2 0 0 1 -34 -12Z@-|#444441|13.4|M-22 -3 H8 Q16 -3 16 5 V8@-|#D3D1C7|9.4|M-22 -3 H8 Q16 -3 16 5 V8@#888780|#444441|2|M-14.5 -18H-9.5A1.5 1.5 0 0 1 -8 -16.5V-5.5A1.5 1.5 0 0 1 -9.5 -4H-14.5A1.5 1.5 0 0 1 -16 -5.5V-16.5A1.5 1.5 0 0 1 -14.5 -18Z@#378ADD|#185FA5|2|M-21 -24H-3A3 3 0 0 1 0 -21V-21A3 3 0 0 1 -3 -18H-21A3 3 0 0 1 -24 -21V-21A3 3 0 0 1 -21 -24Z@#888780|#444441|1.8|M11.5 8H20.5A1.5 1.5 0 0 1 22 9.5V11.5A1.5 1.5 0 0 1 20.5 13H11.5A1.5 1.5 0 0 1 10 11.5V9.5A1.5 1.5 0 0 1 11.5 8Z@#378ADD|#185FA5|1.6|M16 18 Q12 25 16 28 Q20 25 16 18 Z","taxi":"taxi|1.0|#FAC775|#854F0B|1.6|M-5 -31H5A2 2 0 0 1 7 -29V-26A2 2 0 0 1 5 -24H-5A2 2 0 0 1 -7 -26V-29A2 2 0 0 1 -5 -31Z@#EF9F27|#854F0B|2.5|M-32 10 L-32 -2 Q-30 -8 -20 -10 L-12 -22 Q-10 -25 -5 -25 L12 -25 Q16 -25 18 -22 L24 -10 Q32 -8 32 0 L32 10 Z@#FAEEDA|#854F0B|1.8|M-12 -10 L-7 -20 L3 -20 L3 -10 Z M8 -10 L8 -20 L14 -20 L19 -10 Z@#2C2C2A|-|2.5|M-25.2 2H-20.8A0.8 0.8 0 0 1 -20 2.8V6.2A0.8 0.8 0 0 1 -20.8 7H-25.2A0.8 0.8 0 0 1 -26 6.2V2.8A0.8 0.8 0 0 1 -25.2 2Z@#FFFFFF|-|2.5|M-19.2 2H-14.8A0.8 0.8 0 0 1 -14 2.8V6.2A0.8 0.8 0 0 1 -14.8 7H-19.2A0.8 0.8 0 0 1 -20 6.2V2.8A0.8 0.8 0 0 1 -19.2 2Z@#2C2C2A|-|2.5|M-13.2 2H-8.8A0.8 0.8 0 0 1 -8 2.8V6.2A0.8 0.8 0 0 1 -8.8 7H-13.2A0.8 0.8 0 0 1 -14 6.2V2.8A0.8 0.8 0 0 1 -13.2 2Z@#FFFFFF|-|2.5|M-7.2 2H-2.8A0.8 0.8 0 0 1 -2 2.8V6.2A0.8 0.8 0 0 1 -2.8 7H-7.2A0.8 0.8 0 0 1 -8 6.2V2.8A0.8 0.8 0 0 1 -7.2 2Z@#2C2C2A|-|2.5|M-1.2 2H3.2A0.8 0.8 0 0 1 4 2.8V6.2A0.8 0.8 0 0 1 3.2 7H-1.2A0.8 0.8 0 0 1 -2 6.2V2.8A0.8 0.8 0 0 1 -1.2 2Z@#FFFFFF|-|2.5|M4.8 2H9.2A0.8 0.8 0 0 1 10 2.8V6.2A0.8 0.8 0 0 1 9.2 7H4.8A0.8 0.8 0 0 1 4 6.2V2.8A0.8 0.8 0 0 1 4.8 2Z@#FFFFFF|#854F0B|1.2|M26.4 -1A2.6 3.2 0 1 0 31.6 -1A2.6 3.2 0 1 0 26.4 -1Z@#2C2C2A|-|2.5|M-26 12A8 8 0 1 0 -10 12A8 8 0 1 0 -26 12Z@#D3D1C7|-|2.5|M-21.5 12A3.5 3.5 0 1 0 -14.5 12A3.5 3.5 0 1 0 -21.5 12Z@#2C2C2A|-|2.5|M10 12A8 8 0 1 0 26 12A8 8 0 1 0 10 12Z@#D3D1C7|-|2.5|M14.5 12A3.5 3.5 0 1 0 21.5 12A3.5 3.5 0 1 0 14.5 12Z","tshirt":"tshirt|1.0|#378ADD|#185FA5|2.5|M-14 -28 Q0 -20 14 -28 L34 -18 L26 -2 L18 -6 V28 H-18 V-6 L-26 -2 L-34 -18 Z@-|#185FA5|2.4|M-14 -28 Q0 -18 14 -28","wine":"wine|1.0|#FFFFFF|#444441|2.5|M-18 -30 H18 Q20 0 0 6 Q-20 0 -18 -30 Z@#A32D2D|-|2.5|M-18 -14 H18 Q18 0 0 6 Q-18 0 -18 -14 Z@-|#444441|4|M0 6L0 26@-|#444441|5|M-12 28L12 28","work":"work|1.0|-|#633806|3.6|M-5.5 -27H5.5A4.5 4.5 0 0 1 10 -22.5V-17.5A4.5 4.5 0 0 1 5.5 -13H-5.5A4.5 4.5 0 0 1 -10 -17.5V-22.5A4.5 4.5 0 0 1 -5.5 -27Z@#BA7517|#633806|2.5|M-24 -18H24A6 6 0 0 1 30 -12V18A6 6 0 0 1 24 24H-24A6 6 0 0 1 -30 18V-12A6 6 0 0 1 -24 -18Z@-|#633806|2|M-30 -2 Q0 8 30 -2@#FAC775|#633806|1.8|M-3 -5H3A2 2 0 0 1 5 -3V4A2 2 0 0 1 3 6H-3A2 2 0 0 1 -5 4V-3A2 2 0 0 1 -3 -5Z","wrench":"wrench|1.0|#888780|#444441|2.2|M-7.78 -0.71 L-0.71 -7.78 L21.92 14.85 L14.85 21.92Z@#888780|#444441|2.2|M-28.99 -10.61 L-23.33 -16.26 L-14.85 -7.78 L-8.49 -8.49 L-7.78 -14.85 L-16.26 -23.33 L-10.61 -28.99 L2.12 -16.26 L1.41 -5.66 L-5.66 1.41 L-16.26 2.12Z"};
+var BTICON={"FOOD":"cart","CONVENIENCE":"store","URGENT":"hospital","LIQUOR":"wine","GAS":"gas","RESTAURANT":"cutlery","CAFE":"coffee","BAR":"beer","GYM":"dumbbell","PARK":"park","SCHOOL":"school","BANK":"bank","POLICE":"police_car","FIRE":"fire_truck","JAIL":"chains","MECHANIC":"wrench","COLLEGE":"college","TAXI":"taxi","EMS":"ambulance","CINEMA":"clapper","ICE_CREAM":"icecream","PHARMACY":"pill","HOTEL":"hotel","ELECTRICIAN_SHOP":"bulb","PLUMBER_SHOP":"tap","CARPENTER_SHOP":"saw","WELDING_SHOP":"fire","HVAC_SHOP":"cold","CONSTRUCTION":"construction","LANDSCAPING":"leaf","PAINTER_SHOP":"art","THEATER":"masks","MUSIC_VENUE":"mic","DANCE_STUDIO":"ballet","TOWN_HALL":"government","STATE_HOUSE":"government","NATIONAL_GOV":"government","COUNTY_BUILDING":"government","COURTHOUSE":"scales","LIBRARY":"books","SALON":"mirror","BARBER":"barber","NAIL_SALON":"nails","SPA":"spa","TATTOO":"pen","LAUNDRY":"laundry","VET":"paw","CLOTHING":"tshirt","HARDWARE_STORE":"hammer","GARDEN_CENTER":"plant","FAST_FOOD":"burger","AMUSEMENT":"ferris"};
+
+function iconDef(name){
+  var r=ICONRAW[name];if(!r)return null;
+  var f=r.split('|'),sc=parseFloat(f[1]),rest=f.slice(2).join('|'),els=[];
+  rest.split('@').forEach(function(e){var q=e.split('|');if(q.length<4)return;els.push({fill:q[0],stroke:q[1],sw:parseFloat(q[2]),d:q.slice(3).join('|')})});
+  return {sc:sc,els:els};
+}
+function iconSvg(name,px){
+  var d=iconDef(name);if(!d)return "";
+  var g=d.els.map(function(e){return '<path d="'+e.d+'" fill="'+(e.fill==="-"?"none":e.fill)+'" stroke="'+(e.stroke==="-"?"none":e.stroke)+'" stroke-width="'+(e.stroke==="-"?0:e.sw)+'" stroke-linejoin="round" stroke-linecap="round"/>'}).join("");
+  return '<svg class="gi" width="'+px+'" height="'+px+'" viewBox="-36 -36 72 72"><g transform="scale('+d.sc+')">'+g+'</g></svg>';
+}
+function typeIcon(t,px){return iconSvg(BTICON[t],px)}
+function iconCanvasDraw(cv,name,cx,cy,size){
+  var d=iconDef(name);if(!d)return;var g=cv.getContext("2d");
+  g.save();g.translate(cx,cy);var k=size/72*d.sc;g.scale(k,k);g.lineJoin="round";g.lineCap="round";
+  d.els.forEach(function(e){var p=new Path2D(e.d);if(e.fill!=="-"){g.fillStyle=e.fill;g.fill(p)}if(e.stroke!=="-"&&e.sw>0){g.strokeStyle=e.stroke;g.lineWidth=e.sw;g.stroke(p)}});
+  g.restore();
+}
+function pinImage(type){
+  var S=64,cv=document.createElement("canvas");cv.width=S;cv.height=S;var g=cv.getContext("2d");
+  g.beginPath();g.arc(S/2,S/2,S/2-3,0,Math.PI*2);g.fillStyle=BT[type][1];g.fill();g.lineWidth=4;g.strokeStyle="#fff";g.stroke();
+  iconCanvasDraw(cv,BTICON[type],S/2,S/2,40);
+  return g.getImageData(0,0,S,S);
+}
 function placesGeo(){
-  return {type:"FeatureCollection",features:state.places.map(function(q){return {type:"Feature",properties:{kind:q.kind},geometry:{type:"Point",coordinates:[q.x,q.y]}}})};
+  return {type:"FeatureCollection",features:state.places.map(function(q){
+    var col=q.type&&BT[q.type]?BT[q.type][1]:(q.kind==="food"?"#ff9800":"#4d8dff");
+    return {type:"Feature",properties:{id:q.id,color:col,pin:(q.type&&BTICON[q.type])?"pin-"+q.type:""},geometry:{type:"Point",coordinates:[q.x,q.y]}}})};
 }
 function refreshPlaces(){
   try{
     if(map.getSource("places")){map.getSource("places").setData(placesGeo());return}
     map.addSource("places",{type:"geojson",data:placesGeo()});
-    map.addLayer({id:"places-dots",type:"circle",source:"places",minzoom:14,paint:{"circle-radius":4,"circle-stroke-width":1.5,"circle-stroke-color":"#fff","circle-color":["match",["get","kind"],"food","#ff9800","#4d8dff"]}});
+    map.addLayer({id:"places-dots",type:"circle",source:"places",minzoom:14,filter:["==",["get","pin"],""],paint:{"circle-radius":5.5,"circle-stroke-width":1.5,"circle-stroke-color":"#fff","circle-color":["get","color"]}});
+    Object.keys(BT).forEach(function(t){try{map.addImage("pin-"+t,pinImage(t),{pixelRatio:2})}catch(e){}});
+    map.addLayer({id:"places-pins",type:"symbol",source:"places",minzoom:14,filter:["!=",["get","pin"],""],layout:{"icon-image":["get","pin"],"icon-size":.8,"icon-allow-overlap":true}});
   }catch(e){}
 }
 map.on("load",refreshPlaces);
-var MIRRORS=["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
-async function overpass(q){
-  var errs=[];
-  for(var i=0;i<MIRRORS.length;i++){
-    var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},22000);
-    try{
-      var r=await fetch(MIRRORS[i],{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"},signal:ctl.signal});
-      clearTimeout(to);
-      if(!r.ok)throw new Error("server said "+r.status);
-      return await r.json();
-    }catch(e){clearTimeout(to);errs.push(e.name==="AbortError"?"timed out":(e.message||"blocked"))}
-  }
-  throw new Error(errs.join(", "));
+function toast(t){document.getElementById("msg").textContent=t}
+
+// ---- the real-place import: the same search, box size and 12-per-kind limit as Android ----
+var ENDPOINTS=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter","https://overpass.openstreetmap.fr/api/interpreter","https://lz4.overpass-api.de/api/interpreter"];
+function raceOverpass(q,ms){
+  var ctls=[];
+  return Promise.any(ENDPOINTS.map(function(ep){
+    var ctl=new AbortController();ctls.push(ctl);var to=setTimeout(function(){ctl.abort()},ms);
+    return fetch(ep+"?data="+encodeURIComponent(q),{signal:ctl.signal}).then(function(r){
+      clearTimeout(to);if(!r.ok)throw new Error("HTTP "+r.status);return r.text()
+    }).then(function(t){if(t.trim().charAt(0)!=="{")throw new Error("no answer");return t});
+  })).then(function(t){ctls.forEach(function(c){try{c.abort()}catch(e){}});return t},function(){return null});
 }
-function parsePlaces(json){
-  var seen={};state.places.forEach(function(q){seen[q.id]=1});
-  var added=0,f=0,u=0;
-  (json.elements||[]).forEach(function(e){
-    var t=e.tags||{};var x=e.lon!=null?e.lon:(e.center&&e.center.lon),y=e.lat!=null?e.lat:(e.center&&e.center.lat);
-    if(x==null||y==null)return;
-    var kind=classify(t);if(!kind)return;
-    var id=e.type+e.id;if(seen[id]||state.places.length>=4000)return;seen[id]=1;
-    state.places.push({id:id,kind:kind,x:x,y:y,name:t.name||""});added++;if(kind==="food")f++;else u++;
+function distM(x1,y1,x2,y2){var mx=MPD_Y*Math.cos(y1*Math.PI/180),dx=(x2-x1)*mx,dy=(y2-y1)*MPD_Y;return Math.sqrt(dx*dx+dy*dy)}
+async function importAround(lng,lat){
+  var d=0.010,box="("+(lat-d)+","+(lng-d)+","+(lat+d)+","+(lng+d)+")";
+  var q='[out:json][timeout:40];('+
+   'nwr["shop"~"^(supermarket|greengrocer|bakery|butcher|convenience|kiosk|alcohol|car_repair|ice_cream|chemist|doityourself|hardware|trade|garden_centre|hairdresser|barber|beauty|nails|tattoo|massage|laundry|dry_cleaning|clothes|shoes|department_store|boutique)$"]'+box+';'+
+   'nwr["craft"~"^(electrician|plumber|carpenter|joiner|welder|metal_construction|blacksmith|hvac|builder|roofer|stonemason|tiler|gardener|painter)$"]'+box+';'+
+   'nwr["amenity"~"^(hospital|clinic|doctors|fuel|restaurant|fast_food|cafe|bar|pub|school|bank|police|fire_station|university|college|taxi|ambulance_station|cinema|ice_cream|pharmacy|veterinary|spa|theatre|arts_centre|music_venue|nightclub|dancing_school|townhall|courthouse|library)$"]'+box+';'+
+   'nwr["government"="legislative"]'+box+';nwr["office"="government"]["name"~"County"]'+box+';'+
+   'nwr["leisure"~"^(fitness_centre|park|dance)$"]'+box+';nwr["tourism"~"^(hotel|motel|hostel|guest_house|theme_park)$"]'+box+';);out center 1000;';
+  var text=null;
+  for(var round=0;round<3;round++){text=await raceOverpass(q,45000);if(text)break;await new Promise(function(r){setTimeout(r,2000)})}
+  if(!text)return null;
+  var els=JSON.parse(text).elements||[],all=[];
+  els.forEach(function(e){
+    var t=e.tags;if(!t)return;var type=classify(t);if(!type)return;
+    var x,y;if(e.lat!=null){x=e.lon;y=e.lat}else if(e.center){x=e.center.lon;y=e.center.lat}else return;
+    if(type==="PARK"&&!t.name)return;                      // skip unnamed little green patches
+    all.push({id:"osm-"+e.type+e.id,name:t.name||BT[type][0],type:type,kind:kindOfType(type),x:x,y:y,d:distM(lng,lat,x,y)});
   });
-  return {added:added,food:f,fun:u};
+  var by={};all.forEach(function(b){(by[b.type]=by[b.type]||[]).push(b)});
+  var out=[];Object.keys(by).forEach(function(k){by[k].sort(function(a,b){return a.d-b.d});out=out.concat(by[k].slice(0,12))});
+  return out;
 }
-var importing=false;
-document.getElementById("imp").onclick=async function(){
-  if(importing)return;
-  var msg=document.getElementById("msg");
-  if(map.getZoom()<14.5){msg.textContent="Zoom in a bit first (to the neighborhood), then tap Import.";return}
-  var b=map.getBounds(),S=b.getSouth(),W=b.getWest(),N=b.getNorth(),E=b.getEast(),MY=(S+N)/2,MX=(W+E)/2;
-  var tiles=[[S,W,MY,MX],[S,MX,MY,E],[MY,W,N,MX],[MY,MX,N,E]];
-  importing=true;var total={added:0,food:0,fun:0},fails=0,why="";
-  for(var t=0;t<tiles.length;t++){
-    msg.textContent="Importing places… part "+(t+1)+" of 4";
-    var bb=tiles[t].join(",");
-    var q='[out:json][timeout:25];(nwr["amenity"~"restaurant|fast_food|cafe|bar|pub|ice_cream|food_court|cinema|theatre|library|arts_centre|nightclub|community_centre|gym|bowling_alley"]('+bb+');nwr["shop"]('+bb+');nwr["leisure"~"park|playground|fitness_centre|sports_centre|garden|swimming_pool|golf_course|water_park|miniature_golf|amusement_arcade|stadium|dog_park"]('+bb+');nwr["tourism"~"attraction|museum|zoo|theme_park|gallery|aquarium"]('+bb+'););out center 800;';
-    try{var r=parsePlaces(await overpass(q));total.added+=r.added;total.food+=r.food;total.fun+=r.fun;save();refreshPlaces()}
-    catch(e){fails++;why=e.message}
+async function runImport(lng,lat){
+  toast("Importing real places…");
+  var found=await importAround(lng,lat);
+  if(!found){toast("Couldn't reach the map data. Try again in a minute.");return}
+  var have={};state.places.forEach(function(q){have[q.id]=1});
+  var fresh=found.filter(function(b){return !have[b.id]});
+  fresh.forEach(function(b){delete b.d;state.places.push(b)});
+  save();refreshPlaces();
+  toast("Added "+fresh.length+" real places");
+}
+document.getElementById("imp").onclick=function(){var c=map.getCenter();runImport(c.lng,c.lat)};
+
+// ---- long-press the map: "Add place" menu (Businesses and Import tabs) ----
+var ADD={tab:"Businesses",cat:null,type:null,name:"",at:null};
+function openAdd(lng,lat){ADD.tab="Businesses";ADD.cat=null;ADD.type=null;ADD.name="";ADD.at={lng:lng,lat:lat};renderAdd();document.getElementById("addwrap").style.display="flex"}
+function renderAdd(){
+  var tabs=document.getElementById("addtabs"),h="";
+  ["Businesses","Import"].forEach(function(t){h+='<button class="tab'+(t===ADD.tab?' on':'')+'" data-t="'+t+'">'+t+'</button>'});
+  h+='<button id="addx" aria-label="Close">&times;</button>';tabs.innerHTML=h;
+  Array.prototype.forEach.call(tabs.querySelectorAll(".tab"),function(x){x.onclick=function(){ADD.tab=x.getAttribute("data-t");ADD.cat=null;ADD.type=null;renderAdd()}});
+  document.getElementById("addx").onclick=function(){document.getElementById("addwrap").style.display="none"};
+  var body=document.getElementById("addbody"),b="";
+  if(ADD.type){
+    b+='<h4 class="ih">'+typeIcon(ADD.type,30)+'<span>'+BT[ADD.type][0]+'</span></h4><input class="cinp" id="aname" placeholder="Name (optional)" maxlength="40" value="'+escapeHtml(ADD.name)+'"><div id="cbtns" style="margin-top:14px;justify-content:flex-start"><button class="fbtn" id="aadd">Add</button><button class="obtn" id="aback">Back</button></div>';
+  }else if(ADD.tab==="Businesses"){
+    if(!ADD.cat){
+      b+='<p>Pick a category, then a type to place it here.</p><div class="chips">';
+      BCATS.forEach(function(c){b+='<button class="obtn" data-c="'+escapeHtml(c[0])+'">'+escapeHtml(c[0])+' ('+c[1].length+')</button>'});
+      b+='</div>';
+    }else{
+      var cat=BCATS.filter(function(c){return c[0]===ADD.cat})[0];
+      b+='<div style="display:flex;align-items:center;gap:8px;margin:2px 0 10px"><button class="obtn" id="acats">&larr; Categories</button><b>'+escapeHtml(cat[0])+'</b></div>';
+      if(cat[1].indexOf("EMS")>=0)b+='<p>Ambulances use a fire station if there\'s no ambulance station.</p>';
+      b+='<div class="chips">';cat[1].forEach(function(k){b+='<button class="obtn" data-ty="'+k+'">'+typeIcon(k,22)+'<span>'+escapeHtml(BT[k][0])+'</span></button>'});b+='</div>';
+    }
+  }else{
+    b+='<button class="fbtn big" id="aimp" style="width:100%;height:46px;border-radius:23px">Import real places around here</button><p style="margin-top:12px">Real shops, restaurants, parks, schools, police, fire and EMS stations and more from OpenStreetMap.</p>';
   }
-  if(fails===tiles.length)msg.textContent="Import failed ("+why+"). Try again in a minute, or zoom in closer.";
-  else msg.textContent=(total.added?("Imported "+total.added+" places ("+total.food+" food, "+total.fun+" fun). You have "+state.places.length+" in total."):"No new places found here (already imported, or none mapped).")+(fails?" "+fails+" of 4 parts failed; tap Import again to fill the gaps.":"");
-  importing=false;
-};
+  body.innerHTML=b;
+  Array.prototype.forEach.call(body.querySelectorAll("[data-c]"),function(x){x.onclick=function(){ADD.cat=x.getAttribute("data-c");renderAdd()}});
+  Array.prototype.forEach.call(body.querySelectorAll("[data-ty]"),function(x){x.onclick=function(){ADD.type=x.getAttribute("data-ty");ADD.name="";renderAdd()}});
+  var ac=document.getElementById("acats");if(ac)ac.onclick=function(){ADD.cat=null;renderAdd()};
+  var an=document.getElementById("aname");if(an)an.oninput=function(){ADD.name=an.value};
+  var ab=document.getElementById("aback");if(ab)ab.onclick=function(){ADD.type=null;ADD.name="";renderAdd()};
+  var aa=document.getElementById("aadd");if(aa)aa.onclick=function(){
+    var nm=(ADD.name||"").trim()||("My "+BT[ADD.type][0].toLowerCase());
+    state.places.push({id:"my-"+Date.now(),name:nm,type:ADD.type,kind:kindOfType(ADD.type),x:ADD.at.lng,y:ADD.at.lat});
+    save();refreshPlaces();document.getElementById("addwrap").style.display="none";toast("Added "+nm);
+  };
+  var ai=document.getElementById("aimp");if(ai)ai.onclick=function(){document.getElementById("addwrap").style.display="none";runImport(ADD.at.lng,ADD.at.lat)};
+}
+(function(){          // long press (about 0.6 s) with a finger or mouse, cancelled by any movement
+  var t=null,sx=0,sy=0;
+  function stop(){clearTimeout(t);t=null}
+  map.on("touchstart",function(e){if(e.points&&e.points.length>1){stop();return}sx=e.point.x;sy=e.point.y;stop();t=setTimeout(function(){t=null;openAdd(e.lngLat.lng,e.lngLat.lat)},600)});
+  map.on("mousedown",function(e){sx=e.point.x;sy=e.point.y;stop();t=setTimeout(function(){t=null;openAdd(e.lngLat.lng,e.lngLat.lat)},600)});
+  ["touchend","touchcancel","mouseup","movestart","dragstart","zoomstart","rotatestart","pitchstart"].forEach(function(ev){map.on(ev,stop)});
+  map.on("touchmove",function(e){if(t&&(Math.abs(e.point.x-sx)>8||Math.abs(e.point.y-sy)>8))stop()});
+  map.on("mousemove",function(e){if(t&&(Math.abs(e.point.x-sx)>8||Math.abs(e.point.y-sy)>8))stop()});
+})();
+// ---- tap a place dot: little card with Rename and Remove ----
+function showPlace(id){
+  var q=state.places.filter(function(p){return p.id===id})[0],card=document.getElementById("pcard");
+  if(!q){card.style.display="none";return}
+  var typ=q.type&&BT[q.type]?BT[q.type][0]:(q.kind==="food"?"Food place":"Fun place");
+  card.style.display="block";
+  card.innerHTML='<div class="t"><span class="ico">'+(q.type&&BTICON[q.type]?typeIcon(q.type,28):"")+'</span><span id="pt"></span></div><div class="s">'+escapeHtml(typ)+(String(q.id).indexOf("my-")===0?" (yours)":" (from OpenStreetMap)")+'</div><div class="r"><button class="obtn" id="pren">Rename</button><button class="obtn" id="prem" style="color:#ff6b6b">Remove</button><button class="obtn" id="pcl">Close</button></div>';
+  document.getElementById("pt").textContent=q.name;
+  document.getElementById("pcl").onclick=function(){card.style.display="none"};
+  document.getElementById("prem").onclick=function(){state.places=state.places.filter(function(p){return p!==q});save();refreshPlaces();card.style.display="none"};
+  document.getElementById("pren").onclick=function(){
+    var pt=document.getElementById("pt");pt.innerHTML='<input class="cinp" id="pni" maxlength="40" style="height:44px">';var i=document.getElementById("pni");i.value=q.name;i.focus();
+    var r=card.querySelector(".r");r.innerHTML='<button class="fbtn" id="psv">Save</button><button class="obtn" id="pcl2">Cancel</button>';
+    document.getElementById("psv").onclick=function(){q.name=(i.value||"").trim()||q.name;save();showPlace(id)};
+    document.getElementById("pcl2").onclick=function(){showPlace(id)};
+  };
+}
+map.on("click",function(e){
+  try{var f=map.queryRenderedFeatures(e.point,{layers:["places-dots","places-pins"]});if(f&&f.length){showPlace(f[0].properties.id);return}}catch(x){}
+  document.getElementById("pcard").style.display="none";
+});
 
 // ---- homes and a daily routine ----
 var homeMarkers=[],picking=null;
@@ -689,8 +889,8 @@ function personTick(p,dt,el){
 }
 function nearestPoi(p,kind){
   var best=null,bd=1e18,mx=MPD_Y*Math.cos(p.lat*Math.PI/180);
-  POIS.concat(state.places).forEach(function(q){if(q.kind!==kind)return;var dx=(q.x-p.lng)*mx,dy=(q.y-p.lat)*MPD_Y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=q}});
-  return best&&bd<500*500?best:null;           // only places within about 500 m
+  POIS.concat(state.places).forEach(function(q){if(!(kind==="food"?isFoodSpot(q):isFunSpot(q)))return;var dx=(q.x-p.lng)*mx,dy=(q.y-p.lat)*MPD_Y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=q}});
+  return best&&bd<1200*1200?best:null;          // only places within about 1.2 km
 }
 function errandTick(p,dt){
   if(p.doing){                                   // busy: enjoying it
@@ -782,11 +982,11 @@ function renderSettings(){
     b+=seg("Pop-up notifications","pop",[[true,"On"],[false,"Off"]]);
     b+='<h4>Town</h4><input id="town" placeholder="City or address"><button class="wide" id="gocity">Go to a city or address</button><p id="townmsg"></p>';
   }else if(tab==="Game"){
-    b+='<h4>Places</h4><p>Bring in the real restaurants, shops and parks on screen so people have somewhere to go. Zoom in to a neighborhood first.</p><button class="wide" id="s_imp">Import places for this area</button><p>'+state.places.length+' places saved.</p>';
+    b+='<h4>Places</h4><p>Real shops, restaurants, parks, schools, police, fire and EMS stations and more from OpenStreetMap. You can also long-press anywhere on the map to import around that spot, or to place a business by hand.</p><button class="wide" id="s_imp">Import real places around the map center</button><p>'+state.places.length+' places saved.</p>';
   }else if(tab==="Saves"){
     b+='<h4>Saves</h4><p>Everything saves by itself on this device, in this browser.</p><button class="wide red" id="s_reset">Erase everyone and start over</button>';
   }else{
-    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Use Import places to add more.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v14</p>';
+    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Long-press the map to import more real places or place your own.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v15</p>';
   }
   var body=document.getElementById("setbody");body.innerHTML=b;
   Array.prototype.forEach.call(document.querySelectorAll("#settabs .tab"),function(x){x.onclick=function(){tab=x.getAttribute("data-t");renderSettings()}});
