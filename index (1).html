@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LifeSim">
+<title>LifeSim (web test)</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;-webkit-user-select:none;user-select:none}
+#map{position:absolute;inset:0}
+#bar{position:absolute;top:env(safe-area-inset-top,0);left:0;right:0;padding:10px;display:flex;gap:8px;flex-wrap:wrap;z-index:5}
+.pill{background:rgba(30,30,30,.88);color:#fff;border:0;border-radius:18px;padding:10px 16px;font-size:16px}
+button.pill{background:#4d8dff}
+.person canvas{display:block;filter:drop-shadow(0 1px 3px #0009);cursor:pointer}
+.person.sel canvas{outline:3px solid #fff;border-radius:50%}
+#msg{position:absolute;bottom:18px;left:12px;right:12px;text-align:center;color:#fff;background:rgba(30,30,30,.88);border-radius:14px;padding:10px;font-size:14px;z-index:5}
+.sheet{position:absolute;inset:0;z-index:20;background:#1c1c1e;color:#fff;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 30px;display:none}
+.sheet h2{margin:4px 0 10px;font-size:20px}
+#prev{display:flex;justify-content:center;margin:6px 0 10px}
+#nm{width:100%;box-sizing:border-box;font-size:18px;padding:10px 12px;border-radius:12px;border:0;background:#2c2c2e;color:#fff;margin-bottom:10px;-webkit-user-select:text;user-select:text}
+.row{display:flex;align-items:center;justify-content:space-between;background:#2c2c2e;border-radius:12px;padding:6px 8px;margin-bottom:6px}
+.row .l{font-size:14px;color:#bbb;width:92px}
+.row .v{flex:1;text-align:center;font-size:16px}
+.row button{background:#3a3a3c;color:#fff;border:0;border-radius:10px;width:44px;height:38px;font-size:20px}
+.btns{display:flex;gap:10px;margin-top:12px}
+.btns button{flex:1;border:0;border-radius:14px;padding:14px;font-size:17px;color:#fff;background:#3a3a3c}
+.btns .go{background:#4d8dff}
+.gnd{display:flex;gap:8px;margin-bottom:10px}
+.gnd button{flex:1;border:0;border-radius:12px;padding:10px;font-size:16px;color:#fff;background:#2c2c2e}
+.gnd button.on{background:#4d8dff}
+#card{position:absolute;left:10px;right:10px;bottom:70px;z-index:8;background:rgba(28,28,30,.95);color:#fff;border-radius:16px;padding:12px;display:none}
+#card .top{display:flex;gap:12px;align-items:center}
+#card .nmx{font-size:19px;font-weight:600}
+#card .sub{font-size:13px;color:#aaa}
+.need{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px}
+.need span{width:60px;color:#bbb}
+.need i{flex:1;height:8px;border-radius:4px;background:#3a3a3c;overflow:hidden}
+.need b{display:block;height:100%;border-radius:4px}
+#card .x{position:absolute;right:10px;top:6px;background:none;border:0;color:#aaa;font-size:22px}
+#card .rm{margin-top:10px;background:#3a3a3c;color:#ff8a80;border:0;border-radius:10px;padding:8px 12px;font-size:14px}
+</style></head><body>
+<div id="map"></div>
+<div id="bar">
+  <span class="pill" id="clock">--</span>
+  <button class="pill" id="add">+ Person</button>
+  <button class="pill" id="reset">Reset</button>
+</div>
+<div id="card"><button class="x" id="cx">×</button><div class="top"><div id="cface"></div><div><div class="nmx" id="cname"></div><div class="sub" id="csub"></div></div></div><div id="needs"></div><button class="rm" id="crm">Remove this person</button></div>
+<div id="msg">Loading the map…</div>
+<div class="sheet" id="sheet">
+  <h2>Create a person</h2>
+  <div id="prev"></div>
+  <input id="nm" placeholder="Name" maxlength="20">
+  <div class="gnd"><button id="gM">Male</button><button id="gF">Female</button><button id="gN">Any</button></div>
+  <div id="opts"></div>
+  <div class="btns"><button id="rand">🎲 Random</button><button id="cancel">Cancel</button><button class="go" id="ok">Create</button></div>
+</div>
+<script>
+// ---- The game's face drawing, ported from the Android app (FaceRenderer.kt) ----
+var Palette={
+  skin:[0xFFE0BD,0xF1C27D,0xE0AC69,0xC68642,0x8D5524,0x5C3A21,0xFADBC8,0x3B2417],
+  hair:[0x1B1B1B,0x4A2E1A,0x8B5A2B,0xD4A74A,0xB5392B,0x9E9E9E,0x3F51B5,0xF2E6B3,0xE91E8C,0x26A69A,0x7B1FA2,0xF5F5F5,0x6D4C41],
+  eyes:[0x3E2723,0x1E88E5,0x2E7D32,0x6D4C41,0x757575,0x8D6E2F,0x00ACC1,0x8E24AA],
+  outfit:[0xE53935,0x1E88E5,0x43A047,0xFDD835,0x8E24AA,0xFB8C00,0x212121,0xFFFFFF,0x00ACC1,0xE91E63,0x795548,0x607D8B],
+  hairStyles:["Short","Long","Bald","Short curly","Bob","Buzz","Ponytail","Bun","Spiky","Afro","Swoop","Pigtails","Long curly"],
+  mouths:["Smile","Neutral","Open","Grin","Smirk","Pout"],
+  eyeStyles:["Round","Lashes","Happy","Sleepy","Wide"],
+  brows:["None","Straight","Arched","Thick"],
+  noses:["None","Dot","Line"],
+  beards:["None","Stubble","Mustache","Beard","Goatee"],
+  accessories:["None","Cap","Beanie","Headband","Earrings","Bow"],
+  marks:["None","Freckles","Blush","Beauty mark"],
+  tops:["Tee","V-neck","Collar","Hoodie"]
+};
+function rnd(n){return Math.floor(Math.random()*n)}
+function pick(a){return a[rnd(a.length)]}
+function randomLook(gender){
+  var male=gender==="M",female=gender==="F";
+  var styles=male?[0,0,0,2,3,5,5,8,9,10,10]:female?[1,1,3,4,4,6,6,7,9,10,11,12,12,1]:Palette.hairStyles.map(function(_,i){return i});
+  var beard=male?pick([0,0,0,1,2,3,4]):0;
+  return {skin:rnd(8),hair:rnd(13),hairStyle:pick(styles),eyes:rnd(8),outfit:rnd(12),mouth:rnd(6),glasses:Math.random()<0.15,
+    eyeStyle:female?pick([0,1,1,2,4]):pick([0,0,2,3,4]),brows:1+rnd(3),nose:rnd(3),beard:beard,accessory:Math.random()<0.7?0:1+rnd(5),marks:Math.random()<0.75?0:1+rnd(3),top:rnd(4)};
+}
+function hex(n){return "#"+("000000"+n.toString(16)).slice(-6)}
+function rgbOf(n){return [(n>>16)&255,(n>>8)&255,n&255]}
+function shadeC(n,f){var c=rgbOf(n);return "rgb("+Math.min(255,Math.floor(c[0]*f))+","+Math.min(255,Math.floor(c[1]*f))+","+Math.min(255,Math.floor(c[2]*f))+")"}
+function mixC(a,b,t){var x=rgbOf(a),y=rgbOf(b);return "rgb("+Math.floor(x[0]+(y[0]-x[0])*t)+","+Math.floor(x[1]+(y[1]-x[1])*t)+","+Math.floor(x[2]+(y[2]-x[2])*t)+")"}
+function rgba(n,a){var c=rgbOf(n);return "rgba("+c[0]+","+c[1]+","+c[2]+","+a+")"}
+
+/** A head-and-shoulders portrait inside a round badge, as a canvas of [size] pixels. */
+function faceCanvas(look,size){
+  size=size||96;
+  var cv=document.createElement("canvas");cv.width=cv.height=size;
+  var c=cv.getContext("2d"),s=size,r=s/2;
+  var skinN=Palette.skin[look.skin],hairN=Palette.hair[look.hair],eyesN=Palette.eyes[look.eyes],outN=Palette.outfit[look.outfit];
+  var skin=hex(skinN),hair=hex(hairN),outfit=hex(outN);
+  var skinDark=shadeC(skinN,0.82),hairDark=shadeC(hairN,0.72);
+  function fillC(col){c.fillStyle=col}
+  function oval(l,t,rr,b,col){fillC(col);c.beginPath();c.ellipse((l+rr)/2,(t+b)/2,(rr-l)/2,(b-t)/2,0,0,Math.PI*2);c.fill()}
+  function circle(x,y,rad,col){fillC(col);c.beginPath();c.arc(x,y,rad,0,Math.PI*2);c.fill()}
+  function rrect(l,t,rr,b,rad,col){fillC(col);rrPath(l,t,rr,b,rad);c.fill()}
+  function rrPath(l,t,rr,b,rad){rad=Math.min(rad,(rr-l)/2,(b-t)/2);c.beginPath();c.moveTo(l+rad,t);c.lineTo(rr-rad,t);c.quadraticCurveTo(rr,t,rr,t+rad);c.lineTo(rr,b-rad);c.quadraticCurveTo(rr,b,rr-rad,b);c.lineTo(l+rad,b);c.quadraticCurveTo(l,b,l,b-rad);c.lineTo(l,t+rad);c.quadraticCurveTo(l,t,l+rad,t);c.closePath()}
+  function arcStroke(l,t,rr,b,start,sweep,w,col){c.strokeStyle=col;c.lineWidth=w;c.lineCap="round";c.beginPath();c.ellipse((l+rr)/2,(t+b)/2,(rr-l)/2,(b-t)/2,0,start*Math.PI/180,(start+sweep)*Math.PI/180);c.stroke()}
+  function line(x1,y1,x2,y2,w,col){c.strokeStyle=col;c.lineWidth=w;c.lineCap="round";c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()}
+  function quad(x0,y0,cx1,cy1,x1,y1,w,col){c.strokeStyle=col;c.lineWidth=w;c.lineCap="round";c.beginPath();c.moveTo(x0,y0);c.quadraticCurveTo(cx1,cy1,x1,y1);c.stroke()}
+
+  // ring, white edge, tinted backdrop
+  circle(r,r,r,"#fff");circle(r,r,r-s*0.02,outfit);circle(r,r,r-s*0.075,mixC(outN,0xFFFFFF,0.82));
+  c.save();c.beginPath();c.arc(r,r,r-s*0.075,0,Math.PI*2);c.clip();
+
+  var cx=r,cy=s*0.46,rx=s*0.265,ry=s*0.295;
+  function cap(ex,et,col){oval(cx-rx-ex,cy-ry-et,cx+rx+ex,cy+ry*0.55,col)}
+  // hair behind the head
+  switch(look.hairStyle){
+    case 0:case 8:cap(s*0.012,s*0.02,hair);break;
+    case 1:cap(s*0.045,s*0.025,hair);rrect(cx-rx-s*0.045,cy-ry*0.3,cx+rx+s*0.045,cy+ry*1.45,s*0.08,hair);break;
+    case 3:case 12:
+      for(var a=160;a<=380;a+=18){var rad=a*Math.PI/180;circle(cx+Math.cos(rad)*(rx+s*0.005),cy-s*0.02+Math.sin(rad)*(ry*0.97),s*0.075,hair)}
+      cap(0,s*0.01,hair);
+      if(look.hairStyle===12)rrect(cx-rx-s*0.03,cy-ry*0.3,cx+rx+s*0.03,cy+ry*1.4,s*0.08,hair);
+      break;
+    case 4:cap(s*0.04,s*0.025,hair);rrect(cx-rx-s*0.04,cy-ry*0.3,cx+rx+s*0.04,cy+ry*0.62,s*0.08,hair);break;
+    case 6:
+      cap(s*0.012,s*0.02,hair);
+      c.save();c.translate(cx+rx+s*0.04,cy);c.rotate(-18*Math.PI/180);c.translate(-(cx+rx+s*0.04),-cy);
+      oval(cx+rx-s*0.005,cy-s*0.04,cx+rx+s*0.11,cy+ry*0.75,hair);c.restore();break;
+    case 7:cap(s*0.012,s*0.02,hair);circle(cx,cy-ry-s*0.015,s*0.085,hair);circle(cx,cy-ry-s*0.015,s*0.04,hairDark);break;
+    case 9:circle(cx,cy-s*0.03,rx*1.3,hair);break;
+    case 10:cap(s*0.015,s*0.025,hair);break;
+    case 11:
+      cap(s*0.01,s*0.02,hair);
+      [-1,1].forEach(function(sd){var bx=cx+sd*(rx+s*0.055);circle(bx,cy+s*0.01,s*0.05,hair);oval(bx-s*0.04,cy+s*0.04,bx+s*0.04,cy+ry*1.05,hair);circle(bx,cy-s*0.03,s*0.022,outfit)});break;
+  }
+  // shoulders and neck
+  var topY=s*0.78;
+  oval(cx-s*0.43,topY,cx+s*0.43,s*1.25,shadeC(outN,0.92));
+  rrect(cx-s*0.075,cy+ry*0.7,cx+s*0.075,topY+s*0.07,s*0.03,skinDark);
+  switch(look.top){
+    case 0:oval(cx-s*0.085,topY-s*0.02,cx+s*0.085,topY+s*0.075,skinDark);break;
+    case 1:fillC(skinDark);c.beginPath();c.moveTo(cx-s*0.095,topY-s*0.005);c.lineTo(cx,topY+s*0.13);c.lineTo(cx+s*0.095,topY-s*0.005);c.closePath();c.fill();break;
+    case 2:
+      fillC(skinDark);c.beginPath();c.moveTo(cx-s*0.085,topY-s*0.005);c.lineTo(cx,topY+s*0.1);c.lineTo(cx+s*0.085,topY-s*0.005);c.closePath();c.fill();
+      [-1,1].forEach(function(sd){fillC("#fff");c.beginPath();c.moveTo(cx,topY+s*0.1);c.lineTo(cx+sd*s*0.1,topY-s*0.01);c.lineTo(cx+sd*s*0.14,topY+s*0.07);c.closePath();c.fill()});break;
+    case 3:
+      arcStroke(cx-s*0.13,topY-s*0.07,cx+s*0.13,topY+s*0.12,0,180,s*0.05,shadeC(outN,0.75));
+      line(cx-s*0.04,topY+s*0.07,cx-s*0.045,topY+s*0.15,s*0.014,"#fff");line(cx+s*0.04,topY+s*0.07,cx+s*0.045,topY+s*0.15,s*0.014,"#fff");break;
+  }
+  // long hair over the shoulders
+  if(look.hairStyle===1||look.hairStyle===12){
+    [-1,1].forEach(function(sd){
+      var inner=cx+sd*s*0.09,outer=cx+sd*(rx+s*0.045);
+      rrect(Math.min(inner,outer),cy-ry*0.3,Math.max(inner,outer),cy+ry*1.6,s*0.05,hair);
+      if(look.hairStyle===12){for(var yy=cy+ry*0.2;yy<=cy+ry*1.6;yy+=s*0.07){circle(cx+sd*(rx-s*0.005),yy,s*0.06,hair);circle(cx+sd*(rx+s*0.04),yy+s*0.03,s*0.055,hair)}}
+    });
+  }
+  // ears, face
+  circle(cx-rx,cy+ry*0.12,s*0.045,skinDark);circle(cx+rx,cy+ry*0.12,s*0.045,skinDark);
+  oval(cx-rx,cy-ry,cx+rx,cy+ry,skin);
+  function faceClip(){c.beginPath();c.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);c.clip()}
+  // marks
+  var ex=rx*0.45,ey=cy+s*0.012;
+  if(look.marks===1){[-1,1].forEach(function(sd){for(var k=0;k<3;k++)circle(cx+sd*(ex+(k-1)*s*0.028),ey+s*0.075+(k===1?s*0.02:0),s*0.009,shadeC(skinN,0.7))})}
+  else if(look.marks===2){circle(cx-ex-s*0.01,ey+s*0.085,s*0.04,"rgba(255,80,110,0.35)");circle(cx+ex+s*0.01,ey+s*0.085,s*0.04,"rgba(255,80,110,0.35)")}
+  else if(look.marks===3){circle(cx+rx*0.52,cy+ry*0.5,s*0.011,shadeC(skinN,0.45))}
+  // nose
+  if(look.nose===1)circle(cx,cy+ry*0.26,s*0.014,shadeC(skinN,0.7));
+  else if(look.nose===2)arcStroke(cx-s*0.03,cy+ry*0.12,cx+s*0.03,cy+ry*0.36,20,140,s*0.016,shadeC(skinN,0.7));
+  // eyes
+  var ew=s*0.05;
+  [-1,1].forEach(function(sd){
+    var x=cx+sd*ex;
+    if(look.eyeStyle===2){arcStroke(x-ew,ey-ew*0.7,x+ew,ey+ew*1.0,200,140,s*0.022,"rgb(40,30,30)")}
+    else{
+      var big=look.eyeStyle===4?1.25:1;
+      oval(x-ew*big,ey-ew*big*0.95,x+ew*big,ey+ew*big*0.95,"#fff");
+      circle(x,ey,ew*0.66*big,hex(eyesN));circle(x,ey,ew*0.33*big,"rgb(20,15,15)");circle(x-ew*0.22*big,ey-ew*0.25*big,ew*0.17*big,"#fff");
+      if(look.eyeStyle===3){fillC(skin);c.fillRect(x-ew*1.1,ey-ew*1.1,ew*2.2,ew*0.95);line(x-ew*1.05,ey-ew*0.15,x+ew*1.05,ey-ew*0.15,s*0.014,"rgb(60,40,40)")}
+      if(look.eyeStyle===1){for(var k=0;k<3;k++){var ang=(-35-k*22)*Math.PI/180,ox=sd*Math.cos(ang),oy=Math.sin(ang);
+        line(x+sd*ew*0.75+ox*ew*0.2,ey+oy*ew*0.3-ew*0.2,x+sd*ew*0.75+ox*ew*0.8,ey+oy*ew*1.0-ew*0.2,s*0.012,"rgb(30,20,20)")}}
+    }
+  });
+  // brows
+  if(look.brows!==0){
+    var bcol=look.hairStyle===2?shadeC(skinN,0.55):hairDark,bw=s*(look.brows===3?0.034:0.02),by=ey-ew*1.55;
+    [-1,1].forEach(function(sd){var x=cx+sd*ex;
+      if(look.brows===2)quad(x-ew,by+s*0.012,x,by-s*0.03,x+ew,by+s*0.012,bw,bcol);else line(x-ew,by,x+ew,by,bw,bcol)});
+  }
+  // glasses
+  if(look.glasses){
+    c.strokeStyle="rgb(40,40,50)";c.lineWidth=s*0.018;
+    c.beginPath();c.arc(cx-ex,ey,ew*1.45,0,Math.PI*2);c.stroke();c.beginPath();c.arc(cx+ex,ey,ew*1.45,0,Math.PI*2);c.stroke();
+    line(cx-ex+ew*1.45,ey,cx+ex-ew*1.45,ey,s*0.018,"rgb(40,40,50)");
+    circle(cx-ex,ey,ew*1.4,"rgba(180,220,255,0.14)");circle(cx+ex,ey,ew*1.4,"rgba(180,220,255,0.14)");
+  }
+  // facial hair
+  var my=cy+ry*0.58;
+  function beardPath(){c.beginPath();c.moveTo(cx-rx*1.05,cy+ry*0.12);c.quadraticCurveTo(cx-rx*0.92,cy+ry*0.5,cx-rx*0.4,cy+ry*0.47);c.quadraticCurveTo(cx,cy+ry*0.38,cx+rx*0.4,cy+ry*0.47);c.quadraticCurveTo(cx+rx*0.92,cy+ry*0.5,cx+rx*1.05,cy+ry*0.12);c.lineTo(cx+rx*1.1,cy+ry*1.3);c.lineTo(cx-rx*1.1,cy+ry*1.3);c.closePath()}
+  function mustache(){[-1,1].forEach(function(sd){fillC(hair);c.beginPath();c.moveTo(cx,cy+ry*0.37);c.quadraticCurveTo(cx+sd*rx*0.2,cy+ry*0.33,cx+sd*rx*0.36,cy+ry*0.4);c.quadraticCurveTo(cx+sd*rx*0.2,cy+ry*0.46,cx,cy+ry*0.44);c.closePath();c.fill()})}
+  if(look.beard===1){c.save();faceClip();fillC(rgba(hairN,0.31));beardPath();c.fill();c.restore()}
+  else if(look.beard===2)mustache();
+  else if(look.beard===3){c.save();faceClip();fillC(hair);beardPath();c.fill();oval(cx-rx*0.3,my-ry*0.13,cx+rx*0.3,my+ry*0.2,skin);c.restore();mustache()}
+  else if(look.beard===4){c.save();faceClip();oval(cx-rx*0.3,cy+ry*0.74,cx+rx*0.3,cy+ry*1.12,hair);c.restore()}
+  // mouth
+  var mc="rgb(150,55,60)";
+  switch(look.mouth){
+    case 0:arcStroke(cx-rx*0.4,my-ry*0.2,cx+rx*0.4,my+ry*0.2,20,140,s*0.026,mc);break;
+    case 1:line(cx-rx*0.28,my+ry*0.05,cx+rx*0.28,my+ry*0.05,s*0.026,mc);break;
+    case 2:oval(cx-rx*0.22,my-ry*0.08,cx+rx*0.22,my+ry*0.25,"rgb(110,30,40)");oval(cx-rx*0.13,my+ry*0.1,cx+rx*0.13,my+ry*0.24,"rgb(230,110,120)");break;
+    case 3:
+      var ml=cx-rx*0.4,mr=cx+rx*0.4,mt=my-ry*0.12,mb=my+ry*0.26;
+      c.save();c.beginPath();c.ellipse((ml+mr)/2,(mt+mb)/2,(mr-ml)/2,(mb-mt)/2,0,0,Math.PI);c.closePath();c.clip();fillC("#fff");c.fillRect(ml,mt,mr-ml,mb-mt);c.restore();
+      c.strokeStyle=mc;c.lineWidth=s*0.016;c.beginPath();c.ellipse((ml+mr)/2,(mt+mb)/2,(mr-ml)/2,(mb-mt)/2,0,0,Math.PI);c.closePath();c.stroke();break;
+    case 4:quad(cx-rx*0.3,my+ry*0.08,cx+rx*0.1,my+ry*0.12,cx+rx*0.34,my-ry*0.06,s*0.026,mc);break;
+    default:oval(cx-rx*0.2,my-ry*0.02,cx+rx*0.2,my+ry*0.2,"rgb(205,100,110)");
+  }
+  // hair in front
+  function hairShape(){c.beginPath();c.ellipse(cx,(cy-ry-s*0.025+cy+ry*0.4)/2,rx+s*0.015,(cy+ry*0.4-(cy-ry-s*0.025))/2,0,0,Math.PI*2)}
+  function fringe(drop){
+    c.save();hairShape();c.clip();
+    c.beginPath();c.moveTo(cx-rx*1.2,cy+ry*0.1);c.lineTo(cx-rx*1.05,cy-ry*0.2);
+    c.quadraticCurveTo(cx-rx*0.35,cy-ry*(0.78-drop),cx+rx*0.15,cy-ry*(0.5-drop));
+    c.quadraticCurveTo(cx+rx*0.7,cy-ry*(0.66-drop),cx+rx*1.05,cy-ry*0.2);
+    c.lineTo(cx+rx*1.2,cy+ry*0.1);c.lineTo(cx+rx*1.3,cy-ry*1.4);c.lineTo(cx-rx*1.3,cy-ry*1.4);c.closePath();
+    fillC(hair);c.fill();c.restore();
+  }
+  switch(look.hairStyle){
+    case 0:case 7:case 6:fringe(0.02);break;
+    case 1:case 11:fringe(0.2);break;
+    case 4:fringe(0.25);break;
+    case 9:fringe(-0.12);break;
+    case 3:case 12:for(var a2=205;a2<=335;a2+=16){var rd=a2*Math.PI/180;circle(cx+Math.cos(rd)*rx*0.88,cy-s*0.02+Math.sin(rd)*ry*0.86,s*0.052,hair)}break;
+    case 5:c.save();hairShape();c.clip();fillC(rgba(hairN,0.59));c.fillRect(0,0,s,cy-ry*0.45);c.restore();break;
+    case 8:
+      fringe(-0.02);
+      var n=6,step=150/n;
+      function ptX(d,k){return cx+Math.cos(d*Math.PI/180)*(rx*k)}
+      function ptY(d,k){return cy-s*0.02+Math.sin(d*Math.PI/180)*(ry*k)}
+      c.beginPath();c.moveTo(ptX(195,0.97),ptY(195,0.97));
+      for(var i=0;i<n;i++){var d0=195+i*step;c.lineTo(ptX(d0+step*0.5,1.0),ptY(d0+step*0.5,1.0)-s*0.075);c.lineTo(ptX(d0+step,0.97),ptY(d0+step,0.97))}
+      c.closePath();fillC(hair);c.fill();break;
+    case 10:
+      c.save();hairShape();c.clip();
+      c.beginPath();c.moveTo(cx-rx*1.2,cy+ry*0.15);c.quadraticCurveTo(cx-rx*0.1,cy-ry*0.95,cx+rx*0.95,cy-ry*0.3);c.lineTo(cx+rx*1.3,cy-ry*1.4);c.lineTo(cx-rx*1.3,cy-ry*1.4);c.closePath();
+      fillC(hair);c.fill();c.restore();break;
+  }
+  // accessories
+  switch(look.accessory){
+    case 1:
+      var capC=shadeC(outN,0.8);
+      c.save();hairShape();c.clip();fillC(capC);c.fillRect(0,0,s,cy-ry*0.52);c.restore();
+      rrect(cx-rx*1.05,cy-ry*0.55,cx+rx*1.25,cy-ry*0.4,s*0.03,shadeC(outN,0.64));break;
+    case 2:
+      c.save();hairShape();c.clip();fillC(shadeC(outN,0.85));c.fillRect(0,0,s,cy-ry*0.48);c.restore();
+      rrect(cx-rx*1.06,cy-ry*0.62,cx+rx*1.06,cy-ry*0.4,s*0.025,shadeC(outN,0.64));circle(cx,cy-ry-s*0.02,s*0.04,"#fff");break;
+    case 3:arcStroke(cx-rx,cy-ry*1.05,cx+rx,cy+ry*0.15,205,130,s*0.04,outfit);break;
+    case 4:circle(cx-rx-s*0.005,cy+ry*0.38,s*0.018,"rgb(255,193,7)");circle(cx+rx+s*0.005,cy+ry*0.38,s*0.018,"rgb(255,193,7)");break;
+    case 5:
+      var bx=cx+rx*0.62,by2=cy-ry*0.86;
+      oval(bx-s*0.075,by2-s*0.04,bx,by2+s*0.04,"rgb(233,30,99)");oval(bx,by2-s*0.04,bx+s*0.075,by2+s*0.04,"rgb(233,30,99)");circle(bx,by2,s*0.022,"rgb(173,20,87)");break;
+  }
+  c.restore();
+  return cv;
+}
+
+// ---- LifeSim web test: map, people with the game's faces, a clock, and saving ----
+var START=[-74.4410,40.1370];                    // Six Flags Great Adventure
+var KEY="lifesim-web-test-v1";
+var FIRST=["Alex","Sam","Jordan","Taylor","Riley","Casey","Morgan","Jamie","Avery","Quinn","Drew","Parker","Mia","Leo","Zoe","Max","Ava","Eli","Nora","Finn"];
+var state; try{state=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+var saved=!!state;
+if(!state) state={minutes:8*60,people:[]};
+// old saves (emoji people) get a face and a name
+state.people.forEach(function(p,i){
+  if(!p.look)p.look=randomLook("A");
+  if(!p.name)p.name=pick(FIRST);
+  if(p.hunger==null)p.hunger=80;if(p.energy==null)p.energy=80;if(p.fun==null)p.fun=70;
+});
+if(!state.people.length)state.people.push({lng:START[0],lat:START[1],name:"You",look:randomLook("A"),hunger:80,energy:80,fun:70});
+
+var map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/liberty",center:START,zoom:16.5,attributionControl:true});
+map.on("load",function(){document.getElementById("msg").textContent=(saved?"Welcome back — your people are where you left them. ":"")+"Tap a person to see them. Tap + Person to make someone new."});
+map.on("error",function(){document.getElementById("msg").textContent="The map couldn't load — check your connection."});
+
+var markers=[],selected=null;
+function addMarker(p){
+  var el=document.createElement("div");el.className="person";
+  el.appendChild(faceCanvas(p.look,56));
+  p.dir=Math.random()*Math.PI*2;
+  el.addEventListener("click",function(e){e.stopPropagation();select(p)});
+  markers.push({p:p,el:el,m:new maplibregl.Marker({element:el}).setLngLat([p.lng,p.lat]).addTo(map)});
+}
+state.people.forEach(addMarker);
+map.on("click",function(){select(null)});
+
+// ---- person card ----
+function bar(label,v,col){return '<div class="need"><span>'+label+'</span><i><b style="width:'+Math.max(0,Math.min(100,v))+'%;background:'+col+'"></b></i></div>'}
+function select(p){
+  selected=p;
+  markers.forEach(function(o){o.el.classList.toggle("sel",o.p===p)});
+  var card=document.getElementById("card");
+  if(!p){card.style.display="none";return}
+  card.style.display="block";
+  var f=document.getElementById("cface");f.innerHTML="";f.appendChild(faceCanvas(p.look,64));
+  document.getElementById("cname").textContent=p.name;
+  updateCard();
+}
+function updateCard(){
+  var p=selected;if(!p)return;
+  document.getElementById("csub").textContent=Palette.hairStyles[p.look.hairStyle]+" hair";
+  document.getElementById("needs").innerHTML=bar("Hunger",p.hunger,"#ff9800")+bar("Energy",p.energy,"#4caf50")+bar("Fun",p.fun,"#4d8dff");
+}
+document.getElementById("cx").onclick=function(){select(null)};
+document.getElementById("crm").onclick=function(){
+  if(!selected)return;
+  if(state.people.length<=1){document.getElementById("msg").textContent="Keep at least one person on the map.";return}
+  var i=state.people.indexOf(selected);state.people.splice(i,1);
+  markers=markers.filter(function(o){if(o.p===selected){o.m.remove();return false}return true});
+  select(null);save();
+};
+
+// ---- create-a-person screen ----
+var OPTS=[
+ ["Skin","skin",8,function(i){return "Tone "+(i+1)}],
+ ["Hair style","hairStyle",13,function(i){return Palette.hairStyles[i]}],
+ ["Hair color","hair",13,function(i){return "Color "+(i+1)}],
+ ["Eyes","eyes",8,function(i){return "Color "+(i+1)}],
+ ["Eye style","eyeStyle",5,function(i){return Palette.eyeStyles[i]}],
+ ["Brows","brows",4,function(i){return Palette.brows[i]}],
+ ["Nose","nose",3,function(i){return Palette.noses[i]}],
+ ["Mouth","mouth",6,function(i){return Palette.mouths[i]}],
+ ["Facial hair","beard",5,function(i){return Palette.beards[i]}],
+ ["Marks","marks",4,function(i){return Palette.marks[i]}],
+ ["Accessory","accessory",6,function(i){return Palette.accessories[i]}],
+ ["Glasses","glasses",2,function(i){return i?"On":"Off"}],
+ ["Top","top",4,function(i){return Palette.tops[i]}],
+ ["Outfit color","outfit",12,function(i){return "Color "+(i+1)}]
+];
+var draft=null,gender="A";
+function val(k){return k==="glasses"?(draft.look.glasses?1:0):draft.look[k]}
+function setVal(k,n){draft.look[k]=k==="glasses"?!!n:n}
+function drawPrev(){var d=document.getElementById("prev");d.innerHTML="";d.appendChild(faceCanvas(draft.look,150))}
+function buildOpts(){
+  var box=document.getElementById("opts");box.innerHTML="";
+  OPTS.forEach(function(o){
+    var row=document.createElement("div");row.className="row";
+    var l=document.createElement("div");l.className="l";l.textContent=o[0];
+    var v=document.createElement("div");v.className="v";v.textContent=o[3](val(o[1]));
+    function step(d){return function(){setVal(o[1],(val(o[1])+d+o[2])%o[2]);v.textContent=o[3](val(o[1]));drawPrev()}}
+    var a=document.createElement("button");a.textContent="‹";a.onclick=step(-1);
+    var b=document.createElement("button");b.textContent="›";b.onclick=step(1);
+    row.appendChild(l);row.appendChild(a);row.appendChild(v);row.appendChild(b);box.appendChild(row);
+  });
+}
+function setGender(g){gender=g;["M","F","A"].forEach(function(x){document.getElementById("g"+(x==="A"?"N":x)).classList.toggle("on",x===g)})}
+function reroll(){draft.look=randomLook(gender);buildOpts();drawPrev()}
+function openCreate(){
+  draft={name:"",look:randomLook("A")};setGender("A");
+  document.getElementById("nm").value="";document.getElementById("nm").placeholder=pick(FIRST);
+  buildOpts();drawPrev();document.getElementById("sheet").style.display="block";document.getElementById("sheet").scrollTop=0;
+}
+document.getElementById("gM").onclick=function(){setGender("M");reroll()};
+document.getElementById("gF").onclick=function(){setGender("F");reroll()};
+document.getElementById("gN").onclick=function(){setGender("A");reroll()};
+document.getElementById("rand").onclick=reroll;
+document.getElementById("cancel").onclick=function(){document.getElementById("sheet").style.display="none"};
+document.getElementById("ok").onclick=function(){
+  var nm=document.getElementById("nm").value.trim()||document.getElementById("nm").placeholder;
+  var c=map.getCenter();
+  var p={lng:c.lng+(Math.random()-.5)*0.0006,lat:c.lat+(Math.random()-.5)*0.0006,name:nm,look:draft.look,hunger:80,energy:80,fun:70};
+  state.people.push(p);addMarker(p);save();
+  document.getElementById("sheet").style.display="none";select(p);
+};
+document.getElementById("add").onclick=openCreate;
+document.getElementById("reset").onclick=function(){if(confirm("Erase everyone and start over?")){localStorage.removeItem(KEY);location.reload()}};
+
+function clockText(m){var h=Math.floor(m/60)%24,mm=Math.floor(m%60),ap=h>=12?"PM":"AM",h12=h%12||12;return h12+":"+(mm<10?"0":"")+mm+" "+ap}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+
+var last=performance.now(),cardT=0;
+function tick(now){
+  var dt=Math.min(0.2,(now-last)/1000);last=now;
+  state.minutes+=dt*2;                           // 1 real second = 2 game minutes
+  document.getElementById("clock").textContent=clockText(state.minutes);
+  state.people.forEach(function(p){p.hunger-=dt*0.15;p.energy-=dt*0.08;p.fun-=dt*0.1;
+    if(p.hunger<5)p.hunger=5;if(p.energy<5)p.energy=5;if(p.fun<5)p.fun=5});
+  markers.forEach(function(o){
+    var p=o.p;
+    if(Math.random()<0.02)p.dir+=(Math.random()-.5)*1.6;
+    var step=0.0000035*dt*60;                    // roughly walking pace
+    p.lng+=Math.cos(p.dir)*step*1.3;p.lat+=Math.sin(p.dir)*step;
+    o.m.setLngLat([p.lng,p.lat]);
+  });
+  cardT+=dt;if(cardT>1){cardT=0;updateCard()}
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+setInterval(save,3000);
+document.addEventListener("visibilitychange",function(){if(document.hidden)save()});
+</script>
+</body></html>
