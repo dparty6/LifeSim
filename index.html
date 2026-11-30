@@ -135,7 +135,7 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
     <span style="display:none"><button id="imp"></button><button id="reset"></button></span>
   </div>
   <div class="rowb" id="chips"></div>
-  <span id="vtag" style="display:none">v15</span>
+  <span id="vtag" style="display:none">v16</span>
 </div>
 <div id="card"><button class="x" id="cx">×</button><div class="top"><div id="cface"></div><div><div class="nmx" id="cname"></div><div class="sub" id="csub"></div><div class="st" id="cst"></div></div></div><div id="needs"></div><button class="hm" id="chm">Set home</button><button class="hm" id="cfav" style="background:var(--btn);color:var(--fg)">Favorite</button><button class="rm" id="crm">Remove this person</button></div>
 <div id="msg">Loading the map…</div>
@@ -367,7 +367,8 @@ state.people.forEach(function(p,i){
 });
 if(!state.people.length)state.people.push({lng:START[0],lat:START[1],name:"You",look:randomLook("A"),hunger:80,energy:80,fun:70});
 
-var map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/liberty",center:START,zoom:16.5,attributionControl:true});
+var map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/liberty",center:state.cam?[state.cam.lng,state.cam.lat]:START,zoom:state.cam?state.cam.z:16.5,attributionControl:true});
+map.on("moveend",function(){try{var c=map.getCenter();state.cam={lng:c.lng,lat:c.lat,z:map.getZoom()};save()}catch(e){}});
 map.on("load",function(){document.getElementById("msg").textContent=(saved?"Welcome back — your people are where you left them. ":"")+"People walk the real roads. Long-press the map to import real places. Tap a person, then Set home. Tap + Person to make someone new."});
 map.on("error",function(){document.getElementById("msg").textContent="The map couldn't load — check your connection."});
 
@@ -684,9 +685,9 @@ function refreshPlaces(){
   try{
     if(map.getSource("places")){map.getSource("places").setData(placesGeo());return}
     map.addSource("places",{type:"geojson",data:placesGeo()});
-    map.addLayer({id:"places-dots",type:"circle",source:"places",minzoom:14,filter:["==",["get","pin"],""],paint:{"circle-radius":5.5,"circle-stroke-width":1.5,"circle-stroke-color":"#fff","circle-color":["get","color"]}});
+    map.addLayer({id:"places-dots",type:"circle",source:"places",minzoom:12.5,filter:["==",["get","pin"],""],paint:{"circle-radius":5.5,"circle-stroke-width":1.5,"circle-stroke-color":"#fff","circle-color":["get","color"]}});
     Object.keys(BT).forEach(function(t){try{map.addImage("pin-"+t,pinImage(t),{pixelRatio:2})}catch(e){}});
-    map.addLayer({id:"places-pins",type:"symbol",source:"places",minzoom:14,filter:["!=",["get","pin"],""],layout:{"icon-image":["get","pin"],"icon-size":.8,"icon-allow-overlap":true}});
+    map.addLayer({id:"places-pins",type:"symbol",source:"places",minzoom:12.5,filter:["!=",["get","pin"],""],layout:{"icon-image":["get","pin"],"icon-size":.8,"icon-allow-overlap":true}});
   }catch(e){}
 }
 map.on("load",refreshPlaces);
@@ -868,29 +869,42 @@ function stepToward(p,x,y,left){
   if(d<=left){p.lng=x;p.lat=y;return left-d}
   p.lng+=dx/d*left/mx;p.lat+=dy/d*left/MPD_Y;return -1;
 }
+function homeDist(p){var mx=MPD_Y*Math.cos(p.lat*Math.PI/180),dx=(p.home.lng-p.lng)*mx,dy=(p.home.lat-p.lat)*MPD_Y;return Math.sqrt(dx*dx+dy*dy)}
+function walkHome(p,dt){          // walks the road route home; true once they're at the door
+  if(!p.route){p.route=routeTo(p);p.ri=0}
+  var left=7*dt;
+  while(left>0&&p.route&&p.ri<p.route.length){
+    var n=NODES[p.route[p.ri]];if(!n){p.ri++;continue}
+    left=stepToward(p,n.x,n.y,left);if(left>=0)p.ri++;
+  }
+  if(left>=0){left=stepToward(p,p.home.lng,p.home.lat,left>0?left:7*dt)}
+  return Math.abs(p.lng-p.home.lng)<1e-9&&Math.abs(p.lat-p.home.lat)<1e-9;
+}
 function personTick(p,dt,el){
   var night=isNight(p);
   if(p.home&&night){
     if(p.asleep){p.energy=Math.min(100,p.energy+dt*0.6);el.style.opacity=0.45;return}
     if(p.mode!=="home"){p.mode="home";p.route=null;p.errand=null;p.doing=null}
-    if(!p.route){p.route=routeTo(p);p.ri=0}
-    var left=7*dt;
-    while(left>0&&p.route&&p.ri<p.route.length){
-      var n=NODES[p.route[p.ri]];if(!n){p.ri++;continue}
-      left=stepToward(p,n.x,n.y,left);if(left>=0)p.ri++;
-    }
-    if(left>=0){left=stepToward(p,p.home.lng,p.home.lat,left>0?left:7*dt)}
-    if(Math.abs(p.lng-p.home.lng)<1e-9&&Math.abs(p.lat-p.home.lat)<1e-9){p.asleep=true;p.mode="";p.route=null}
+    if(walkHome(p,dt)){p.asleep=true;p.mode="";p.route=null}
     return;
   }
   if(p.asleep||p.mode==="home"){p.asleep=false;p.mode="";p.route=null;p.to=null;p.prev=null;el.style.opacity=1}
   if(errandTick(p,dt))return;
+  if(p.home&&roadsReady){                     // stay in the neighborhood: too far from home means walk back
+    var hd=homeDist(p);
+    if(!p.leash&&hd>800){p.leash=true;p.route=null;p.to=null;p.prev=null}
+    if(p.leash){
+      if(hd<200||walkHome(p,dt)){p.leash=false;p.route=null;p.to=null;p.prev=null}
+      else return;
+    }
+  }
   walkPerson(p,dt);
 }
 function nearestPoi(p,kind){
   var best=null,bd=1e18,mx=MPD_Y*Math.cos(p.lat*Math.PI/180);
-  POIS.concat(state.places).forEach(function(q){if(!(kind==="food"?isFoodSpot(q):isFunSpot(q)))return;var dx=(q.x-p.lng)*mx,dy=(q.y-p.lat)*MPD_Y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=q}});
-  return best&&bd<1200*1200?best:null;          // only places within about 1.2 km
+  var ax=p.home?p.home.lng:p.lng,ay=p.home?p.home.lat:p.lat;
+  POIS.concat(state.places).forEach(function(q){if(!(kind==="food"?isFoodSpot(q):isFunSpot(q)))return;var dx=(q.x-p.lng)*mx,dy=(q.y-p.lat)*MPD_Y,d=dx*dx+dy*dy;var hx=(q.x-ax)*mx,hy=(q.y-ay)*MPD_Y;if(hx*hx+hy*hy>700*700)return;if(d<bd){bd=d;best=q}});
+  return best?best:null;          // only places within about 700 m of home (or of where they are, with no home)
 }
 function errandTick(p,dt){
   if(p.doing){                                   // busy: enjoying it
@@ -986,7 +1000,7 @@ function renderSettings(){
   }else if(tab==="Saves"){
     b+='<h4>Saves</h4><p>Everything saves by itself on this device, in this browser.</p><button class="wide red" id="s_reset">Erase everyone and start over</button>';
   }else{
-    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Long-press the map to import more real places or place your own.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v15</p>';
+    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Long-press the map to import more real places or place your own.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v16</p>';
   }
   var body=document.getElementById("setbody");body.innerHTML=b;
   Array.prototype.forEach.call(document.querySelectorAll("#settabs .tab"),function(x){x.onclick=function(){tab=x.getAttribute("data-t");renderSettings()}});
