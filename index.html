@@ -10,13 +10,28 @@
 <style>
 html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;-webkit-user-select:none;user-select:none}
 #map{position:absolute;inset:0}
-#bar{position:absolute;top:env(safe-area-inset-top,0);left:0;right:0;padding:10px;display:flex;gap:8px;flex-wrap:wrap;z-index:5}
-.pill{background:rgba(30,30,30,.88);color:#fff;border:0;border-radius:18px;padding:10px 16px;font-size:16px}
-button.pill{background:#4d8dff}
+#top{position:absolute;top:env(safe-area-inset-top,0);left:0;right:0;padding:10px 12px 0;z-index:5}
+#stat{display:flex;align-items:center;gap:8px;background:rgba(28,28,28,.92);color:#fff;border-radius:6px;padding:9px 12px;font-size:15px;white-space:nowrap;overflow:hidden}
+#stat svg{flex:none;display:block}
+#stat span{display:inline-flex;align-items:center;line-height:1}
+#wx{gap:6px}
+#sico{width:26px;height:26px;justify-content:center}
+#stat .dot{color:#aaa}
+#msg{transition:opacity .4s}
+.rowb{display:flex;gap:8px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+.rowb::-webkit-scrollbar{display:none}
+.pill{flex:none;background:rgba(32,32,32,.92);color:#8ab4ff;border:0;border-radius:22px;padding:10px 16px;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;min-height:42px;box-sizing:border-box}
+.pill.on{background:#8ab4ff;color:#14325f}
+.pill.big{background:#8ab4ff;color:#14325f;padding:10px 20px}
+.pill.ic{width:46px;padding:0}
+.chip{flex:none;background:rgba(32,32,32,.92);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+.chip.on{outline:2px solid #8ab4ff}
+.pin canvas{display:block;filter:drop-shadow(0 2px 3px #0009)}
 .person canvas{display:block;filter:drop-shadow(0 1px 3px #0009);cursor:pointer}
 .person.sel canvas{outline:3px solid #fff;border-radius:50%}
 #msg{position:absolute;bottom:18px;left:12px;right:12px;text-align:center;color:#fff;background:rgba(30,30,30,.88);border-radius:14px;padding:10px;font-size:14px;z-index:5}
 .sheet{position:absolute;inset:0;z-index:20;background:#1c1c1e;color:#fff;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 30px;display:none}
+.sheet .big2{width:100%;box-sizing:border-box;margin-top:10px;border:0;border-radius:14px;padding:16px;font-size:17px;color:#fff;background:#3a3a3c;text-align:left}
 .sheet h2{margin:4px 0 10px;font-size:20px}
 #prev{display:flex;justify-content:center;margin:6px 0 10px}
 #nm{width:100%;box-sizing:border-box;font-size:18px;padding:10px 12px;border-radius:12px;border:0;background:#2c2c2e;color:#fff;margin-bottom:10px;-webkit-user-select:text;user-select:text}
@@ -45,21 +60,35 @@ button.pill{background:#4d8dff}
 #card .rm{margin-top:10px;background:#3a3a3c;color:#ff8a80;border:0;border-radius:10px;padding:8px 12px;font-size:14px}
 </style></head><body>
 <div id="map"></div>
-<div id="bar">
-  <span class="pill" id="clock">--</span><span class="pill" style="font-size:12px;padding:10px 10px">v8</span>
-  <button class="pill" id="add">+ Person</button>
-  <button class="pill" id="imp">📥 Import</button>
-  <button class="pill" id="reset">Reset</button>
+<div id="top">
+  <div id="stat"><span id="sico"></span><span id="clock">--</span><span class="dot">&bull;</span><span id="wx">…</span></div>
+  <div class="rowb" id="spd">
+    <button class="pill" data-s="0">Pause</button><button class="pill on" data-s="1">1x</button><button class="pill" data-s="3">3x</button><button class="pill" data-s="10">10x</button><button class="pill" data-s="30">30x</button>
+  </div>
+  <div class="rowb">
+    <button class="pill big" id="add">+ Person</button>
+    <button class="pill ic" id="gear" aria-label="Settings"></button>
+    <span style="display:none"><button id="imp"></button><button id="reset"></button></span>
+  </div>
+  <div class="rowb" id="chips"></div>
+  <span id="vtag" style="display:none">v9</span>
 </div>
-<div id="card"><button class="x" id="cx">×</button><div class="top"><div id="cface"></div><div><div class="nmx" id="cname"></div><div class="sub" id="csub"></div><div class="st" id="cst"></div></div></div><div id="needs"></div><button class="hm" id="chm">🏠 Set home</button><button class="rm" id="crm">Remove this person</button></div>
+<div id="card"><button class="x" id="cx">×</button><div class="top"><div id="cface"></div><div><div class="nmx" id="cname"></div><div class="sub" id="csub"></div><div class="st" id="cst"></div></div></div><div id="needs"></div><button class="hm" id="chm">Set home</button><button class="hm" id="cfav" style="background:#3a3a3c">Favorite</button><button class="rm" id="crm">Remove this person</button></div>
 <div id="msg">Loading the map…</div>
+<div class="sheet" id="setsheet">
+  <h2>Settings</h2>
+  <button class="big2" id="s_imp">Import places for this area</button>
+  <button class="big2" id="s_reset" style="color:#ff8a80">Erase everyone and start over</button>
+  <div class="btns"><button id="s_close">Close</button></div>
+  <p style="color:#888;font-size:13px;margin-top:18px">LifeSim web test v9</p>
+</div>
 <div class="sheet" id="sheet">
   <h2>Create a person</h2>
   <div id="prev"></div>
   <input id="nm" placeholder="Name" maxlength="20">
   <div class="gnd"><button id="gM">Male</button><button id="gF">Female</button><button id="gN">Any</button></div>
   <div id="opts"></div>
-  <div class="btns"><button id="rand">🎲 Random</button><button id="cancel">Cancel</button><button class="go" id="ok">Create</button></div>
+  <div class="btns"><button id="rand">Random</button><button id="cancel">Cancel</button><button class="go" id="ok">Create</button></div>
 </div>
 <script>
 // ---- The game's face drawing, ported from the Android app (FaceRenderer.kt) ----
@@ -302,7 +331,7 @@ map.on("click",function(){if(!picking)select(null)});
 // ---- person card ----
 function bar(label,v,col){return '<div class="need"><span>'+label+'</span><i><b style="width:'+Math.max(0,Math.min(100,v))+'%;background:'+col+'"></b></i></div>'}
 function select(p){
-  selected=p;
+  selected=p;try{buildChips()}catch(e){}
   markers.forEach(function(o){o.el.classList.toggle("sel",o.p===p)});
   var card=document.getElementById("card");
   if(!p){card.style.display="none";return}
@@ -315,16 +344,18 @@ function updateCard(){
   var p=selected;if(!p)return;
   document.getElementById("csub").textContent=Palette.hairStyles[p.look.hairStyle]+" hair";
   document.getElementById("cst").textContent=statusText(p);
-  document.getElementById("chm").textContent=p.home?"🏠 Move home":"🏠 Set home";
+  document.getElementById("chm").textContent=p.home?"Move home":"Set home";
+  document.getElementById("cfav").textContent=p.fav?"Remove favorite":"Favorite";
   document.getElementById("needs").innerHTML=bar("Hunger",p.hunger,"#ff9800")+bar("Energy",p.energy,"#4caf50")+bar("Fun",p.fun,"#4d8dff");
 }
 document.getElementById("cx").onclick=function(){select(null)};
+document.getElementById("cfav").onclick=function(){if(!selected)return;selected.fav=!selected.fav;save();buildChips();updateCard()};
 document.getElementById("crm").onclick=function(){
   if(!selected)return;
   if(state.people.length<=1){document.getElementById("msg").textContent="Keep at least one person on the map.";return}
   if(selected.homeMk)selected.homeMk.remove();var i=state.people.indexOf(selected);state.people.splice(i,1);
   markers=markers.filter(function(o){if(o.p===selected){o.m.remove();return false}return true});
-  select(null);save();
+  select(null);save();buildChips();
 };
 
 // ---- create-a-person screen ----
@@ -376,7 +407,7 @@ document.getElementById("ok").onclick=function(){
   var nm=document.getElementById("nm").value.trim()||document.getElementById("nm").placeholder;
   var c=map.getCenter();
   var p={lng:c.lng+(Math.random()-.5)*0.0006,lat:c.lat+(Math.random()-.5)*0.0006,name:nm,look:draft.look,hunger:80,energy:80,fun:70};
-  state.people.push(p);addMarker(p);save();
+  state.people.push(p);addMarker(p);save();buildChips();
   document.getElementById("sheet").style.display="none";select(p);
 };
 document.getElementById("add").onclick=openCreate;
@@ -527,20 +558,20 @@ document.getElementById("imp").onclick=async function(){
 // ---- homes and a daily routine ----
 var homeMarkers=[],picking=null;
 function houseCanvas(col){
-  var c=document.createElement("canvas");c.width=c.height=44;var g=c.getContext("2d");
+  var c=document.createElement("canvas");c.width=44;c.height=56;c.style.width="30px";c.style.height="38px";var g=c.getContext("2d");
   var o=hex(Palette.outfit[col]);
-  g.fillStyle="#fff";g.beginPath();g.moveTo(22,3);g.lineTo(41,20);g.lineTo(35,20);g.lineTo(35,40);g.lineTo(9,40);g.lineTo(9,20);g.lineTo(3,20);g.closePath();g.fill();
-  g.fillStyle=o;g.beginPath();g.moveTo(22,6);g.lineTo(38,20);g.lineTo(6,20);g.closePath();g.fill();
-  g.fillStyle="#f3efe6";g.fillRect(12,20,20,17);
-  g.fillStyle=o;g.fillRect(19,26,7,11);g.fillStyle="#9ad";g.fillRect(13,23,5,5);g.fillRect(27,23,4,5);
+  g.fillStyle="#fff";g.beginPath();g.arc(22,21,21,Math.PI*0.82,Math.PI*0.18);g.lineTo(22,55);g.closePath();g.fill();
+  g.fillStyle=shadeC(Palette.outfit[col],0.7);g.beginPath();g.arc(22,21,18,Math.PI*0.82,Math.PI*0.18);g.lineTo(22,50);g.closePath();g.fill();
+  g.fillStyle="#fff";g.beginPath();g.moveTo(22,10);g.lineTo(34,21);g.lineTo(30,21);g.lineTo(30,31);g.lineTo(14,31);g.lineTo(14,21);g.lineTo(10,21);g.closePath();g.fill();
+  g.fillStyle=shadeC(Palette.outfit[col],0.7);g.fillRect(19,23,6,8);
   return c;
 }
 function placeHomeMarker(p){
   if(p.homeMk){p.homeMk.remove();p.homeMk=null}
   if(!p.home)return;
-  var el=document.createElement("div");el.className="home";el.appendChild(houseCanvas(p.look.outfit));
+  var el=document.createElement("div");el.className="home pin";el.appendChild(houseCanvas(p.look.outfit));
   el.addEventListener("click",function(e){e.stopPropagation();select(p)});
-  p.homeMk=new maplibregl.Marker({element:el}).setLngLat([p.home.lng,p.home.lat]).addTo(map);
+  p.homeMk=new maplibregl.Marker({element:el,anchor:"bottom"}).setLngLat([p.home.lng,p.home.lat]).addTo(map);
 }
 state.people.forEach(function(p){if(p.home)placeHomeMarker(p)});
 document.getElementById("chm").onclick=function(){
@@ -558,10 +589,10 @@ map.on("click",function(e){
 function hourNow(){return Math.floor(state.minutes/60)%24}
 function isNight(){var h=hourNow();return h>=22||h<6}
 function statusText(p){
-  if(p.asleep)return "😴 Sleeping at home";
-  if(p.doing)return (p.doing==="food"?"🍽 Eating at ":"🎡 Having fun at ")+(p.errand&&p.errand.name?p.errand.name:(p.doing==="food"?"a restaurant":"a fun spot"));
-  if(p.errand)return (p.errand.kind==="food"?"🚶 Heading to eat at ":"🚶 Heading to ")+(p.errand.name||(p.errand.kind==="food"?"a restaurant":"a fun spot"));
-  if(p.mode==="home")return "🚶 Heading home";
+  if(p.asleep)return "Sleeping at home";
+  if(p.doing)return (p.doing==="food"?"Eating at ":"Having fun at ")+(p.errand&&p.errand.name?p.errand.name:(p.doing==="food"?"a restaurant":"a fun spot"));
+  if(p.errand)return (p.errand.kind==="food"?"Heading to eat at ":"Heading to ")+(p.errand.name||(p.errand.kind==="food"?"a restaurant":"a fun spot"));
+  if(p.mode==="home")return "Heading home";
   if(!p.home&&isNight())return "Out late (no home yet)";
   return p.home?"Out and about":"Out and about — set a home!";
 }
@@ -635,22 +666,93 @@ function errandTick(p,dt){
   return true;
 }
 
+// ---- top bar: date/time/weather, speed, settings, people chips ----
+var ICO={
+ moon:'<svg width="26" height="26" viewBox="0 0 26 26"><path d="M17 3a10 10 0 1 0 6 17A9 9 0 0 1 17 3z" fill="#f6c453"/><circle cx="21" cy="6" r="1.4" fill="#f6c453"/></svg>',
+ sun:'<svg width="26" height="26" viewBox="0 0 26 26"><g stroke="#f6a623" stroke-width="2" stroke-linecap="round"><path d="M13 2v3M13 21v3M2 13h3M21 13h3M5.2 5.2l2.1 2.1M18.7 18.7l2.1 2.1M5.2 20.8l2.1-2.1M18.7 7.3l2.1-2.1"/></g><circle cx="13" cy="13" r="5.2" fill="#ffd54a" stroke="#f6a623" stroke-width="1.5"/></svg>',
+ cloud:'<svg width="24" height="24" viewBox="0 0 26 26"><path d="M7 20a5 5 0 0 1 0-10 7 7 0 0 1 13 2 4 4 0 0 1-1 8z" fill="#cfd8dc"/></svg>',
+ rain:'<svg width="24" height="24" viewBox="0 0 26 26"><path d="M7 16a5 5 0 0 1 0-9 7 7 0 0 1 13 2 4 4 0 0 1-1 7z" fill="#b0bec5"/><path d="M8 19l-1 3M13 19l-1 3M18 19l-1 3" stroke="#64b5f6" stroke-width="2" stroke-linecap="round"/></svg>',
+ snow:'<svg width="24" height="24" viewBox="0 0 26 26"><path d="M7 16a5 5 0 0 1 0-9 7 7 0 0 1 13 2 4 4 0 0 1-1 7z" fill="#cfd8dc"/><g fill="#fff"><circle cx="8" cy="20" r="1.6"/><circle cx="13" cy="22" r="1.6"/><circle cx="18" cy="20" r="1.6"/></g></svg>',
+ gear:'<svg width="26" height="26" viewBox="0 0 26 26"><path fill="#cfd4da" d="M11 2h4l.6 3 2 .9 2.6-1.7 2.8 2.8-1.7 2.6.9 2 3 .6v4l-3 .6-.9 2 1.7 2.6-2.8 2.8-2.6-1.7-2 .9-.6 3h-4l-.6-3-2-.9-2.6 1.7-2.8-2.8 1.7-2.6-.9-2-3-.6v-4l3-.6.9-2-1.7-2.6 2.8-2.8 2.6 1.7 2-.9z"/><circle cx="13" cy="13" r="4" fill="#2b2b2b"/></svg>',
+ person:'<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5" fill="#ffb199"/><path d="M3 22a9 9 0 0 1 18 0z" fill="#4d8dff"/></svg>'
+};
+document.getElementById("gear").innerHTML=ICO.gear;
+function pad2(n){return n<10?"0"+n:""+n}
+if(!state.start){var d0=new Date();state.start=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()).getTime()}
+if(state.speed==null)state.speed=1;
+function dateText(m){
+  var d=new Date(state.start+Math.floor(m/1440)*86400000);
+  return d.toLocaleDateString("en-US",{weekday:"short",month:"long",day:"numeric"});
+}
+function setSpeed(v){
+  state.speed=v;
+  Array.prototype.forEach.call(document.querySelectorAll("#spd .pill"),function(b){b.classList.toggle("on",+b.getAttribute("data-s")===v)});
+  save();
+}
+Array.prototype.forEach.call(document.querySelectorAll("#spd .pill"),function(b){b.onclick=function(){setSpeed(+b.getAttribute("data-s"))}});
+setSpeed(state.speed);
+function buildChips(){
+  var box=document.getElementById("chips");box.innerHTML="";
+  state.people.forEach(function(p){
+    if(!p.fav)return;
+    var b=document.createElement("button");b.className="chip"+(p===selected?" on":"");b.innerHTML=ICO.person+"<span></span>";
+    b.lastChild.textContent=p.name;
+    b.onclick=function(){select(p);map.flyTo({center:[p.lng,p.lat],zoom:Math.max(map.getZoom(),16.5)})};
+    box.appendChild(b);
+  });
+}
+// settings sheet
+document.getElementById("gear").onclick=function(){document.getElementById("setsheet").style.display="block"};
+document.getElementById("s_close").onclick=function(){document.getElementById("setsheet").style.display="none"};
+document.getElementById("s_imp").onclick=function(){document.getElementById("setsheet").style.display="none";document.getElementById("imp").click()};
+document.getElementById("s_reset").onclick=function(){document.getElementById("setsheet").style.display="none";document.getElementById("reset").click()};
+// weather (free, no key) for the map center
+var WXCODE=function(c){if(c===0)return["Clear","sun"];if(c<=2)return["Partly cloudy","cloud"];if(c===3)return["Cloudy","cloud"];if(c<=48)return["Fog","cloud"];if(c<=67)return["Rain","rain"];if(c<=77)return["Snow","snow"];if(c<=82)return["Showers","rain"];return["Storm","rain"]};
+function loadWeather(){
+  var c=map.getCenter();
+  fetch("https://api.open-meteo.com/v1/forecast?latitude="+c.lat.toFixed(3)+"&longitude="+c.lng.toFixed(3)+"&current=temperature_2m,weather_code&temperature_unit=fahrenheit")
+   .then(function(r){return r.json()}).then(function(j){
+     var w=WXCODE(j.current.weather_code);
+     document.getElementById("wx").innerHTML=ICO[w[1]]+"<span>"+w[0]+" "+Math.round(j.current.temperature_2m)+"°F</span>";
+   }).catch(function(){document.getElementById("wx").textContent="";var d=document.querySelector("#stat .dot");if(d)d.style.display="none"});
+}
+map.on("load",loadWeather);setInterval(loadWeather,1800000);
+// the map gets darker at night
+function dayShade(){
+  var h=(state.minutes/60)%24,k;
+  if(h>=7.5&&h<=18.5)k=1;else if(h>=21||h<5)k=0.55;else if(h>18.5)k=1-(h-18.5)/2.5*0.45;else k=0.55+(h-5)/2.5*0.45;
+  try{map.getCanvas().style.filter="brightness("+k.toFixed(2)+") saturate("+(0.7+0.3*(k-0.55)/0.45).toFixed(2)+")"}catch(e){}
+}
+
 function clockText(m){var h=Math.floor(m/60)%24,mm=Math.floor(m%60),ap=h>=12?"PM":"AM",h12=h%12||12;return h12+":"+(mm<10?"0":"")+mm+" "+ap}
 var resetting=false;
 function save(){if(resetting)return;try{localStorage.setItem(KEY,JSON.stringify(state,function(k,v){return (k==="homeMk"||k==="route"||k==="errand")?undefined:v}))}catch(e){}}
 
-var last=performance.now(),cardT=0;
+var last=performance.now(),cardT=0,shadeT=0;
 function tick(now){
   var dt=Math.min(0.2,(now-last)/1000);last=now;
-  state.minutes+=dt*2;                           // 1 real second = 2 game minutes
-  document.getElementById("clock").textContent=clockText(state.minutes);
-  state.people.forEach(function(p){p.hunger-=dt*0.15;p.energy-=dt*0.08;p.fun-=dt*0.1;
-    if(p.hunger<5)p.hunger=5;if(p.energy<5)p.energy=5;if(p.fun<5)p.fun=5});
-  markers.forEach(function(o){personTick(o.p,dt,o.el);o.m.setLngLat([o.p.lng,o.p.lat])});
+  var sp=state.speed||0,sim=dt*sp;
+  if(sp>0){
+    state.minutes+=sim*2;                         // 1 real second = 2 game minutes at 1x
+    state.people.forEach(function(p){p.hunger-=sim*0.15;p.energy-=sim*0.08;p.fun-=sim*0.1;
+      if(p.hunger<5)p.hunger=5;if(p.energy<5)p.energy=5;if(p.fun<5)p.fun=5});
+    var left=sim;
+    while(left>0){var st=Math.min(left,0.25);left-=st;markers.forEach(function(o){personTick(o.p,st,o.el)})}
+    markers.forEach(function(o){o.m.setLngLat([o.p.lng,o.p.lat])});
+  }
+  var ct=dateText(state.minutes)+" \u2022 "+clockText(state.minutes);
+  if(ct!==document.getElementById("clock").textContent){
+    document.getElementById("clock").textContent=ct;
+    var night=isNight();document.getElementById("sico").innerHTML=night?ICO.moon:ICO.sun;
+  }
+  shadeT+=dt;if(shadeT>1){shadeT=0;dayShade()}
   cardT+=dt;if(cardT>1){cardT=0;updateCard()}
   requestAnimationFrame(tick);
 }
-requestAnimationFrame(tick);
+(function(){var m=document.getElementById("msg"),t=null;
+  new MutationObserver(function(){m.style.opacity=1;m.style.display="block";clearTimeout(t);t=setTimeout(function(){m.style.opacity=0;setTimeout(function(){if(m.style.opacity==="0")m.style.display="none"},450)},7000)}).observe(m,{childList:true,characterData:true,subtree:true});
+})();
+buildChips();requestAnimationFrame(tick);
 setInterval(save,3000);
 document.addEventListener("visibilitychange",function(){if(document.hidden)save()});
 </script>
