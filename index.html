@@ -43,7 +43,7 @@ button.pill{background:#4d8dff}
 </style></head><body>
 <div id="map"></div>
 <div id="bar">
-  <span class="pill" id="clock">--</span>
+  <span class="pill" id="clock">--</span><span class="pill" style="font-size:12px;padding:10px 10px">v3</span>
   <button class="pill" id="add">+ Person</button>
   <button class="pill" id="reset">Reset</button>
 </div>
@@ -373,7 +373,7 @@ document.getElementById("ok").onclick=function(){
   document.getElementById("sheet").style.display="none";select(p);
 };
 document.getElementById("add").onclick=openCreate;
-document.getElementById("reset").onclick=function(){if(confirm("Erase everyone and start over?")){resetting=true;localStorage.removeItem(KEY);location.reload()}};
+document.getElementById("reset").onclick=function(){if(confirm("Erase everyone and start over?")){resetting=true;state.people=[];try{localStorage.clear()}catch(e){}location.href=location.pathname+"?fresh="+Date.now()}};
 
 function clockText(m){var h=Math.floor(m/60)%24,mm=Math.floor(m%60),ap=h>=12?"PM":"AM",h12=h%12||12;return h12+":"+(mm<10?"0":"")+mm+" "+ap}
 var resetting=false;
