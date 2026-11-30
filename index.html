@@ -146,7 +146,7 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
     <span style="display:none"><button id="imp"></button><button id="reset"></button></span>
   </div>
   <div class="rowb" id="chips"></div>
-  <span id="vtag" style="display:none">v17</span>
+  <span id="vtag" style="display:none">v18</span>
 </div>
 <div id="card"></div>
 <div id="msg">Loading the map…</div>
@@ -393,7 +393,8 @@ function addMarker(p){
 }
 state.people.forEach(addMarker);
 map.on("click",function(){if(!picking)select(null)});
-map.on("dragstart",function(){if(following){following=null;if(selected&&document.getElementById("afo"))document.getElementById("afo").textContent="Follow"}});
+function stopFollow(){if(following){following=null;var b=document.getElementById("afo");if(b)b.textContent="Follow"}}
+["dragstart","zoomstart","rotatestart","pitchstart","touchstart","mousedown","wheel"].forEach(function(ev){map.on(ev,function(e){if(!e||!e.originalEvent)return;stopFollow()})});
 
 // ---- person card ----
 var CT={tab:"Status",min:false},following=null;
@@ -415,7 +416,7 @@ function bar(label,v,id){var w=Math.max(0,Math.min(100,v));return '<div class="n
 function genderSym(g){return g==="Male"?"♂":g==="Female"?"♀":"⚧"}
 function twelve(m){var h=Math.floor(m/60)%24,mm=m%60,ap=h>=12?"PM":"AM";h=h%12;if(h===0)h=12;return h+":"+(mm<10?"0":"")+mm+" "+ap}
 function select(p){
-  selected=p;CT.tab="Status";CT.min=false;try{buildChips()}catch(e){}
+  if(following&&following!==p)following=null;selected=p;CT.tab="Status";CT.min=false;try{buildChips()}catch(e){}
   markers.forEach(function(o){o.el.classList.toggle("sel",o.p===p)});
   if(!p){document.getElementById("card").style.display="none";return}
   document.getElementById("card").style.display="block";
@@ -448,7 +449,7 @@ function renderCard(){
   document.getElementById("cmin").onclick=function(){CT.min=!CT.min;renderCard()};
   if(!CT.min){
     Array.prototype.forEach.call(card.querySelectorAll(".tab"),function(b){b.onclick=function(){CT.tab=b.getAttribute("data-t");renderCard()}});
-    document.getElementById("alo").onclick=function(){map.flyTo({center:[p.lng,p.lat],zoom:Math.max(map.getZoom(),16.5)})};
+    document.getElementById("alo").onclick=function(){following=null;map.flyTo({center:[p.lng,p.lat],zoom:Math.max(map.getZoom(),16.5)})};
     document.getElementById("aoh").onclick=function(){if(p.home)map.flyTo({center:[p.home.lng,p.home.lat],zoom:Math.max(map.getZoom(),17)});else toast(p.name+" has no home yet. Open the Home tab and tap Move home.")};
     document.getElementById("afo").onclick=function(){following=(following===p?null:p);if(following)map.flyTo({center:[p.lng,p.lat],zoom:Math.max(map.getZoom(),16.5)});renderCard()};
     document.getElementById("atr").onclick=function(){toast("Trips come in a later update.")};
@@ -1098,7 +1099,7 @@ function renderSettings(){
   }else if(tab==="Saves"){
     b+='<h4>Saves</h4><p>Everything saves by itself on this device, in this browser.</p><button class="wide red" id="s_reset">Erase everyone and start over</button>';
   }else{
-    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Long-press the map to import more real places or place your own.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v17</p>';
+    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Long-press the map to import more real places or place your own.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v18</p>';
   }
   var body=document.getElementById("setbody");body.innerHTML=b;
   Array.prototype.forEach.call(document.querySelectorAll("#settabs .tab"),function(x){x.onclick=function(){tab=x.getAttribute("data-t");renderSettings()}});
