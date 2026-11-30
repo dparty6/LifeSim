@@ -43,7 +43,7 @@ button.pill{background:#4d8dff}
 </style></head><body>
 <div id="map"></div>
 <div id="bar">
-  <span class="pill" id="clock">--</span><span class="pill" style="font-size:12px;padding:10px 10px">v3</span>
+  <span class="pill" id="clock">--</span><span class="pill" style="font-size:12px;padding:10px 10px">v4</span>
   <button class="pill" id="add">+ Person</button>
   <button class="pill" id="reset">Reset</button>
 </div>
@@ -280,7 +280,7 @@ state.people.forEach(function(p,i){
 if(!state.people.length)state.people.push({lng:START[0],lat:START[1],name:"You",look:randomLook("A"),hunger:80,energy:80,fun:70});
 
 var map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/liberty",center:START,zoom:16.5,attributionControl:true});
-map.on("load",function(){document.getElementById("msg").textContent=(saved?"Welcome back — your people are where you left them. ":"")+"Tap a person to see them. Tap + Person to make someone new."});
+map.on("load",function(){document.getElementById("msg").textContent=(saved?"Welcome back — your people are where you left them. ":"")+"People walk the real roads. Tap a person to see them. Tap + Person to make someone new."});
 map.on("error",function(){document.getElementById("msg").textContent="The map couldn't load — check your connection."});
 
 var markers=[],selected=null;
@@ -375,6 +375,65 @@ document.getElementById("ok").onclick=function(){
 document.getElementById("add").onclick=openCreate;
 document.getElementById("reset").onclick=function(){if(confirm("Erase everyone and start over?")){resetting=true;state.people=[];try{localStorage.clear()}catch(e){}location.href=location.pathname+"?fresh="+Date.now()}};
 
+
+// ---- real roads: build a walkable network from the map's own road data ----
+var NODES={},NODECOUNT=0,SKIP={rail:1,transit:1,ferry:1,aerial_way:1,busway:1,bus_guideway:1,construction:1,raceway:1};
+function nk(x,y){return x.toFixed(5)+","+y.toFixed(5)}
+function addNode(x,y){var k=nk(x,y);if(!NODES[k]){if(NODECOUNT>80000)return null;NODES[k]={x:x,y:y,n:[]};NODECOUNT++}return k}
+function addLine(c){
+  var prev=null;
+  for(var i=0;i<c.length;i++){
+    var k=addNode(c[i][0],c[i][1]);if(!k){prev=null;continue}
+    if(prev&&prev!==k){var a=NODES[prev],b=NODES[k];if(a.n.indexOf(k)<0)a.n.push(k);if(b.n.indexOf(prev)<0)b.n.push(prev)}
+    prev=k;
+  }
+}
+var gTimer=null,roadsReady=false;
+function loadRoads(){
+  try{
+    var fs=map.querySourceFeatures("openmaptiles",{sourceLayer:"transportation"});
+    fs.forEach(function(f){
+      var cl=f.properties&&f.properties["class"];if(SKIP[cl])return;
+      var g=f.geometry;if(!g)return;
+      if(g.type==="LineString")addLine(g.coordinates);
+      else if(g.type==="MultiLineString")g.coordinates.forEach(addLine);
+    });
+    roadsReady=NODECOUNT>0;
+  }catch(e){}
+}
+function queueRoads(){clearTimeout(gTimer);gTimer=setTimeout(loadRoads,400)}
+map.on("idle",queueRoads);map.on("moveend",queueRoads);
+var MPD_Y=111320;
+function nearestNode(lng,lat,maxM){
+  var best=null,bd=1e18,mx=MPD_Y*Math.cos(lat*Math.PI/180);
+  for(var k in NODES){var n=NODES[k],dx=(n.x-lng)*mx,dy=(n.y-lat)*MPD_Y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=k}}
+  return best&&Math.sqrt(bd)<=maxM?best:null;
+}
+function walkPerson(p,dt){
+  var speed=7;                                   // meters per real second (sped up so you can see it)
+  if(!p.to){
+    p.retry=(p.retry||0)-dt;
+    if(roadsReady&&p.retry<=0){p.retry=1.5;var k=nearestNode(p.lng,p.lat,120);if(k){p.to=k;p.prev=null}}
+    if(!p.to){                                   // no road nearby: drift like before
+      if(Math.random()<0.02)p.dir+=(Math.random()-.5)*1.6;
+      var st=0.0000035*dt*60*0.4;p.lng+=Math.cos(p.dir)*st*1.3;p.lat+=Math.sin(p.dir)*st;return;
+    }
+  }
+  var left=speed*dt,guard=0;
+  while(left>0&&guard++<8){
+    var n=NODES[p.to];if(!n){p.to=null;return}
+    var mx=MPD_Y*Math.cos(p.lat*Math.PI/180),dx=(n.x-p.lng)*mx,dy=(n.y-p.lat)*MPD_Y,d=Math.sqrt(dx*dx+dy*dy);
+    if(d>left){p.lng+=dx/d*left/mx;p.lat+=dy/d*left/MPD_Y;left=0}
+    else{
+      p.lng=n.x;p.lat=n.y;left-=d;
+      var opts=n.n.filter(function(k){return k!==p.prev});
+      var nxt=opts.length?opts[Math.floor(Math.random()*opts.length)]:(n.n.length?n.n[0]:null);
+      if(!nxt){p.to=null;return}
+      p.prev=p.to;p.to=nxt;
+    }
+  }
+}
+
 function clockText(m){var h=Math.floor(m/60)%24,mm=Math.floor(m%60),ap=h>=12?"PM":"AM",h12=h%12||12;return h12+":"+(mm<10?"0":"")+mm+" "+ap}
 var resetting=false;
 function save(){if(resetting)return;try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
@@ -386,13 +445,7 @@ function tick(now){
   document.getElementById("clock").textContent=clockText(state.minutes);
   state.people.forEach(function(p){p.hunger-=dt*0.15;p.energy-=dt*0.08;p.fun-=dt*0.1;
     if(p.hunger<5)p.hunger=5;if(p.energy<5)p.energy=5;if(p.fun<5)p.fun=5});
-  markers.forEach(function(o){
-    var p=o.p;
-    if(Math.random()<0.02)p.dir+=(Math.random()-.5)*1.6;
-    var step=0.0000035*dt*60;                    // roughly walking pace
-    p.lng+=Math.cos(p.dir)*step*1.3;p.lat+=Math.sin(p.dir)*step;
-    o.m.setLngLat([p.lng,p.lat]);
-  });
+  markers.forEach(function(o){walkPerson(o.p,dt);o.m.setLngLat([o.p.lng,o.p.lat])});
   cardT+=dt;if(cardT>1){cardT=0;updateCard()}
   requestAnimationFrame(tick);
 }
