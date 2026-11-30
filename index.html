@@ -373,10 +373,11 @@ document.getElementById("ok").onclick=function(){
   document.getElementById("sheet").style.display="none";select(p);
 };
 document.getElementById("add").onclick=openCreate;
-document.getElementById("reset").onclick=function(){if(confirm("Erase everyone and start over?")){localStorage.removeItem(KEY);location.reload()}};
+document.getElementById("reset").onclick=function(){if(confirm("Erase everyone and start over?")){resetting=true;localStorage.removeItem(KEY);location.reload()}};
 
 function clockText(m){var h=Math.floor(m/60)%24,mm=Math.floor(m%60),ap=h>=12?"PM":"AM",h12=h%12||12;return h12+":"+(mm<10?"0":"")+mm+" "+ap}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+var resetting=false;
+function save(){if(resetting)return;try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 
 var last=performance.now(),cardT=0;
 function tick(now){
