@@ -8,9 +8,9 @@
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
-:root{--bg:#1c1c1e;--fg:#fff;--row:#2c2c2e;--btn:#3a3a3c;--mut:#aaa;--line:#555}
-body.th-light{--bg:#f6f6f8;--fg:#111;--row:#e6e6ea;--btn:#d9d9df;--mut:#666;--line:#999}
-body.th-black{--bg:#000;--fg:#fff;--row:#141414;--btn:#222;--mut:#999;--line:#444}
+:root{--card:#38383a;--chip:#2a2a2c;--bg:#1c1c1e;--fg:#fff;--row:#2c2c2e;--btn:#3a3a3c;--mut:#aaa;--line:#555}
+body.th-light{--card:#ece6f0;--chip:#ddd6e4;--bg:#f6f6f8;--fg:#111;--row:#e6e6ea;--btn:#d9d9df;--mut:#666;--line:#999}
+body.th-black{--card:#1a1a1a;--chip:#000;--bg:#000;--fg:#fff;--row:#141414;--btn:#222;--mut:#999;--line:#444}
 html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;-webkit-user-select:none;user-select:none}
 #map{position:absolute;inset:0}
 #top{position:absolute;top:env(safe-area-inset-top,0);left:0;right:0;padding:10px 12px 0;z-index:5}
@@ -109,19 +109,30 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
 .gnd{display:flex;gap:8px;margin-bottom:10px}
 .gnd button{flex:1;border:0;border-radius:12px;padding:10px;font-size:16px;color:var(--fg);background:var(--row)}
 .gnd button.on{background:#4d8dff;color:#fff}
-#card{position:absolute;left:10px;right:10px;bottom:70px;z-index:8;background:var(--bg);color:var(--fg);border-radius:16px;padding:12px;display:none}
-#card .top{display:flex;gap:12px;align-items:center}
-#card .nmx{font-size:19px;font-weight:600}
-#card .sub{font-size:13px;color:var(--mut)}
-.need{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px}
-.need span{width:60px;color:var(--mut)}
-.need i{flex:1;height:8px;border-radius:4px;background:var(--btn);overflow:hidden}
-.need b{display:block;height:100%;border-radius:4px}
-#card .x{position:absolute;right:10px;top:6px;background:none;border:0;color:#aaa;font-size:22px}
-#card .hm{margin-top:10px;margin-right:8px;background:#4d8dff;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:14px}
-#card .st{font-size:13px;color:#8ec5ff;margin-top:4px}
+#card{position:absolute;left:10px;right:10px;bottom:70px;z-index:8;background:var(--card);color:var(--fg);border-radius:14px;padding:10px;display:none}
+#card .hd{display:flex;align-items:center;gap:12px}
+#card .nmx{font-size:24px;line-height:28px;font-weight:400}
+#card .sub{font-size:11px;font-weight:700;margin-top:1px}
+#card .st{font-size:14px;margin-top:1px}
+#card .hb{background:none;border:0;color:var(--fg);width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:0}
+#card .tabs{display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
+#card .tabs::-webkit-scrollbar{display:none}
+#card .tab{flex:none;height:32px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:14px;font-weight:500}
+#card .tab.on{background:var(--chip);border-color:var(--chip)}
+#cbody{margin-top:8px;max-height:190px;overflow-y:auto;font-size:14px}
+#cbody .s{font-size:12px;margin:1px 0}#cbody .t{font-size:14px;font-weight:600;margin:2px 0}
+#cbody p{margin:2px 0;font-size:14px}
+#cact,.crow{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-top:8px}
+#cact::-webkit-scrollbar,.crow::-webkit-scrollbar{display:none}
+#card .ob{flex:none;height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:16px;border:1px solid var(--line);background:transparent;color:#6aa3ff;font-size:14px;font-weight:500;white-space:nowrap}
+#card .ob.red{color:#ff6b6b}
+.need{display:flex;align-items:center;gap:0;margin-top:3px;font-size:12px}
+.need span{width:72px}
+.need i{flex:1;height:4px;border-radius:2px;background:#4a4a4e;position:relative;margin-right:2px}
+.need b{display:block;height:100%;border-radius:2px;background:#6aa3ff}
+.need em{font-style:normal;width:46px;text-align:right}
+.mood{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-left:3px}
 .home canvas{display:block;filter:drop-shadow(0 1px 3px #0009)}
-#card .rm{margin-top:10px;background:var(--btn);color:#ff8a80;border:0;border-radius:10px;padding:8px 12px;font-size:14px}
 </style></head><body>
 <div id="map"></div>
 <div id="top">
@@ -135,9 +146,9 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
     <span style="display:none"><button id="imp"></button><button id="reset"></button></span>
   </div>
   <div class="rowb" id="chips"></div>
-  <span id="vtag" style="display:none">v16</span>
+  <span id="vtag" style="display:none">v17</span>
 </div>
-<div id="card"><button class="x" id="cx">×</button><div class="top"><div id="cface"></div><div><div class="nmx" id="cname"></div><div class="sub" id="csub"></div><div class="st" id="cst"></div></div></div><div id="needs"></div><button class="hm" id="chm">Set home</button><button class="hm" id="cfav" style="background:var(--btn);color:var(--fg)">Favorite</button><button class="rm" id="crm">Remove this person</button></div>
+<div id="card"></div>
 <div id="msg">Loading the map…</div>
 <div id="calwrap"><div id="calcard"><div id="caltabs"></div><div id="calbody"></div></div></div>
 <div id="addwrap"><div id="addcard"><div id="addtabs"></div><div id="addbody"></div></div></div>
@@ -382,37 +393,119 @@ function addMarker(p){
 }
 state.people.forEach(addMarker);
 map.on("click",function(){if(!picking)select(null)});
+map.on("dragstart",function(){if(following){following=null;if(selected&&document.getElementById("afo"))document.getElementById("afo").textContent="Follow"}});
 
 // ---- person card ----
-function bar(label,v,col){return '<div class="need"><span>'+label+'</span><i><b style="width:'+Math.max(0,Math.min(100,v))+'%;background:'+col+'"></b></i></div>'}
+var CT={tab:"Status",min:false},following=null;
+var CI={
+ pin:'<svg width="18" height="18" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z" fill="#e24b4a" stroke="#a32d2d" stroke-width="1.5"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>',
+ home:'<svg width="18" height="18" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10H3z" fill="#e8a05a" stroke="#a15a1d" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 21v-6h4v6" fill="#7b4a1f"/></svg>',
+ plane:'<svg width="18" height="18" viewBox="0 0 24 24"><path d="M2 14l8-2-4-8h3l7 7 6-2c2 0 2 2 0 3l-6 2-3 7h-3l1-7-8-1z" fill="#4d8dff"/></svg>',
+ star:'<svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 2l3 7 7.5.6-5.7 4.9 1.8 7.3L12 17.8 5.4 21.8l1.8-7.3L1.5 9.6 9 9z" fill="#f6b73c" stroke="#b97a08" stroke-width="1" stroke-linejoin="round"/></svg>',
+ star0:'<svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 2l3 7 7.5.6-5.7 4.9 1.8 7.3L12 17.8 5.4 21.8l1.8-7.3L1.5 9.6 9 9z" fill="none" stroke="#9aa" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+ dn:'<svg width="14" height="14" viewBox="0 0 24 24"><path d="M3 6h18L12 20z" fill="#6aa3ff"/></svg>',
+ up:'<svg width="14" height="14" viewBox="0 0 24 24"><path d="M3 18h18L12 4z" fill="#6aa3ff"/></svg>',
+ x:'<svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20" stroke="#e24b4a" stroke-width="3.6" stroke-linecap="round"/></svg>',
+ cal:""
+};
+function ageStage(a){return a<3?"Baby":a<5?"Toddler":a<13?"Child":a<18?"Teen":a<65?"Adult":"Senior"}
+function moodOf(p){return (p.hunger+p.energy+p.fun)/300}
+function moodLabel(m){return m>.8?["Happy","#4caf50"]:m>.6?["Content","#8bc34a"]:m>.4?["Okay","#ffc107"]:m>.2?["Stressed","#ff9800"]:["Miserable","#e53935"]}
+function bar(label,v,id){var w=Math.max(0,Math.min(100,v));return '<div class="need"><span>'+label+'</span><i><b id="nb-'+id+'" style="width:'+w+'%"></b></i><em id="nv-'+id+'">'+Math.round(w)+'%</em></div>'}
+function genderSym(g){return g==="Male"?"♂":g==="Female"?"♀":"⚧"}
+function twelve(m){var h=Math.floor(m/60)%24,mm=m%60,ap=h>=12?"PM":"AM";h=h%12;if(h===0)h=12;return h+":"+(mm<10?"0":"")+mm+" "+ap}
 function select(p){
-  selected=p;try{buildChips()}catch(e){}
+  selected=p;CT.tab="Status";CT.min=false;try{buildChips()}catch(e){}
   markers.forEach(function(o){o.el.classList.toggle("sel",o.p===p)});
-  var card=document.getElementById("card");
-  if(!p){card.style.display="none";return}
-  card.style.display="block";
-  var f=document.getElementById("cface");f.innerHTML="";f.appendChild(faceCanvas(p.look,64));
-  document.getElementById("cname").textContent=p.name;
+  if(!p){document.getElementById("card").style.display="none";return}
+  document.getElementById("card").style.display="block";
+  renderCard();
+}
+function addrLookup(p){
+  if(!p.home||p.homeAddr!=null||p.addrBusy)return;p.addrBusy=true;
+  fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat="+p.home.lat+"&lon="+p.home.lng).then(function(r){return r.json()}).then(function(j){
+    var a=j.address||{},town=a.city||a.town||a.village||a.hamlet||a.suburb||"",st=((a.house_number?a.house_number+" ":"")+(a.road||"")).trim();
+    p.homeAddr=(st?st+(town?", ":""):"")+town||"Unknown address";
+    p.homeReg=[town,a.county,a.state,a.country].filter(Boolean).join(" • ");
+    p.addrBusy=false;save();if(selected===p&&CT.tab==="Home")renderCard();
+  }).catch(function(){p.addrBusy=false;p.homeAddr=null;p.addrFail=Date.now()});
+}
+function renderCard(){
+  var p=selected;if(!p)return;var card=document.getElementById("card");
+  var tabs=["Status","Home","Schedule"];if(state.people.length>=2&&false)tabs.push("Relationships");
+  if(tabs.indexOf(CT.tab)<0)CT.tab="Status";
+  var h='<div class="hd"><div id="cface"></div><div style="flex:1;min-width:0"><div class="nmx" id="cname"></div><div class="sub" id="csub"></div><div class="st" id="cst"></div></div>'+
+   '<button class="hb" id="cfav" aria-label="Favorite">'+(p.fav?CI.star:CI.star0)+'</button><button class="hb" id="cmin" aria-label="Collapse">'+(CT.min?CI.up:CI.dn)+'</button><button class="hb" id="cx" aria-label="Close">'+CI.x+'</button></div>';
+  if(!CT.min){
+    h+='<div class="tabs">'+tabs.map(function(t){return '<button class="tab'+(t===CT.tab?' on':'')+'" data-t="'+t+'">'+t+'</button>'}).join("")+'</div><div id="cbody"></div>'+
+     '<div id="cact"><button class="ob" id="alo">'+CI.pin+'Locate</button><button class="ob" id="aoh">'+CI.home+'Open home</button><button class="ob" id="afo">'+(following===p?"Following":"Follow")+'</button><button class="ob" id="atr">'+CI.plane+'Plan trip</button><button class="ob" id="acu">Customize</button><button class="ob" id="ade">Delete</button></div>';
+  }
+  card.innerHTML=h;
+  var f=document.getElementById("cface");f.appendChild(faceCanvas(p.look,104));f.firstChild.style.cssText="width:52px;height:52px;border-radius:50%;border:2.5px solid #2f86d6;display:block";
+  document.getElementById("cname").textContent=p.name+" "+genderSym(p.gender);
+  document.getElementById("cx").onclick=function(){select(null)};
+  document.getElementById("cfav").onclick=function(){p.fav=!p.fav;save();buildChips();renderCard()};
+  document.getElementById("cmin").onclick=function(){CT.min=!CT.min;renderCard()};
+  if(!CT.min){
+    Array.prototype.forEach.call(card.querySelectorAll(".tab"),function(b){b.onclick=function(){CT.tab=b.getAttribute("data-t");renderCard()}});
+    document.getElementById("alo").onclick=function(){map.flyTo({center:[p.lng,p.lat],zoom:Math.max(map.getZoom(),16.5)})};
+    document.getElementById("aoh").onclick=function(){if(p.home)map.flyTo({center:[p.home.lng,p.home.lat],zoom:Math.max(map.getZoom(),17)});else toast(p.name+" has no home yet. Open the Home tab and tap Move home.")};
+    document.getElementById("afo").onclick=function(){following=(following===p?null:p);if(following)map.flyTo({center:[p.lng,p.lat],zoom:Math.max(map.getZoom(),16.5)});renderCard()};
+    document.getElementById("atr").onclick=function(){toast("Trips come in a later update.")};
+    document.getElementById("acu").onclick=function(){openCreate(p)};
+    document.getElementById("ade").onclick=function(){confirmDelete(p)};
+    renderTab();
+  }
   updateCard();
+}
+function renderTab(){
+  var p=selected,b=document.getElementById("cbody");if(!p||!b)return;var h="";
+  if(CT.tab==="Status"){
+    var bd=(p.bm!=null?MONTHS[p.bm]+" "+p.bd:"");
+    h+='<div class="s">'+ageStage(p.age||25)+', age '+(p.age||25)+(bd?'  •  Birthday '+bd:'')+'  •  gets around by walking</div>';
+    h+='<div class="s" id="cmood"></div>';
+    h+='<p id="cact2"></p>';
+    h+='<div style="margin-top:6px">'+bar("Hunger",p.hunger,"h")+bar("Energy",p.energy,"e")+bar("Fun",p.fun,"f")+bar("Health",p.health==null?100:p.health,"hl")+'</div>';
+  }else if(CT.tab==="Home"){
+    addrLookup(p);
+    if(!p.home)h+='<div class="t">'+CI.home+' No home yet</div><p style="color:var(--mut)">Tap Move home, then tap the map where they live.</p>';
+    else h+='<div class="t" style="display:flex;align-items:center;gap:6px">'+CI.home+'<span>Home  (House)</span></div><div class="s">'+escapeHtml(p.homeAddr||"Looking up address…")+'</div>'+(p.homeReg?'<div class="s">'+escapeHtml(p.homeReg)+'</div>':'');
+    h+='<div class="crow"><button class="ob" id="hmv">'+(p.home?"Move home":"Set home")+'</button></div>';
+  }else if(CT.tab==="Schedule"){
+    h+='<p>10:00 PM   Sleep at home  (Every day)</p><p>6:00 AM   Out and about  (Every day)</p><div class="crow"><button class="ob" id="scal" style="color:var(--fg)">'+iconSvg("calendar",18)+'Calendar</button></div>';
+  }
+  b.innerHTML=h;
+  var hm=document.getElementById("hmv");if(hm)hm.onclick=function(){
+    picking=p;document.getElementById("card").style.display="none";
+    document.getElementById("msg").textContent="Tap the map where "+p.name+" lives.";
+  };
+  var sc=document.getElementById("scal");if(sc)sc.onclick=function(){document.getElementById("calb").click()};
 }
 function updateCard(){
   var p=selected;if(!p)return;
-  document.getElementById("csub").textContent=(p.age!=null?p.age+" • ":"")+(p.gender||"")+(p.gender?" • ":"")+Palette.hairStyles[p.look.hairStyle]+" hair";
+  var sub=document.getElementById("csub");if(!sub)return;
+  sub.textContent=p.orient||"";
   document.getElementById("cst").textContent=statusText(p);
-  document.getElementById("chm").textContent=p.home?"Move home":"Set home";
-  document.getElementById("cfav").textContent=p.fav?"Remove favorite":"Favorite";
-  document.getElementById("needs").innerHTML=bar("Hunger",p.hunger,"#ff9800")+bar("Energy",p.energy,"#4caf50")+bar("Fun",p.fun,"#4d8dff");
+  function set(id,v){var b=document.getElementById("nb-"+id),e=document.getElementById("nv-"+id);if(b){b.style.width=Math.max(0,Math.min(100,v))+"%";e.textContent=Math.round(Math.max(0,Math.min(100,v)))+"%"}}
+  set("h",p.hunger);set("e",p.energy);set("f",p.fun);set("hl",p.health==null?100:p.health);
+  var m=document.getElementById("cmood");if(m){var ml=moodLabel(moodOf(p));m.innerHTML='Mood: '+ml[0]+'<span class="mood" style="background:'+ml[1]+'"></span>'}
+  var a=document.getElementById("cact2");if(a)a.innerHTML=CI.pin+" "+escapeHtml(statusText(p));
 }
-document.getElementById("cx").onclick=function(){select(null)};
-document.getElementById("cfav").onclick=function(){if(!selected)return;selected.fav=!selected.fav;save();buildChips();updateCard()};
-document.getElementById("crm").onclick=function(){
-  if(!selected)return;
-  if(state.people.length<=1){document.getElementById("msg").textContent="Keep at least one person on the map.";return}
-  if(selected.homeMk)selected.homeMk.remove();var i=state.people.indexOf(selected);state.people.splice(i,1);
-  markers=markers.filter(function(o){if(o.p===selected){o.m.remove();return false}return true});
-  select(null);save();buildChips();
-};
-
+function confirmDelete(p){
+  var w=document.getElementById("addwrap"),t=document.getElementById("addtabs"),b=document.getElementById("addbody");
+  t.innerHTML='<button class="tab on">Delete '+escapeHtml(p.name)+'?</button>';
+  b.innerHTML='<p>This also removes their home. You can always make someone new.</p><div id="cbtns" style="margin-top:14px;justify-content:flex-end"><button class="obtn" id="dno">Cancel</button><button class="fbtn" id="dyes" style="background:#e24b4a;color:#fff">Delete</button></div>';
+  w.style.display="flex";
+  document.getElementById("dno").onclick=function(){w.style.display="none"};
+  document.getElementById("dyes").onclick=function(){
+    w.style.display="none";
+    if(state.people.length<=1){toast("Keep at least one person on the map.");return}
+    if(p.homeMk)p.homeMk.remove();if(following===p)following=null;
+    state.people.splice(state.people.indexOf(p),1);
+    markers=markers.filter(function(o){if(o.p===p){o.m.remove();return false}return true});
+    select(null);save();buildChips();
+  };
+}
 // ---- create-a-person dialog (same layout as the Android "New person" dialog) ----
 var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],MDAYS=[31,28,31,30,31,30,31,31,30,31,30,31];
 var GENDERS=[["Male","M"],["Female","F"],["Nonbinary","A"]],ORIENTS=["Straight","Gay / lesbian","Bisexual","Pansexual","Asexual"];
@@ -463,21 +556,31 @@ function renderCreate(){
   }
   box.scrollTop=top;
 }
-function openCreate(){
+function openCreate(ed){
+  if(ed&&ed.look){
+    draft={name:ed.name,look:JSON.parse(JSON.stringify(ed.look)),gender:Math.max(0,GENDERS.map(function(g){return g[0]}).indexOf(ed.gender)),orient:Math.max(0,ORIENTS.indexOf(ed.orient)),age:ed.age||25,bm:ed.bm||0,bd:ed.bd||1,tab:0,editing:ed};
+  }else{
   draft={name:"",look:randomLook("M"),gender:0,orient:0,age:25,bm:Math.floor(Math.random()*12),bd:1+Math.floor(Math.random()*28),tab:0};
-  draft.name=pick(FIRST);
+  draft.name=pick(FIRST);}
+  document.querySelector("#ccard h2").textContent=draft.editing?"Customize":"New person";
+  document.getElementById("ok").textContent=draft.editing?"Save":"Create";
   drawPrev();renderCreate();document.getElementById("cwrap").style.display="flex";document.getElementById("cscroll").scrollTop=0;
 }
 document.getElementById("cancel").onclick=function(){document.getElementById("cwrap").style.display="none"};
 document.getElementById("ok").onclick=function(){
   var nm=(draft.name||"").trim()||"Unnamed";
+  if(draft.editing){
+    var e=draft.editing;e.name=nm;e.look=draft.look;e.gender=GENDERS[draft.gender][0];e.orient=ORIENTS[draft.orient];e.age=draft.age;e.bm=draft.bm;e.bd=Math.min(draft.bd,MDAYS[draft.bm]);
+    markers.forEach(function(o){if(o.p===e){o.el.innerHTML="";o.el.appendChild(faceCanvas(e.look,56))}});
+    save();buildChips();document.getElementById("cwrap").style.display="none";if(selected===e)renderCard();return;
+  }
   var c=map.getCenter();
   var p={lng:c.lng+(Math.random()-.5)*0.0006,lat:c.lat+(Math.random()-.5)*0.0006,name:nm,look:draft.look,hunger:80,energy:80,fun:70,
     gender:GENDERS[draft.gender][0],orient:ORIENTS[draft.orient],age:draft.age,bm:draft.bm,bd:Math.min(draft.bd,MDAYS[draft.bm])};
   state.people.push(p);addMarker(p);save();buildChips();
   document.getElementById("cwrap").style.display="none";select(p);
 };
-document.getElementById("add").onclick=openCreate;
+document.getElementById("add").onclick=function(){openCreate()};
 document.getElementById("reset").onclick=function(){if(confirm("Erase everyone and start over?")){resetting=true;state.people=[];try{localStorage.clear()}catch(e){}location.href=location.pathname+"?fresh="+Date.now()}};
 
 
@@ -828,15 +931,10 @@ function placeHomeMarker(p){
   p.homeMk=new maplibregl.Marker({element:el,anchor:"bottom"}).setLngLat([p.home.lng,p.home.lat]).addTo(map);
 }
 state.people.forEach(function(p){if(p.home)placeHomeMarker(p)});
-document.getElementById("chm").onclick=function(){
-  if(!selected)return;picking=selected;
-  document.getElementById("card").style.display="none";
-  document.getElementById("msg").textContent="Tap the map where "+picking.name+" lives.";
-};
 map.on("click",function(e){
   if(!picking)return;
   var p=picking;picking=null;
-  p.home={lng:e.lngLat.lng,lat:e.lngLat.lat};p.route=null;p.asleep=false;p.to=null;
+  p.home={lng:e.lngLat.lng,lat:e.lngLat.lat};p.homeAddr=null;p.homeReg=null;p.route=null;p.asleep=false;p.to=null;
   placeHomeMarker(p);save();select(p);
   document.getElementById("msg").textContent=p.name+" has a home now. At night they'll walk back and sleep until morning.";
 });
@@ -1000,7 +1098,7 @@ function renderSettings(){
   }else if(tab==="Saves"){
     b+='<h4>Saves</h4><p>Everything saves by itself on this device, in this browser.</p><button class="wide red" id="s_reset">Erase everyone and start over</button>';
   }else{
-    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Long-press the map to import more real places or place your own.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v16</p>';
+    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Long-press the map to import more real places or place your own.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v17</p>';
   }
   var body=document.getElementById("setbody");body.innerHTML=b;
   Array.prototype.forEach.call(document.querySelectorAll("#settabs .tab"),function(x){x.onclick=function(){tab=x.getAttribute("data-t");renderSettings()}});
@@ -1218,6 +1316,7 @@ function tick(now){
     var left=sim;
     while(left>0){var st=Math.min(left,0.25);left-=st;markers.forEach(function(o){personTick(o.p,st,o.el)})}
     markers.forEach(function(o){o.m.setLngLat([o.p.lng,o.p.lat])});
+    if(following&&following.lng!=null)map.setCenter([following.lng,following.lat]);
   }
   var cl=centerLocal(),zl=centerZoneLabel(),ct=dateText(cl)+" \u2022 "+clockText(cl)+(zl?" "+zl:"");
   if(ct!==document.getElementById("clock").textContent){
