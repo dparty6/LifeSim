@@ -50,19 +50,34 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
 .sw.on{border:3px solid #6aa3ff}
 #cbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 #cbtns .obtn,#cbtns .fbtn{padding:0 22px}
+.cmonth{display:flex;align-items:center;justify-content:space-between;margin:6px 0 8px}
+.cmonth button{background:none;border:0;color:#6aa3ff;font-size:20px;padding:6px 14px}
+.cmonth span{font-size:19px;font-weight:500}
+.cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cdow{text-align:center;font-size:12px;color:var(--mut);padding:2px 0}
+.cday{height:50px;border:0;border-radius:8px;background:rgba(120,120,128,.22);color:var(--fg);padding:5px 0 0;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.cday.today{background:#2f4a6e}
+.cday.sel{background:#6aa3ff;color:#0d2d5c;font-weight:600}
+.cday .dots{display:flex;gap:3px;height:6px}
+.cday .dots i{width:6px;height:6px;border-radius:50%;display:block}
+.citem{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px}
+.citem .cd{width:9px;height:9px;border-radius:50%;flex:none}
+.citem .tx{flex:1}
+.citem button{background:none;border:0;color:#6aa3ff;font-size:14px;padding:6px 8px}
+.fcrow{display:flex;align-items:center;justify-content:space-between;padding:12px 4px;border-bottom:1px solid var(--line);font-size:16px}
 .cnote{font-size:13px;color:var(--mut);margin:6px 0}
 .cinp{width:100%;box-sizing:border-box;height:56px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:16px;padding:0 14px;-webkit-user-select:text;user-select:text}
 .step{display:flex;align-items:center;gap:10px;font-size:18px}
 .step button{height:34px;border-radius:17px;padding:0 16px;background:transparent;border:1px solid var(--line);color:#6aa3ff;font-size:16px}
-#setwrap{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.5);display:none;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 12px;box-sizing:border-box}
-#setcard{background:var(--bg);color:var(--fg);border-radius:26px;height:100%;display:flex;flex-direction:column;padding:16px 14px 6px;box-sizing:border-box}
-#settabs{display:flex;gap:6px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+#setwrap,#calwrap{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.5);display:none;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 12px;box-sizing:border-box}
+#setcard,#calcard{background:var(--bg);color:var(--fg);border-radius:26px;height:100%;display:flex;flex-direction:column;padding:16px 14px 6px;box-sizing:border-box}
+#settabs,#caltabs{display:flex;gap:6px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 .tab{flex:none;border:1.5px solid var(--line);background:transparent;color:#6aa3ff;border-radius:22px;padding:9px 13px;font-size:16px;font-weight:600}
 .tab.on{background:#6aa3ff;border-color:#6aa3ff;color:#0d2d5c}
-#setx{flex:none;margin-left:auto;background:none;border:0;color:#ff5252;font-size:32px;line-height:1;padding:0 4px}
-#setbody{flex:1;overflow-y:auto;padding:10px 4px 30px}
-#setbody h4{margin:22px 0 10px;font-size:17px;font-weight:600}
-#setbody p{color:var(--mut);font-size:14px;margin:6px 0}
+#setx,#calx{flex:none;margin-left:auto;background:none;border:0;color:#ff5252;font-size:32px;line-height:1;padding:0 4px}
+#setbody,#calbody{flex:1;overflow-y:auto;padding:10px 4px 30px}
+#setbody h4,#calbody h4{margin:22px 0 10px;font-size:17px;font-weight:600}
+#setbody p,#calbody p{color:var(--mut);font-size:14px;margin:6px 0}
 .seg{display:flex;gap:10px;flex-wrap:wrap}
 .seg button{border:1.5px solid var(--line);background:transparent;color:#6aa3ff;border-radius:24px;padding:13px 22px;font-size:17px;font-weight:600}
 .seg button.on{background:#6aa3ff;border-color:#6aa3ff;color:#0d2d5c}
@@ -101,7 +116,7 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
 <div id="top">
   <div id="stat"><span id="sico"></span><span id="clock">--</span><span class="dot">&bull;</span><span id="wx">…</span></div>
   <div class="rowb" id="spd">
-    <button class="pill" data-s="0">Pause</button><button class="pill on" data-s="1">1x</button><button class="pill" data-s="3">3x</button><button class="pill" data-s="10">10x</button><button class="pill" data-s="30">30x</button>
+    <button class="pill" data-s="0">Pause</button><button class="pill on" data-s="1">1x</button><button class="pill" data-s="3">3x</button><button class="pill" data-s="10">10x</button><button class="pill" data-s="30">30x</button><button class="pill ic" id="calb" aria-label="Calendar"></button>
   </div>
   <div class="rowb">
     <button class="pill big" id="add">+ Person</button>
@@ -109,10 +124,11 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
     <span style="display:none"><button id="imp"></button><button id="reset"></button></span>
   </div>
   <div class="rowb" id="chips"></div>
-  <span id="vtag" style="display:none">v11</span>
+  <span id="vtag" style="display:none">v12</span>
 </div>
 <div id="card"><button class="x" id="cx">×</button><div class="top"><div id="cface"></div><div><div class="nmx" id="cname"></div><div class="sub" id="csub"></div><div class="st" id="cst"></div></div></div><div id="needs"></div><button class="hm" id="chm">Set home</button><button class="hm" id="cfav" style="background:var(--btn);color:var(--fg)">Favorite</button><button class="rm" id="crm">Remove this person</button></div>
 <div id="msg">Loading the map…</div>
+<div id="calwrap"><div id="calcard"><div id="caltabs"></div><div id="calbody"></div></div></div>
 <div id="setwrap"><div id="setcard"><div id="settabs"></div><div id="setbody"></div></div></div>
 <div id="cwrap"><div id="ccard"><h2>New person</h2><div id="chead"></div><div id="ctabs"></div><div id="cscroll"></div><div id="cbtns"><button class="obtn" id="cancel">Cancel</button><button class="fbtn" id="ok">Create</button></div></div></div>
 <script>
@@ -623,14 +639,13 @@ map.on("click",function(e){
   placeHomeMarker(p);save();select(p);
   document.getElementById("msg").textContent=p.name+" has a home now. At night they'll walk back and sleep until morning.";
 });
-function hourNow(){return Math.floor(state.minutes/60)%24}
-function isNight(){var h=hourNow();return h>=22||h<6}
+function isNight(p){var m=p?localAt(p.lat,p.lng):centerLocal();var h=Math.floor(m/60)%24;return h>=22||h<6}
 function statusText(p){
   if(p.asleep)return "Sleeping at home";
   if(p.doing)return (p.doing==="food"?"Eating at ":"Having fun at ")+(p.errand&&p.errand.name?p.errand.name:(p.doing==="food"?"a restaurant":"a fun spot"));
   if(p.errand)return (p.errand.kind==="food"?"Heading to eat at ":"Heading to ")+(p.errand.name||(p.errand.kind==="food"?"a restaurant":"a fun spot"));
   if(p.mode==="home")return "Heading home";
-  if(!p.home&&isNight())return "Out late (no home yet)";
+  if(!p.home&&isNight(p))return "Out late (no home yet)";
   return p.home?"Out and about":"Out and about — set a home!";
 }
 function routeTo(p){return routeXY(p,p.home.lng,p.home.lat)}
@@ -654,7 +669,7 @@ function stepToward(p,x,y,left){
   p.lng+=dx/d*left/mx;p.lat+=dy/d*left/MPD_Y;return -1;
 }
 function personTick(p,dt,el){
-  var night=isNight();
+  var night=isNight(p);
   if(p.home&&night){
     if(p.asleep){p.energy=Math.min(100,p.energy+dt*0.6);el.style.opacity=0.45;return}
     if(p.mode!=="home"){p.mode="home";p.route=null;p.errand=null;p.doing=null}
@@ -723,10 +738,10 @@ function dateText(m){
 }
 function setSpeed(v){
   state.speed=v;
-  Array.prototype.forEach.call(document.querySelectorAll("#spd .pill"),function(b){b.classList.toggle("on",+b.getAttribute("data-s")===v)});
+  Array.prototype.forEach.call(document.querySelectorAll("#spd .pill[data-s]"),function(b){b.classList.toggle("on",+b.getAttribute("data-s")===v)});
   save();
 }
-Array.prototype.forEach.call(document.querySelectorAll("#spd .pill"),function(b){b.onclick=function(){setSpeed(+b.getAttribute("data-s"))}});
+Array.prototype.forEach.call(document.querySelectorAll("#spd .pill[data-s]"),function(b){b.onclick=function(){setSpeed(+b.getAttribute("data-s"))}});
 setSpeed(state.speed);
 function buildChips(){
   var box=document.getElementById("chips");box.innerHTML="";
@@ -771,7 +786,7 @@ function renderSettings(){
   }else if(tab==="Saves"){
     b+='<h4>Saves</h4><p>Everything saves by itself on this device, in this browser.</p><button class="wide red" id="s_reset">Erase everyone and start over</button>';
   }else{
-    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Use Import places to add more.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v11</p>';
+    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Use Import places to add more.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v12</p>';
   }
   var body=document.getElementById("setbody");body.innerHTML=b;
   Array.prototype.forEach.call(document.querySelectorAll("#settabs .tab"),function(x){x.onclick=function(){tab=x.getAttribute("data-t");renderSettings()}});
@@ -796,7 +811,7 @@ function goCity(){
 document.getElementById("gear").onclick=function(){tab="Display";renderSettings();document.getElementById("setwrap").style.display="block"};
 // weather (free, no key) for the map center
 var WXCODE=function(c){if(c===0)return["Clear","sun"];if(c<=2)return["Partly cloudy","cloud"];if(c===3)return["Cloudy","cloud"];if(c<=48)return["Fog","cloud"];if(c<=67)return["Rain","rain"];if(c<=77)return["Snow","snow"];if(c<=82)return["Showers","rain"];return["Storm","rain"]};
-function loadWeather(){var c=map.getCenter();loadWeatherAt(c.lat,c.lng)}
+function loadWeather(){var c=map.getCenter();requestZone(c.lat,c.lng,state.zone0==null);loadWeatherAt(c.lat,c.lng)}
 function loadWeatherAt(lat,lng){
   fetch("https://api.open-meteo.com/v1/forecast?latitude="+lat.toFixed(3)+"&longitude="+lng.toFixed(3)+"&current=temperature_2m,weather_code&temperature_unit="+(SET.f?"fahrenheit":"celsius"))
    .then(function(r){return r.json()}).then(function(j){
@@ -807,10 +822,145 @@ function loadWeatherAt(lat,lng){
 map.on("load",loadWeather);setInterval(loadWeather,1800000);
 // the map gets darker at night
 function dayShade(){
-  var h=(state.minutes/60)%24,k;if(!SET.dn){try{map.getCanvas().style.filter=""}catch(e){}return}
+  var h=(centerLocal()/60)%24,k;if(!SET.dn){try{map.getCanvas().style.filter=""}catch(e){}return}
   if(h>=7.5&&h<=18.5)k=1;else if(h>=21||h<5)k=0.55;else if(h>18.5)k=1-(h-18.5)/2.5*0.45;else k=0.55+(h-5)/2.5*0.45;
   try{map.getCanvas().style.filter="brightness("+k.toFixed(2)+") saturate("+(0.7+0.3*(k-0.55)/0.45).toFixed(2)+")"}catch(e){}
 }
+
+// ---- time zones: every place has its own local time ----
+if(!state.zones)state.zones={};
+var zonePending={};
+function zkey(lat,lng){return (Math.round(lat*2)/2)+","+(Math.round(lng*2)/2)}
+function requestZone(lat,lng,home){
+  var k=zkey(lat,lng);if(zonePending[k]||state.zones[k])return;
+  zonePending[k]=1;
+  fetch("https://api.open-meteo.com/v1/forecast?latitude="+(+k.split(",")[0])+"&longitude="+(+k.split(",")[1])+"&current=temperature_2m&timezone=auto")
+   .then(function(r){return r.json()}).then(function(j){
+     if(j.utc_offset_seconds==null)return;
+     state.zones[k]={off:j.utc_offset_seconds/3600,abbr:j.timezone_abbreviation||""};
+     if(state.zone0==null&&k===zkey(START[1],START[0]))state.zone0=state.zones[k].off;
+     save();
+   }).catch(function(){}).then(function(){delete zonePending[k]});
+}
+function zoneOf(lat,lng){return state.zones[zkey(lat,lng)]||null}
+function zoneDiff(lat,lng){            // hours ahead of the starting town (0 until known)
+  var z=zoneOf(lat,lng);
+  if(!z){requestZone(lat,lng,false);return 0}
+  if(state.zone0==null)return 0;
+  return z.off-state.zone0;
+}
+function localAt(lat,lng){return state.minutes+zoneDiff(lat,lng)*60}
+function centerLocal(){var c=map.getCenter();return localAt(c.lat,c.lng)}
+function centerZoneLabel(){
+  var c=map.getCenter(),z=zoneOf(c.lat,c.lng);
+  if(!z||state.zone0==null||Math.abs(z.off-state.zone0)<0.01)return "";
+  return z.abbr||("UTC"+(z.off>=0?"+":"")+z.off);
+}
+map.on("load",function(){requestZone(START[1],START[0],true)});
+
+// ---- calendar (same layout as the Android calendar) ----
+if(!state.cal)state.cal=[];
+var CAL={off:0,sel:null,adding:false,tab:"Calendar",hour:12,minute:0,weekly:false,title:"",err:"",fc:null};
+var DOWN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function dateOfDay(d){return new Date(state.start+d*86400000)}
+function dayOfDate(dt){return Math.round((new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()).getTime()-state.start)/86400000)}
+function holidayOn(dt){
+  var m=dt.getMonth(),d=dt.getDate();
+  if(m===0&&d===1)return "New Year's Day";if(m===1&&d===14)return "Valentine's Day";if(m===6&&d===4)return "Independence Day";
+  if(m===9&&d===31)return "Halloween";if(m===11&&d===25)return "Christmas";
+  if(m===10&&dt.getDay()===4&&Math.floor((d-1)/7)===3)return "Thanksgiving";
+  return null;
+}
+function itemsOn(day){
+  var dt=dateOfDay(day),out=[],h=holidayOn(dt);
+  if(h)out.push({k:"h",text:h});
+  state.people.forEach(function(p){if(p.bm===dt.getMonth()&&p.bd===dt.getDate())out.push({k:"b",text:p.name+"'s birthday"})});
+  state.cal.forEach(function(e){
+    var ed=Math.floor(e.start/1440);
+    if(ed===day||(e.weekly&&day>ed&&(day-ed)%7===0))out.push({k:"r",text:e.title+(e.weekly?" (weekly)":""),time:e.start%1440,ev:e,once:ed===day});
+  });
+  out.sort(function(a,b){return (a.time==null?-1:a.time)-(b.time==null?-1:b.time)});
+  return out;
+}
+var KCOL={h:"#ff6b6b",b:"#ff8fd0",r:"#6aa3ff"};
+function calFlash(t){var m=document.getElementById("msg");m.textContent=t}
+function renderCal(){
+  var today=Math.floor(state.minutes/1440);if(CAL.sel==null)CAL.sel=today;
+  var tabs=document.getElementById("caltabs"),h="";
+  ["Calendar","Forecast"].forEach(function(t){h+='<button class="tab'+(t===CAL.tab?' on':'')+'" data-t="'+t+'">'+t+'</button>'});
+  h+='<button id="calx" aria-label="Close">&times;</button>';tabs.innerHTML=h;
+  Array.prototype.forEach.call(tabs.querySelectorAll(".tab"),function(x){x.onclick=function(){CAL.tab=x.getAttribute("data-t");if(CAL.tab==="Forecast")loadForecast();renderCal()}});
+  document.getElementById("calx").onclick=function(){document.getElementById("calwrap").style.display="none"};
+  var body=document.getElementById("calbody");
+  if(CAL.tab==="Forecast"){renderForecast(body);return}
+  var td=dateOfDay(today),first=new Date(td.getFullYear(),td.getMonth()+CAL.off,1);
+  var len=new Date(first.getFullYear(),first.getMonth()+1,0).getDate(),lead=(first.getDay()+6)%7;
+  var b='<div class="cmonth"><button id="cprev"'+(CAL.off<=-3?' disabled style="opacity:.3"':'')+'>&#9664;</button><span>'+first.toLocaleDateString("en-US",{month:"long"})+'</span><button id="cnext"'+(CAL.off>=11?' disabled style="opacity:.3"':'')+'>&#9654;</button></div><div class="cgrid">';
+  ["M","T","W","T","F","S","S"].forEach(function(d){b+='<div class="cdow">'+d+'</div>'});
+  for(var i=0;i<lead;i++)b+='<div></div>';
+  for(var d=1;d<=len;d++){
+    var day=dayOfDate(new Date(first.getFullYear(),first.getMonth(),d)),its=itemsOn(day),kinds={};its.forEach(function(x){kinds[x.k]=1});
+    var dots="";Object.keys(kinds).forEach(function(k){dots+='<i style="background:'+KCOL[k]+'"></i>'});
+    b+='<button class="cday'+(day===CAL.sel?' sel':(day===today?' today':''))+'" data-d="'+day+'">'+d+'<span class="dots">'+dots+'</span></button>';
+  }
+  b+='</div>';
+  var sd=dateOfDay(CAL.sel);
+  b+='<h4 style="margin:16px 0 4px">'+sd.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})+(CAL.sel===today?' (today)':'')+'</h4>';
+  var items=itemsOn(CAL.sel);
+  if(!items.length)b+='<p>Nothing planned.</p>';
+  items.forEach(function(x,i){b+='<div class="citem"><span class="cd" style="background:'+KCOL[x.k]+'"></span><span class="tx">'+(x.time!=null?clockText(x.time)+'&nbsp;&nbsp;':'')+escapeHtml(x.text)+'</span>'+(x.ev&&x.once?'<button data-del="'+i+'">Delete</button>':'')+'</div>'});
+  if(!CAL.adding){
+    b+='<button class="obtn" id="cadd" style="margin-top:10px">+ Add event</button><p>Birthdays of the people you make show up here too.</p>';
+  }else{
+    b+='<h4>New reminder</h4><input class="cinp" id="ctitle" placeholder="Event name" maxlength="40" value="'+escapeHtml(CAL.title)+'"><div class="clabel">Hour</div><div class="orow" id="chours"></div><div class="clabel">Minute</div><div class="orow" id="cmins"></div><div class="clabel">Repeat</div><div class="orow" id="crep"></div>'+(CAL.err?'<p style="color:#ff8a80">'+CAL.err+'</p>':'')+'<div id="cbtns" style="margin-top:14px"><button class="obtn" id="ccancel">Cancel</button><button class="fbtn" id="csave">Save</button></div>';
+  }
+  body.innerHTML=b;
+  document.getElementById("cprev").onclick=function(){if(CAL.off>-3){CAL.off--;renderCal()}};
+  document.getElementById("cnext").onclick=function(){if(CAL.off<11){CAL.off++;renderCal()}};
+  Array.prototype.forEach.call(body.querySelectorAll(".cday"),function(x){x.onclick=function(){CAL.sel=+x.getAttribute("data-d");CAL.adding=false;renderCal()}});
+  Array.prototype.forEach.call(body.querySelectorAll("[data-del]"),function(x){x.onclick=function(){var it=items[+x.getAttribute("data-del")];state.cal=state.cal.filter(function(e){return e!==it.ev});save();renderCal()}});
+  var ad=document.getElementById("cadd");if(ad)ad.onclick=function(){CAL.adding=true;CAL.title="";CAL.err="";renderCal();setTimeout(function(){body.scrollTop=body.scrollHeight},0)};
+  if(CAL.adding){
+    var ti=document.getElementById("ctitle");ti.oninput=function(){CAL.title=ti.value};
+    var hr=document.getElementById("chours");for(var hh=0;hh<24;hh++)(function(hh){var x=document.createElement("button");x.className="obtn"+(CAL.hour===hh?" on":"");x.textContent=clockText(hh*60).replace(":00","");x.onclick=function(){CAL.hour=hh;renderCal()};hr.appendChild(x)})(hh);
+    var mr=document.getElementById("cmins");[0,15,30,45].forEach(function(m){var x=document.createElement("button");x.className="obtn"+(CAL.minute===m?" on":"");x.textContent=":"+(m<10?"0":"")+m;x.onclick=function(){CAL.minute=m;renderCal()};mr.appendChild(x)});
+    var rp=document.getElementById("crep");[["Once",false],["Every week",true]].forEach(function(o){var x=document.createElement("button");x.className="obtn"+(CAL.weekly===o[1]?" on":"");x.textContent=o[0];x.onclick=function(){CAL.weekly=o[1];renderCal()};rp.appendChild(x)});
+    document.getElementById("ccancel").onclick=function(){CAL.adding=false;renderCal()};
+    document.getElementById("csave").onclick=function(){
+      var at=CAL.sel*1440+CAL.hour*60+CAL.minute;
+      if(at<=state.minutes&&!CAL.weekly){CAL.err="That time has already passed.";renderCal();return}
+      while(at<=state.minutes)at+=7*1440;
+      state.cal.push({id:Date.now(),start:at,title:(CAL.title||"").trim()||"Reminder",weekly:CAL.weekly});
+      CAL.adding=false;save();renderCal();
+    };
+  }
+}
+function escapeHtml(t){return String(t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function calendarTick(){
+  var due=state.cal.filter(function(e){return e.start<=state.minutes});
+  due.forEach(function(e){
+    calFlash("Reminder: "+e.title);
+    if(e.weekly){while(e.start<=state.minutes)e.start+=7*1440}else state.cal=state.cal.filter(function(x){return x!==e});
+  });
+  if(due.length)save();
+}
+function loadForecast(){
+  var c=map.getCenter();CAL.fc=null;
+  fetch("https://api.open-meteo.com/v1/forecast?latitude="+c.lat.toFixed(3)+"&longitude="+c.lng.toFixed(3)+"&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=7&timezone=auto&temperature_unit="+(SET.f?"fahrenheit":"celsius"))
+   .then(function(r){return r.json()}).then(function(j){CAL.fc=j.daily;renderCal()}).catch(function(){CAL.fc="err";renderCal()});
+}
+function renderForecast(body){
+  if(CAL.fc==null){body.innerHTML="<p>Loading the forecast…</p>";return}
+  if(CAL.fc==="err"){body.innerHTML="<p>Couldn't load the forecast. Check your connection.</p>";return}
+  var today=Math.floor(state.minutes/1440),h='<p>Seven days of real weather for the spot in the middle of the map.</p>';
+  CAL.fc.time.forEach(function(_,i){
+    var w=WXCODE(CAL.fc.weather_code[i]),dt=dateOfDay(today+i);
+    h+='<div class="fcrow"><span>'+(i===0?"Today":i===1?"Tomorrow":dt.toLocaleDateString("en-US",{weekday:"long"}))+'</span><span style="display:flex;align-items:center;gap:6px">'+ICO[w[1]]+w[0]+'</span><span>'+Math.round(CAL.fc.temperature_2m_max[i])+'&deg; / '+Math.round(CAL.fc.temperature_2m_min[i])+'&deg;</span></div>';
+  });
+  body.innerHTML=h;
+}
+document.getElementById("calb").innerHTML='<svg width="26" height="26" viewBox="0 0 26 26"><rect x="3" y="5" width="20" height="18" rx="3" fill="#fff"/><rect x="3" y="5" width="20" height="6" rx="3" fill="#7e57c2"/><g fill="#7e57c2"><rect x="7" y="14" width="3" height="3" rx=".6"/><rect x="11.5" y="14" width="3" height="3" rx=".6"/><rect x="16" y="14" width="3" height="3" rx=".6"/><rect x="7" y="18.5" width="3" height="3" rx=".6"/><rect x="11.5" y="18.5" width="3" height="3" rx=".6"/></g><g stroke="#4527a0" stroke-width="2" stroke-linecap="round"><path d="M8 3v4M18 3v4"/></g></svg>';
+document.getElementById("calb").onclick=function(){CAL.sel=Math.floor(state.minutes/1440);CAL.off=0;CAL.adding=false;CAL.tab="Calendar";renderCal();document.getElementById("calwrap").style.display="block"};
 
 function clockText(m){if(SET.h24){var hh=Math.floor(m/60)%24,mn=Math.floor(m%60);return (hh<10?"0":"")+hh+":"+(mn<10?"0":"")+mn}
   var h=Math.floor(m/60)%24,mm=Math.floor(m%60),ap=h>=12?"PM":"AM",h12=h%12||12;return h12+":"+(mm<10?"0":"")+mm+" "+ap}
@@ -829,12 +979,12 @@ function tick(now){
     while(left>0){var st=Math.min(left,0.25);left-=st;markers.forEach(function(o){personTick(o.p,st,o.el)})}
     markers.forEach(function(o){o.m.setLngLat([o.p.lng,o.p.lat])});
   }
-  var ct=dateText(state.minutes)+" \u2022 "+clockText(state.minutes);
+  var cl=centerLocal(),zl=centerZoneLabel(),ct=dateText(cl)+" \u2022 "+clockText(cl)+(zl?" "+zl:"");
   if(ct!==document.getElementById("clock").textContent){
     document.getElementById("clock").textContent=ct;
-    var night=isNight();document.getElementById("sico").innerHTML=night?ICO.moon:ICO.sun;
+    var night=isNight(null);document.getElementById("sico").innerHTML=night?ICO.moon:ICO.sun;
   }
-  shadeT+=dt;if(shadeT>1){shadeT=0;dayShade()}
+  shadeT+=dt;if(shadeT>1){shadeT=0;dayShade();calendarTick()}
   cardT+=dt;if(cardT>1){cardT=0;updateCard()}
   requestAnimationFrame(tick);
 }
