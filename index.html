@@ -46,7 +46,7 @@ button.pill{background:#4d8dff}
 </style></head><body>
 <div id="map"></div>
 <div id="bar">
-  <span class="pill" id="clock">--</span><span class="pill" style="font-size:12px;padding:10px 10px">v7</span>
+  <span class="pill" id="clock">--</span><span class="pill" style="font-size:12px;padding:10px 10px">v8</span>
   <button class="pill" id="add">+ Person</button>
   <button class="pill" id="imp">📥 Import</button>
   <button class="pill" id="reset">Reset</button>
@@ -478,16 +478,19 @@ function refreshPlaces(){
   }catch(e){}
 }
 map.on("load",refreshPlaces);
+var MIRRORS=["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
 async function overpass(q){
-  var urls=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"],err;
-  for(var i=0;i<urls.length;i++){
+  var errs=[];
+  for(var i=0;i<MIRRORS.length;i++){
+    var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},22000);
     try{
-      var r=await fetch(urls[i],{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}});
-      if(!r.ok)throw new Error("HTTP "+r.status);
+      var r=await fetch(MIRRORS[i],{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"},signal:ctl.signal});
+      clearTimeout(to);
+      if(!r.ok)throw new Error("server said "+r.status);
       return await r.json();
-    }catch(e){err=e}
+    }catch(e){clearTimeout(to);errs.push(e.name==="AbortError"?"timed out":(e.message||"blocked"))}
   }
-  throw err;
+  throw new Error(errs.join(", "));
 }
 function parsePlaces(json){
   var seen={};state.places.forEach(function(q){seen[q.id]=1});
@@ -506,13 +509,18 @@ document.getElementById("imp").onclick=async function(){
   if(importing)return;
   var msg=document.getElementById("msg");
   if(map.getZoom()<14.5){msg.textContent="Zoom in a bit first (to the neighborhood), then tap Import.";return}
-  var b=map.getBounds(),bb=b.getSouth()+","+b.getWest()+","+b.getNorth()+","+b.getEast();
-  var q='[out:json][timeout:25];(nwr["amenity"~"restaurant|fast_food|cafe|bar|pub|ice_cream|food_court|cinema|theatre|library|arts_centre|nightclub|community_centre|gym|bowling_alley"]('+bb+');nwr["shop"]('+bb+');nwr["leisure"~"park|playground|fitness_centre|sports_centre|garden|swimming_pool|golf_course|water_park|miniature_golf|amusement_arcade|stadium|dog_park"]('+bb+');nwr["tourism"~"attraction|museum|zoo|theme_park|gallery|aquarium"]('+bb+'););out center 1500;';
-  importing=true;msg.textContent="Importing places from OpenStreetMap…";
-  try{
-    var json=await overpass(q);var r=parsePlaces(json);save();refreshPlaces();
-    msg.textContent=r.added?("Imported "+r.added+" places ("+r.food+" food, "+r.fun+" fun). People will use them now. You have "+state.places.length+" in total."):"No new places found here (already imported, or none mapped).";
-  }catch(e){msg.textContent="Import failed — check your connection and try again in a moment."}
+  var b=map.getBounds(),S=b.getSouth(),W=b.getWest(),N=b.getNorth(),E=b.getEast(),MY=(S+N)/2,MX=(W+E)/2;
+  var tiles=[[S,W,MY,MX],[S,MX,MY,E],[MY,W,N,MX],[MY,MX,N,E]];
+  importing=true;var total={added:0,food:0,fun:0},fails=0,why="";
+  for(var t=0;t<tiles.length;t++){
+    msg.textContent="Importing places… part "+(t+1)+" of 4";
+    var bb=tiles[t].join(",");
+    var q='[out:json][timeout:25];(nwr["amenity"~"restaurant|fast_food|cafe|bar|pub|ice_cream|food_court|cinema|theatre|library|arts_centre|nightclub|community_centre|gym|bowling_alley"]('+bb+');nwr["shop"]('+bb+');nwr["leisure"~"park|playground|fitness_centre|sports_centre|garden|swimming_pool|golf_course|water_park|miniature_golf|amusement_arcade|stadium|dog_park"]('+bb+');nwr["tourism"~"attraction|museum|zoo|theme_park|gallery|aquarium"]('+bb+'););out center 800;';
+    try{var r=parsePlaces(await overpass(q));total.added+=r.added;total.food+=r.food;total.fun+=r.fun;save();refreshPlaces()}
+    catch(e){fails++;why=e.message}
+  }
+  if(fails===tiles.length)msg.textContent="Import failed ("+why+"). Try again in a minute, or zoom in closer.";
+  else msg.textContent=(total.added?("Imported "+total.added+" places ("+total.food+" food, "+total.fun+" fun). You have "+state.places.length+" in total."):"No new places found here (already imported, or none mapped).")+(fails?" "+fails+" of 4 parts failed; tap Import again to fill the gaps.":"");
   importing=false;
 };
 
