@@ -124,7 +124,7 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
     <span style="display:none"><button id="imp"></button><button id="reset"></button></span>
   </div>
   <div class="rowb" id="chips"></div>
-  <span id="vtag" style="display:none">v13</span>
+  <span id="vtag" style="display:none">v14</span>
 </div>
 <div id="card"><button class="x" id="cx">×</button><div class="top"><div id="cface"></div><div><div class="nmx" id="cname"></div><div class="sub" id="csub"></div><div class="st" id="cst"></div></div></div><div id="needs"></div><button class="hm" id="chm">Set home</button><button class="hm" id="cfav" style="background:var(--btn);color:var(--fg)">Favorite</button><button class="rm" id="crm">Remove this person</button></div>
 <div id="msg">Loading the map…</div>
@@ -786,7 +786,7 @@ function renderSettings(){
   }else if(tab==="Saves"){
     b+='<h4>Saves</h4><p>Everything saves by itself on this device, in this browser.</p><button class="wide red" id="s_reset">Erase everyone and start over</button>';
   }else{
-    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Use Import places to add more.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v13</p>';
+    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Use Import places to add more.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v14</p>';
   }
   var body=document.getElementById("setbody");body.innerHTML=b;
   Array.prototype.forEach.call(document.querySelectorAll("#settabs .tab"),function(x){x.onclick=function(){tab=x.getAttribute("data-t");renderSettings()}});
@@ -998,7 +998,7 @@ function tick(now){
   var dt=Math.min(0.2,(now-last)/1000);last=now;
   var sp=state.speed||0,sim=dt*sp;
   if(sp>0){
-    state.minutes+=sim*2;                         // 1 real second = 2 game minutes at 1x
+    state.minutes+=sim*0.5;                       // same pace as Android: 1 real second = half a game minute at 1x
     state.people.forEach(function(p){p.hunger-=sim*0.15;p.energy-=sim*0.08;p.fun-=sim*0.1;
       if(p.hunger<5)p.hunger=5;if(p.energy<5)p.energy=5;if(p.fun<5)p.fun=5});
     var left=sim;
