@@ -168,7 +168,7 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
     <span style="display:none"><button id="imp"></button><button id="reset"></button></span>
   </div>
   <div class="rowb" id="chips"></div>
-  <span id="vtag" style="display:none">v29</span>
+  <span id="vtag" style="display:none">v30</span>
 </div>
 <div id="card"></div>
 <div id="msg">Loading the map…</div>
@@ -605,6 +605,7 @@ function goalMet(p){
 var __nid=Date.now();
 function ensureEcon(p){
   if(p.id==null)p.id=__nid++;
+  if(p.sched)p.sched=normalizeSched(p.sched);
   if(p.money==null)p.money=500;
   if(!p.job)p.job="OFFICE";
   if(p.jobLevel==null)p.jobLevel=0;
@@ -635,9 +636,9 @@ function workSpot(p){
   if(isRemote(p.job))return p.home||null;
   return p.work||null;
 }
-function workLead(p,spot){                  // game minutes to walk there (walking is 7 m per sim second, 2 sim seconds per game minute)
+function workLead(p,spot){                  // game minutes to get there at this person's own speed, plus a few minutes
   var mx=MPD_Y*Math.cos(p.lat*Math.PI/180),dx=(spot.lng-p.lng)*mx,dy=(spot.lat-p.lat)*MPD_Y;
-  return Math.ceil(Math.sqrt(dx*dx+dy*dy)*1.3/14)+5;
+  return Math.ceil(Math.sqrt(dx*dx+dy*dy)*1.3/mpm(p))+5;
 }
 function itemDest(p,it){
   if(it.k==="WORK"){if(p.age<16||p.job==="STUDENT"||p.jobless)return null;var sp=workSpot(p);return sp?{lng:sp.lng,lat:sp.lat,name:p.workName||"work"}:null}
@@ -1396,6 +1397,12 @@ function applyShift(base,s,e,item){
   var merged=[];out.forEach(function(x){var l=merged[merged.length-1];if(!l||l.k!==x.k||(l.b||null)!==(x.b||null))merged.push(x)});
   return merged;
 }
+function normalizeSched(list){      // same slot twice (same time, kind and place) becomes one item with the days combined
+  if(!list)return list;var m={},order=[];
+  list.forEach(function(x){var k=x.s+"|"+x.k+"|"+(x.b||"");if(!(k in m)){m[k]={s:x.s,k:x.k,b:x.b||null,d:0};order.push(k)}m[k].d|=x.d});
+  var out=order.map(function(k){var o=m[k];if(!o.b)delete o.b;return o}).sort(function(a,c){return a.s-c.s});
+  return out;
+}
 function rebuildWeek(lists){
   var masks={},order=[];
   for(var d=0;d<7;d++)lists[d].forEach(function(x){var k=x.s+"|"+x.k+"|"+(x.b||"");if(!(k in masks)){masks[k]={s:x.s,k:x.k,b:x.b||null,d:0};order.push(k)}masks[k].d|=(1<<d)});
@@ -1564,7 +1571,7 @@ function renderRoutine(){
   openDlg(p.name+"'s day",h,function(b,close){
     b.scrollTop=top;
     document.getElementById("rcan").onclick=close;
-    document.getElementById("rsave").onclick=function(){p.sched=RED.items.length?RED.items.slice().sort(function(a,c){return a.s-c.s}):null;p.route=null;save();close();if(selected===p)renderCard()};
+    document.getElementById("rsave").onclick=function(){p.sched=RED.items.length?normalizeSched(RED.items.slice()):null;p.route=null;save();close();if(selected===p)renderCard()};
     document.getElementById("radd").onclick=function(){var last=RED.items.reduce(function(m,i){return Math.max(m,i.s)},0);RED.items.push({s:(last+60)%1440,k:"HOME",b:null,d:127});renderRoutine()};
     document.getElementById("rres").onclick=function(){RED.items=DEF_SCHED.map(function(i){return {s:i.s,k:i.k,b:null,d:i.d}});renderRoutine()};
     Array.prototype.forEach.call(b.querySelectorAll("[data-del]"),function(x){x.onclick=function(){RED.items.splice(+x.getAttribute("data-del"),1);renderRoutine()}});
@@ -1706,7 +1713,8 @@ async function fetchBox(s,w,size){
   for(var round=0;round<3;round++){
     var text=await raceOverpass(q,70000);
     if(text){
-      var els=JSON.parse(text).elements||[],out=[];
+      var js=JSON.parse(text),els=js.elements||[],out=[];
+      if(!els.length&&js.remark)throw new Error("server busy");
       els.forEach(function(e){
         var t=e.tags||{},sp=HWSPEC[t.highway];if(!sp||!e.geometry||e.geometry.length<2)return;
         var ow=0,o=t.oneway;
@@ -1754,7 +1762,8 @@ async function pumpTiles(){
     var k=TQ.shift();if(TREADY[k])continue;
     try{
       var ways=await idbGet(k);
-      if(!ways){ways=await fetchTileWays(k);idbPut(k,ways)}
+      if(ways&&!ways.length)ways=null;
+      if(!ways){ways=await fetchTileWays(k);if(!ways.length)throw new Error("no roads in answer");idbPut(k,ways)}
       addTile(k,ways);TERR="";
     }catch(e){TFAIL[k]=Date.now()+60000;TERR=String(e&&e.message||e)}
     await sleepMs(50);
@@ -1835,7 +1844,11 @@ function stepToward(p,x,y,left){
   if(d<=left){p.lng=x;p.lat=y;return left-d}
   p.lng+=dx/d*left/mx;p.lat+=dy/d*left/MPD_Y;return -1;
 }
-function spd(p){return drives(p)?7*6.4*cmodel(carOf(p).carModel)[4]:7}
+function spd(p){          // meters per sim-second: Android's real speeds (walk 1.4, bike 4.5, car 9 m per game-second) x 30 game-seconds per sim-second
+  if(drives(p))return 9*30*cmodel(carOf(p).carModel)[4];
+  return (p.mode==="Bike"?4.5:1.4)*30;
+}
+function mpm(p){return spd(p)*2}      // meters per game minute (2 sim seconds = 1 game minute)
 function homeDist(p){var mx=MPD_Y*Math.cos(p.lat*Math.PI/180),dx=(p.home.lng-p.lng)*mx,dy=(p.home.lat-p.lat)*MPD_Y;return Math.sqrt(dx*dx+dy*dy)}
 function walkTo(p,dt,tx,ty,key){       // walks the road route to a point; true once there
   if(!p.route||p.rkey!==key){p.route=routeXY(p,tx,ty);p.ri=0;p.rkey=key}
@@ -2002,9 +2015,10 @@ function renderSettings(){
   }else if(tab==="Game"){
     b+='<h4>Places</h4><p>Real shops, restaurants, parks, schools, police, fire and EMS stations and more from OpenStreetMap. You can also long-press anywhere on the map to import around that spot, or to place a business by hand.</p><button class="wide" id="s_imp">Import real places around the map center</button><p>'+state.places.length+' places saved.</p>';
   }else if(tab==="Saves"){
+    b+='<h4>Roads</h4><p>'+Object.keys(TREADY).length+' road area'+(Object.keys(TREADY).length===1?'':'s')+' saved, '+TQ.length+' waiting to download.'+(TERR?' Last problem: '+escapeHtml(TERR):'')+'</p>';
     b+='<h4>Saves</h4><p>Everything saves by itself on this device, in this browser.</p><button class="wide red" id="s_reset">Erase everyone and start over</button>';
   }else{
-    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Long-press the map to import more real places or place your own.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v29</p>';
+    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Long-press the map to import more real places or place your own.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v30</p>';
   }
   var body=document.getElementById("setbody");body.innerHTML=b;
   Array.prototype.forEach.call(document.querySelectorAll("#settabs .tab"),function(x){x.onclick=function(){tab=x.getAttribute("data-t");renderSettings()}});
