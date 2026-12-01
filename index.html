@@ -168,7 +168,7 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
     <span style="display:none"><button id="imp"></button><button id="reset"></button></span>
   </div>
   <div class="rowb" id="chips"></div>
-  <span id="vtag" style="display:none">v27</span>
+  <span id="vtag" style="display:none">v28</span>
 </div>
 <div id="card"></div>
 <div id="msg">Loading the map…</div>
@@ -935,14 +935,27 @@ document.getElementById("reset").onclick=function(){if(confirm("Erase everyone a
 
 
 // ---- real roads: build a walkable network from the map's own road data ----
-var NODES={},NODECOUNT=0,SKIP={rail:1,transit:1,ferry:1,aerial_way:1,busway:1,bus_guideway:1,construction:1,raceway:1};
+var NODES={},NODECOUNT=0,GRID={},SKIP={rail:1,transit:1,ferry:1,aerial_way:1,busway:1,bus_guideway:1,construction:1,raceway:1};
+// road classes: [who can use it (1 car, 2 bike, 4 foot), speed class] -- same as Android's RoadGraph
+var VCL={motorway:[1,0],trunk:[1,1],primary:[7,2],secondary:[7,3],tertiary:[7,4],minor:[7,5],service:[7,6],track:[6,8],path:[6,9]};
+var RSPEED=[27,22,16,13,11,8.5,5,11,3.5,1];       // m/s by speed class
 function nk(x,y){return x.toFixed(5)+","+y.toFixed(5)}
-function addNode(x,y){var k=nk(x,y);if(!NODES[k]){if(NODECOUNT>80000)return null;NODES[k]={x:x,y:y,n:[]};NODECOUNT++}return k}
-function addLine(c){
+function gkey(x,y){return Math.floor(x*1000)+","+Math.floor(y*1000)}
+function addNode(x,y,v){
+  var k=nk(x,y),n=NODES[k];
+  if(!n){if(NODECOUNT>450000)return null;n=NODES[k]={x:x,y:y,n:[],m:[],s:[],v:v?1:0};NODECOUNT++;var g=gkey(x,y);(GRID[g]||(GRID[g]=[])).push(k)}
+  else if(!v)n.v=0;
+  return k;
+}
+function link(a,b,mask,spd){var A=NODES[a],i=A.n.indexOf(b);if(i<0){A.n.push(b);A.m.push(mask);A.s.push(spd)}else A.m[i]|=mask}
+function addLine(c,mask,spd,ow,v){
   var prev=null;
   for(var i=0;i<c.length;i++){
-    var k=addNode(c[i][0],c[i][1]);if(!k){prev=null;continue}
-    if(prev&&prev!==k){var a=NODES[prev],b=NODES[k];if(a.n.indexOf(k)<0)a.n.push(k);if(b.n.indexOf(prev)<0)b.n.push(prev)}
+    var k=addNode(c[i][0],c[i][1],v);if(!k){prev=null;continue}
+    if(prev&&prev!==k){
+      var fwd=ow===2?(mask&~1):mask,rev=ow===1?(mask&~1):mask;
+      link(prev,k,fwd,spd);link(k,prev,rev,spd);
+    }
     prev=k;
   }
 }
@@ -953,9 +966,10 @@ function loadRoads(){
     var fs=map.querySourceFeatures("openmaptiles",{sourceLayer:"transportation"});
     fs.forEach(function(f){
       var cl=f.properties&&f.properties["class"];if(SKIP[cl])return;
-      var g=f.geometry;if(!g)return;
-      if(g.type==="LineString")addLine(g.coordinates);
-      else if(g.type==="MultiLineString")g.coordinates.forEach(addLine);
+      var g=f.geometry;if(!g)return;var sp=VCL[cl]||[7,5];
+      function one(c){if(c.length&&tileReady(c[0][0],c[0][1]))return;addLine(c,sp[0],sp[1],0,true)}   // saved areas use the real road data instead
+      if(g.type==="LineString")one(g.coordinates);
+      else if(g.type==="MultiLineString")g.coordinates.forEach(one);
     });
     roadsReady=NODECOUNT>0;
     var ps=map.querySourceFeatures("openmaptiles",{sourceLayer:"poi"});
@@ -974,9 +988,12 @@ function queueRoads(){clearTimeout(gTimer);gTimer=setTimeout(loadRoads,400)}
 map.on("idle",queueRoads);map.on("moveend",queueRoads);
 var MPD_Y=111320;
 function nearestNode(lng,lat,maxM){
-  var best=null,bd=1e18,mx=MPD_Y*Math.cos(lat*Math.PI/180);
-  for(var k in NODES){var n=NODES[k],dx=(n.x-lng)*mx,dy=(n.y-lat)*MPD_Y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=k}}
-  return best&&Math.sqrt(bd)<=maxM?best:null;
+  var best=null,bd=maxM*maxM,mx=MPD_Y*Math.cos(lat*Math.PI/180),r=Math.max(1,Math.ceil(maxM/80)),cx=Math.floor(lng*1000),cy=Math.floor(lat*1000);
+  for(var i=-r;i<=r;i++)for(var j=-r;j<=r;j++){
+    var cell=GRID[(cx+i)+","+(cy+j)];if(!cell)continue;
+    for(var q=0;q<cell.length;q++){var n=NODES[cell[q]];if(!n)continue;var dx=(n.x-lng)*mx,dy=(n.y-lat)*MPD_Y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=cell[q]}}
+  }
+  return best;
 }
 function walkPerson(p,dt){
   var speed=7;                                   // meters per real second (sped up so you can see it)
@@ -1627,50 +1644,161 @@ function statusText(p){          // same wording as Android's activity line
   if(!p.home&&blockOf(p).k==="SLEEP")return "Out late (no home yet)";
   return p.home?"Out and about":"Out and about \u2014 set a home!";
 }
+// ---- saved road areas (same idea as Android's RoadGraph): real road data, 0.05 degree squares, kept on the device ----
+var TILE=0.05,TREADY={},TQ=[],TBUSY=false,TFAIL={},TERR="";
+function tkey(x,y){return Math.floor(y/TILE)+"_"+Math.floor(x/TILE)}
+function tileReady(x,y){return !!TREADY[tkey(x,y)]}
+function corridorTiles(ax,ay,bx,by){
+  var out={},pad=0.012,x0=Math.floor((Math.min(ax,bx)-pad)/TILE),x1=Math.floor((Math.max(ax,bx)+pad)/TILE),y0=Math.floor((Math.min(ay,by)-pad)/TILE),y1=Math.floor((Math.max(ay,by)+pad)/TILE);
+  if((x1-x0+1)*(y1-y0+1)<=30){for(var y=y0;y<=y1;y++)for(var x=x0;x<=x1;x++)out[y+"_"+x]=1}
+  else{var d=distM(ax,ay,bx,by),n=Math.max(1,Math.min(60,Math.ceil(d/2500)));
+    for(var i=0;i<=n;i++){var f=i/n,cx=Math.floor((ax+(bx-ax)*f)/TILE),cy=Math.floor((ay+(by-ay)*f)/TILE);for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++)out[(cy+dy)+"_"+(cx+dx)]=1}}
+  return Object.keys(out);
+}
+var IDBP=null;
+function idb(){
+  if(IDBP)return IDBP;
+  IDBP=new Promise(function(res){try{var r=indexedDB.open("lifesim-roads",1);r.onupgradeneeded=function(){r.result.createObjectStore("t")};r.onsuccess=function(){res(r.result)};r.onerror=function(){res(null)}}catch(e){res(null)}});
+  return IDBP;
+}
+function idbGet(k){return idb().then(function(db){return new Promise(function(res){if(!db)return res(null);try{var q=db.transaction("t").objectStore("t").get(k);q.onsuccess=function(){res(q.result||null)};q.onerror=function(){res(null)}}catch(e){res(null)}})})}
+function idbPut(k,v){return idb().then(function(db){if(!db)return;try{db.transaction("t","readwrite").objectStore("t").put(v,k)}catch(e){}})}
+function enqueueTile(k,front){
+  if(TREADY[k]||TQ.indexOf(k)>=0||(TFAIL[k]&&Date.now()<TFAIL[k]))return;
+  if(front)TQ.unshift(k);else TQ.push(k);
+  pumpTiles();
+}
+var HWSPEC={motorway:[1,0],motorway_link:[1,7],trunk:[1,1],trunk_link:[1,7],primary:[7,2],secondary:[7,3],tertiary:[7,4],primary_link:[7,7],secondary_link:[7,7],tertiary_link:[7,7],unclassified:[7,5],residential:[7,5],road:[7,5],living_street:[7,6],service:[7,6],track:[6,8],cycleway:[6,9],path:[6,9],pedestrian:[4,9],footway:[4,9],steps:[4,9]};
+var HWLIST="motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential|living_street|service|road|track|cycleway|path|pedestrian|footway|steps";
+function sleepMs(ms){return new Promise(function(r){setTimeout(r,ms)})}
+async function fetchBox(s,w,size){
+  var box="("+s.toFixed(5)+","+w.toFixed(5)+","+(s+size).toFixed(5)+","+(w+size).toFixed(5)+")";
+  var q="[out:json][timeout:40];way['highway'~'^("+HWLIST+")$']['footway'!~'^(sidewalk|crossing)$']['service'!~'^(parking_aisle|driveway|drive-through|emergency_access)$']['access'!~'^(private|no)$']"+box+";out geom;";
+  for(var round=0;round<3;round++){
+    var text=await raceOverpass(q,70000);
+    if(text){
+      var els=JSON.parse(text).elements||[],out=[];
+      els.forEach(function(e){
+        var t=e.tags||{},sp=HWSPEC[t.highway];if(!sp||!e.geometry||e.geometry.length<2)return;
+        var ow=0,o=t.oneway;
+        if(o==="yes"||o==="true"||o==="1")ow=1;else if(o==="-1"||o==="reverse")ow=2;
+        if(!o&&(t.junction==="roundabout"||t.junction==="circular"||t.highway==="motorway"||t.highway==="motorway_link"))ow=1;
+        var pts=[];e.geometry.forEach(function(g){if(g)pts.push(g.lon,g.lat)});
+        out.push([e.id,sp[0],ow,sp[1],pts]);
+      });
+      return out;
+    }
+    await sleepMs(2500);
+  }
+  throw new Error("no road server answered");
+}
+async function fetchTileWays(k){
+  var p=k.split("_"),s0=(+p[0])*TILE,w0=(+p[1])*TILE,h=TILE/2,all={};
+  for(var qy=0;qy<2;qy++)for(var qx=0;qx<2;qx++){
+    var ways=await fetchBox(s0+qy*h,w0+qx*h,h);
+    ways.forEach(function(w){all[w[0]]=w});
+    await sleepMs(700);
+  }
+  return Object.keys(all).map(function(i){return all[i]});
+}
+function purgeVector(k){       // drop the rough map-picture roads inside a square that now has the real ones
+  var p=k.split("_"),y0=(+p[0])*TILE,x0=(+p[1])*TILE,y1=y0+TILE,x1=x0+TILE,gone=false;
+  for(var id in NODES){var n=NODES[id];if(n.v&&n.x>=x0&&n.x<x1&&n.y>=y0&&n.y<y1){delete NODES[id];NODECOUNT--;gone=true}}
+  if(!gone)return;
+  GRID={};
+  for(var id2 in NODES){
+    var n2=NODES[id2],nn=[],mm=[],ss=[];
+    for(var q=0;q<n2.n.length;q++){if(NODES[n2.n[q]]){nn.push(n2.n[q]);mm.push(n2.m[q]);ss.push(n2.s[q])}}
+    n2.n=nn;n2.m=mm;n2.s=ss;
+    var g=gkey(n2.x,n2.y);(GRID[g]||(GRID[g]=[])).push(id2);
+  }
+}
+function addTile(k,ways){
+  purgeVector(k);
+  ways.forEach(function(w){var c=[];for(var i=0;i<w[4].length;i+=2)c.push([w[4][i],w[4][i+1]]);addLine(c,w[1],w[3],w[2],false)});
+  TREADY[k]=1;roadsReady=NODECOUNT>0;
+  state.people.forEach(function(p){p.route=null;p.rkey=null});         // everyone re-plans on the better roads
+}
+async function pumpTiles(){
+  if(TBUSY)return;TBUSY=true;
+  while(TQ.length){
+    var k=TQ.shift();if(TREADY[k])continue;
+    try{
+      var ways=await idbGet(k);
+      if(!ways){ways=await fetchTileWays(k);idbPut(k,ways)}
+      addTile(k,ways);TERR="";
+    }catch(e){TFAIL[k]=Date.now()+60000;TERR=String(e&&e.message||e)}
+    await sleepMs(50);
+  }
+  TBUSY=false;
+}
+function ensureRoadTiles(){      // keep the areas around every person, their home and work saved
+  state.people.forEach(function(p){
+    var pts=[[p.lng,p.lat]];if(p.home)pts.push([p.home.lng,p.home.lat]);if(p.work)pts.push([p.work.lng,p.work.lat]);
+    pts.forEach(function(a){var cx=Math.floor(a[0]/TILE),cy=Math.floor(a[1]/TILE);enqueueTile(cy+"_"+cx,true);
+      for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++)if(dx||dy)enqueueTile((cy+dy)+"_"+(cx+dx),false)});
+    if(p.home&&p.work)corridorTiles(p.home.lng,p.home.lat,p.work.lng,p.work.lat).forEach(function(k){enqueueTile(k,false)});
+  });
+}
+setTimeout(ensureRoadTiles,1500);setInterval(ensureRoadTiles,20000);
 function routeTo(p){return routeXY(p,p.home.lng,p.home.lat)}
 var TMP={},tmpN=0;
 function nodeAt(k){return NODES[k]||TMP[k]}
-function snapEdge(lng,lat,maxM){        // the closest point on any road segment (not just the closest corner)
-  var mx=MPD_Y*Math.cos(lat*Math.PI/180),best=null,bd=maxM*maxM;
-  for(var k in NODES){
-    var a=NODES[k],ax=(a.x-lng)*mx,ay=(a.y-lat)*MPD_Y;
-    for(var q=0;q<a.n.length;q++){
-      var j=a.n[q];if(j<k)continue;var b=NODES[j];if(!b)continue;
-      var bx=(b.x-lng)*mx,by=(b.y-lat)*MPD_Y,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L)):0;
-      var px=ax+t*dx,py=ay+t*dy,d=px*px+py*py;
-      if(d<bd){bd=d;best={a:k,b:j,x:lng+px/mx,y:lat+py/MPD_Y}}
+function modeBit(p){return drives(p)?1:(p.mode==="Bike"?2:4)}
+function snapEdge(lng,lat,maxM,bit){        // closest point on a road piece this traveler may use
+  var mx=MPD_Y*Math.cos(lat*Math.PI/180),best=null,bd=maxM*maxM,r=Math.max(1,Math.ceil(maxM/80)),cx=Math.floor(lng*1000),cy=Math.floor(lat*1000);
+  for(var i=-r;i<=r;i++)for(var jj=-r;jj<=r;jj++){
+    var cell=GRID[(cx+i)+","+(cy+jj)];if(!cell)continue;
+    for(var c=0;c<cell.length;c++){
+      var k=cell[c],a=NODES[k];if(!a)continue;
+      var ax=(a.x-lng)*mx,ay=(a.y-lat)*MPD_Y;
+      for(var q=0;q<a.n.length;q++){
+        if(!(a.m[q]&bit))continue;
+        var j=a.n[q],b=NODES[j];if(!b)continue;
+        var bx=(b.x-lng)*mx,by=(b.y-lat)*MPD_Y,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L)):0;
+        var px=ax+t*dx,py=ay+t*dy,d=px*px+py*py;
+        if(d<bd){bd=d;best={a:k,b:j,x:lng+px/mx,y:lat+py/MPD_Y,sp:a.s[q]}}
+      }
     }
   }
   return best;
 }
 function routeXY(p,tx,ty){
-  var sa=snapEdge(p.lng,p.lat,150),sb=snapEdge(tx,ty,150);
+  var bit=modeBit(p),car=bit===1;
+  var ts=corridorTiles(p.lng,p.lat,tx,ty);ts.forEach(function(k){enqueueTile(k,true)});
+  var sa=snapEdge(p.lng,p.lat,500,bit),sb=snapEdge(tx,ty,500,bit);
   if(!sa||!sb)return [];
   if(tmpN>3000){TMP={};tmpN=0}
   var S="~s"+(tmpN++),D="~d"+(tmpN++);
-  TMP[S]={x:sa.x,y:sa.y,n:[sa.a,sa.b]};TMP[D]={x:sb.x,y:sb.y,n:[sb.a,sb.b]};
-  var sameEdge=(sa.a===sb.a&&sa.b===sb.b);
-  if(sameEdge){TMP[S].n.push(D);TMP[D].n.push(S)}
-  function nbrs(k){
-    if(k===S||k===D)return TMP[k].n;
-    var base=NODES[k].n,ex=null;
-    if(k===sa.a||k===sa.b){ex=ex||[];ex.push(S)}
-    if(k===sb.a||k===sb.b){ex=ex||[];ex.push(D)}
-    return ex?base.concat(ex):base;
-  }
+  TMP[S]={x:sa.x,y:sa.y};TMP[D]={x:sb.x,y:sb.y};
   var mx=MPD_Y*Math.cos(p.lat*Math.PI/180);
-  function dist(a,b){var dx=(a.x-b.x)*mx,dy=(a.y-b.y)*MPD_Y;return Math.sqrt(dx*dx+dy*dy)}
-  var dd={},par={},heap=[[0,S]],done={};dd[S]=0;par[S]=null;var steps=0;
+  function len(a,b){var dx=(a.x-b.x)*mx,dy=(a.y-b.y)*MPD_Y;return Math.sqrt(dx*dx+dy*dy)}
+  function cost(l,sp){return car?l/RSPEED[sp]:l}
+  var sameEdge=(sa.a===sb.a&&sa.b===sb.b)||(sa.a===sb.b&&sa.b===sb.a);
+  var vmax=car?27:1,T=TMP[D];
+  function h(n){return len(n,T)/vmax}
+  function expand(k,cb){
+    if(k===S){cb(sa.a,cost(len(TMP[S],NODES[sa.a]),sa.sp));cb(sa.b,cost(len(TMP[S],NODES[sa.b]),sa.sp));if(sameEdge)cb(D,cost(len(TMP[S],TMP[D]),sa.sp));return}
+    if(k===D)return;
+    var n=NODES[k];
+    for(var q=0;q<n.n.length;q++){if(n.m[q]&bit)cb(n.n[q],cost(len(n,NODES[n.n[q]]),n.s[q]))}
+    if(k===sa.a||k===sa.b)cb(S,cost(len(n,TMP[S]),sa.sp));
+    if(k===sb.a||k===sb.b)cb(D,cost(len(n,TMP[D]),sb.sp));
+  }
+  var g={},par={},done={},heap=[[h(TMP[S]),S]],steps=0;g[S]=0;par[S]=null;
   function push(it){heap.push(it);var c=heap.length-1;while(c>0){var pa=(c-1)>>1;if(heap[pa][0]<=heap[c][0])break;var t=heap[pa];heap[pa]=heap[c];heap[c]=t;c=pa}}
   function pop(){var top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;var c=0;for(;;){var l=2*c+1,r=l+1,m=c;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===c)break;var t=heap[m];heap[m]=heap[c];heap[c]=t;c=m}}return top}
-  while(heap.length&&steps++<90000){
+  while(heap.length&&steps++<400000){
     var it=pop(),k=it[1];if(done[k])continue;done[k]=1;if(k===D)break;
-    var ka=nodeAt(k),ns=nbrs(k);
-    for(var j=0;j<ns.length;j++){var m=ns[j],nm=nodeAt(m);if(!nm||done[m])continue;var nd=it[0]+dist(ka,nm);if(dd[m]==null||nd<dd[m]){dd[m]=nd;par[m]=k;push([nd,m])}}
+    var gk0=g[k];
+    expand(k,function(m,c){if(done[m])return;var nd=gk0+c;if(g[m]==null||nd<g[m]){g[m]=nd;par[m]=k;push([nd+h(m===D?TMP[D]:(NODES[m]||TMP[m])),m])}});
   }
   if(!done[D])return [];
   var path=[],c=D;while(c){path.push(c);c=par[c]}
-  return path.reverse();
+  path.reverse();
+  var tot=0;for(var i=1;i<path.length;i++)tot+=len(nodeAt(path[i-1]),nodeAt(path[i]));
+  if(tot>distM(p.lng,p.lat,tx,ty)*3.5+1500)return [];     // probably missing roads in between (same check as Android)
+  return path;
 }
 function stepToward(p,x,y,left){
   var mx=MPD_Y*Math.cos(p.lat*Math.PI/180),dx=(x-p.lng)*mx,dy=(y-p.lat)*MPD_Y,d=Math.sqrt(dx*dx+dy*dy);
@@ -1847,7 +1975,7 @@ function renderSettings(){
   }else if(tab==="Saves"){
     b+='<h4>Saves</h4><p>Everything saves by itself on this device, in this browser.</p><button class="wide red" id="s_reset">Erase everyone and start over</button>';
   }else{
-    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Long-press the map to import more real places or place your own.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v27</p>';
+    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Long-press the map to import more real places or place your own.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v28</p>';
   }
   var body=document.getElementById("setbody");body.innerHTML=b;
   Array.prototype.forEach.call(document.querySelectorAll("#settabs .tab"),function(x){x.onclick=function(){tab=x.getAttribute("data-t");renderSettings()}});
