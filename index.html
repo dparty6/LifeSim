@@ -168,7 +168,7 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
     <span style="display:none"><button id="imp"></button><button id="reset"></button></span>
   </div>
   <div class="rowb" id="chips"></div>
-  <span id="vtag" style="display:none">v30</span>
+  <span id="vtag" style="display:none">v31</span>
 </div>
 <div id="card"></div>
 <div id="msg">Loading the map…</div>
@@ -651,7 +651,11 @@ function targetOf(p){                       // where the schedule wants them: th
   var b=blockOf(p),cur=b.item,d;
   if(cur&&isAway(cur.k)){d=itemDest(p,cur);if(d)return {phase:"at",d:d,it:cur}}
   var nx=b.list.filter(function(i){return isAway(i.k)&&i.s>b.mod}).sort(function(a,c){return a.s-c.s});
-  for(var i=0;i<nx.length;i++){d=itemDest(p,nx[i]);if(d&&nx[i].s-b.mod<=workLead(p,d))return {phase:"commute",d:d,it:nx[i]}}
+  for(var i=0;i<nx.length;i++){
+    d=itemDest(p,nx[i]);if(!d)continue;
+    var lk=b.day+"|"+nx[i].s+"|"+nx[i].k+"|"+(nx[i].b||"");
+    if(p.latch===lk||nx[i].s-b.mod<=workLead(p,d)){p.latch=lk;return {phase:"commute",d:d,it:nx[i]}}   // once they set off they keep going (the trip gets shorter, so the lead-time test alone would turn them around)
+  }
   return null;
 }
 function dailyTick(){
@@ -2015,10 +2019,10 @@ function renderSettings(){
   }else if(tab==="Game"){
     b+='<h4>Places</h4><p>Real shops, restaurants, parks, schools, police, fire and EMS stations and more from OpenStreetMap. You can also long-press anywhere on the map to import around that spot, or to place a business by hand.</p><button class="wide" id="s_imp">Import real places around the map center</button><p>'+state.places.length+' places saved.</p>';
   }else if(tab==="Saves"){
-    b+='<h4>Roads</h4><p>'+Object.keys(TREADY).length+' road area'+(Object.keys(TREADY).length===1?'':'s')+' saved, '+TQ.length+' waiting to download.'+(TERR?' Last problem: '+escapeHtml(TERR):'')+'</p>';
+    b+='<h4>Roads</h4><p>'+Object.keys(TREADY).length+' road area'+(Object.keys(TREADY).length===1?'':'s')+' saved, '+TQ.length+' waiting to download.'+(TERR?' Last problem: '+escapeHtml(TERR):'')+'</p>'+(selected?'<p>'+escapeHtml(selected.name)+': '+(selected.route&&selected.route.length>2?'following a road route ('+selected.route.length+' points).':(selected.route&&selected.route.length===0?'NO road route found, so a straight line is used. Road points near here: '+NODECOUNT+'.':'not on a trip right now.'))+'</p>':'');
     b+='<h4>Saves</h4><p>Everything saves by itself on this device, in this browser.</p><button class="wide red" id="s_reset">Erase everyone and start over</button>';
   }else{
-    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Long-press the map to import more real places or place your own.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v30</p>';
+    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Long-press the map to import more real places or place your own.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v31</p>';
   }
   var body=document.getElementById("setbody");body.innerHTML=b;
   Array.prototype.forEach.call(document.querySelectorAll("#settabs .tab"),function(x){x.onclick=function(){tab=x.getAttribute("data-t");renderSettings()}});
