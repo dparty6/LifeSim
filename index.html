@@ -167,7 +167,7 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
     <span style="display:none"><button id="imp"></button><button id="reset"></button></span>
   </div>
   <div class="rowb" id="chips"></div>
-  <span id="vtag" style="display:none">v24</span>
+  <span id="vtag" style="display:none">v25</span>
 </div>
 <div id="card"></div>
 <div id="msg">Loading the map…</div>
@@ -661,16 +661,26 @@ function select(p){
   if(!p){document.getElementById("card").style.display="none";return}
   document.getElementById("card").style.display="block";
   renderCard();
+  if(p.home)addrLookup(p,"home");if(p.work&&!isRemote(p.job))addrLookup(p,"work");
+}
+var ADQ=[],adBusy=false,ADC={};
+function adPump(){            // one lookup at a time, 1.1 s apart (Nominatim's rule; same as Android)
+  if(adBusy||!ADQ.length)return;adBusy=true;
+  var job=ADQ.shift(),pt=job.pt,ck=pt.lat.toFixed(4)+","+pt.lng.toFixed(4);
+  function done(){setTimeout(function(){adBusy=false;adPump()},1100)}
+  if(ADC[ck]){job.ok(ADC[ck]);adBusy=false;return adPump()}
+  fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=en&lat="+pt.lat+"&lon="+pt.lng).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+    var a=j.address||{},town=a.city||a.town||a.village||a.hamlet||a.suburb||"",st=((a.house_number?a.house_number+" ":"")+(a.road||"")).trim();
+    var r={a:(st?st+(town?", ":""):"")+town||"Unknown address",r:[town,a.county,a.state,a.country].filter(Boolean).join(" \u2022 ")};
+    ADC[ck]=r;job.ok(r);done();
+  }).catch(function(){job.fail();setTimeout(function(){adBusy=false;adPump()},4000)});
 }
 function addrLookup(p,which){
   var pt=which==="work"?p.work:p.home,kA=which+"Addr",kR=which+"Reg";
-  if(!pt||p[kA]!=null||p["busy"+which]||(p["fail"+which]&&Date.now()-p["fail"+which]<30000))return;p["busy"+which]=true;
-  fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat="+pt.lat+"&lon="+pt.lng).then(function(r){return r.json()}).then(function(j){
-    var a=j.address||{},town=a.city||a.town||a.village||a.hamlet||a.suburb||"",st=((a.house_number?a.house_number+" ":"")+(a.road||"")).trim();
-    p[kA]=(st?st+(town?", ":""):"")+town||"Unknown address";
-    p[kR]=[town,a.county,a.state,a.country].filter(Boolean).join(" • ");
-    p["busy"+which]=false;save();if(selected===p&&CT.tab==="Home")renderCard();
-  }).catch(function(){p["busy"+which]=false;p[kA]=null;p["fail"+which]=Date.now()});
+  if(!pt||p[kA]!=null||p["busy"+which])return;p["busy"+which]=true;
+  ADQ.push({pt:pt,ok:function(r){p[kA]=r.a;p[kR]=r.r;p["busy"+which]=false;save();if(selected===p&&CT.tab==="Home")renderCard()},
+    fail:function(){p["busy"+which]=false;p["retry"+which]=setTimeout(function(){addrLookup(p,which)},4000)}});
+  adPump();
 }
 function renderCard(){
   var p=selected;if(!p)return;var card=document.getElementById("card");
@@ -854,7 +864,7 @@ function openCreate(ed){
   if(ed&&ed.look){
     draft={name:ed.name,look:JSON.parse(JSON.stringify(ed.look)),gender:Math.max(0,GENDERS.map(function(g){return g[0]}).indexOf(ed.gender)),orient:Math.max(0,ORIENTS.indexOf(ed.orient)),age:ed.age||25,bm:ed.bm||0,bd:ed.bd||1,tab:0,editing:ed,traits:(ed.traits||[]).slice(),coffee:ed.coffee!==false,goal:ed.goal||null,hobby:ed.hobby||null,mode:Math.max(0,MODES.indexOf(ed.mode||"Walk")),carModel:Math.max(0,CARMODELS.map(function(c){return c[0]}).indexOf(ed.carModel||"SEDAN")),carBody:ed.carBody==null?-1:ed.carBody};
   }else{
-  draft={name:"",look:randomLook("M"),gender:0,orient:0,age:25,bm:Math.floor(Math.random()*12),bd:1+Math.floor(Math.random()*28),tab:0,traits:[],coffee:true,goal:null,hobby:null,mode:0,carModel:1,carBody:-1};
+  draft={name:"",look:randomLook("M"),gender:0,orient:0,age:25,bm:Math.floor(Math.random()*12),bd:1+Math.floor(Math.random()*28),tab:0,traits:[],coffee:true,goal:null,hobby:null,mode:2,carModel:1,carBody:-1};
   draft.name=pick(FIRST);}
   document.querySelector("#ccard h2").textContent=draft.editing?"Customize":"New person";
   document.getElementById("ok").textContent=draft.editing?"Save":"Create";
@@ -1744,7 +1754,7 @@ function renderSettings(){
   }else if(tab==="Saves"){
     b+='<h4>Saves</h4><p>Everything saves by itself on this device, in this browser.</p><button class="wide red" id="s_reset">Erase everyone and start over</button>';
   }else{
-    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Long-press the map to import more real places or place your own.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v24</p>';
+    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Long-press the map to import more real places or place your own.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v25</p>';
   }
   var body=document.getElementById("setbody");body.innerHTML=b;
   Array.prototype.forEach.call(document.querySelectorAll("#settabs .tab"),function(x){x.onclick=function(){tab=x.getAttribute("data-t");renderSettings()}});
