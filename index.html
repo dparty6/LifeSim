@@ -37,6 +37,21 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
 .person.drv.sel .carimg{filter:drop-shadow(0 0 4px #fff)}
 #msg{display:none!important;position:absolute;bottom:18px;left:12px;right:12px;text-align:center;color:#fff;background:rgba(30,30,30,.88);border-radius:14px;padding:10px;font-size:14px;z-index:5}
 .sheet{position:absolute;inset:0;z-index:20;background:var(--bg);color:var(--fg);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 30px;display:none}
+#hbwrap{position:absolute;inset:0;z-index:28;background:var(--bg);color:var(--fg);display:none;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px 8px;box-sizing:border-box;gap:6px}
+#hbtop{display:flex;align-items:center;gap:6px}
+#hbcv{position:relative;flex:1;min-height:120px;overflow:hidden;border-radius:10px}
+#hbc{position:absolute;left:0;top:0;display:block}
+#hbfl{position:absolute;left:8px;bottom:8px;display:flex;flex-direction:column;gap:4px}
+#hbfl .ob{background:rgba(32,32,32,.87);height:34px;min-width:44px;justify-content:center;padding:0 8px}
+#hbfl .ob.on{background:#6aa3ff}
+#hbctl{max-height:230px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.hbrow{display:flex;gap:6px;overflow-x:auto;flex:none;padding-bottom:2px;align-items:center}
+.hbrow .ob{flex:none}
+.hbsw{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid rgba(0,0,0,.33);box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:#444}
+.hbsw.on{border:3px solid #2F7DE1}
+.hbth{vertical-align:middle;border-radius:4px;background:rgba(255,255,255,.12)}
+.hbclock{background:rgba(0,0,0,.8);color:#fff;padding:6px 12px;font-size:14px;border-radius:6px}
+#hbsp{display:flex;flex-direction:column;gap:6px}
 #cwrap{position:absolute;inset:0;z-index:25;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 14px;box-sizing:border-box}
 #ccard{background:var(--bg);color:var(--fg);border-radius:28px;width:100%;max-height:100%;display:flex;flex-direction:column;padding:22px 20px 16px;box-sizing:border-box}
 #ccard h2{margin:0 0 14px;font-size:24px;font-weight:400}
@@ -179,7 +194,7 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
     <span style="display:none"><button id="imp"></button><button id="reset"></button></span>
   </div>
   <div class="rowb" id="chips"></div>
-  <span id="vtag" style="display:none">v58</span>
+  <span id="vtag" style="display:none">v59</span>
 </div>
 <div id="card"></div>
 <div id="msg">Loading the map…</div>
@@ -530,6 +545,1308 @@ var CarArt=(function(){
 var JOBS=[["OFFICE","Office",20.0,["Clerk","Associate","Manager","Director"],"Careers"],["CASHIER","Retail",15.0,["Cashier","Senior Cashier","Shift Lead","Store Manager"],"Careers"],["CHEF","Kitchen",18.0,["Line Cook","Cook","Sous Chef","Head Chef"],"Careers"],["DOCTOR","Medical",22.0,["Orderly","Nurse","Physician","Chief of Medicine"],"Careers"],["TEACHER","Education",20.0,["Aide","Teacher","Senior Teacher","Principal"],"Careers"],["BANKER","Banking",24.0,["Teller","Loan Officer","Branch Manager","Director"],"Careers"],["CREW","Fast food",14.0,["Crew Member","Shift Lead","Assistant Manager","Store Manager"],"Careers"],["BARISTA","Caf\u00e9",15.0,["Barista","Senior Barista","Shift Lead","Caf\u00e9 Manager"],"Careers"],["TRAINER","Fitness",17.0,["Front Desk","Trainer","Senior Trainer","Gym Manager"],"Careers"],["PHARMACIST","Pharmacy",23.0,["Pharmacy Tech","Pharmacist","Lead Pharmacist","Pharmacy Manager"],"Careers"],["POLICE","Police",23.0,["Officer","Detective","Sergeant","Chief"],"Careers"],["FIREFIGHTER","Fire dept",22.0,["Recruit","Firefighter","Lieutenant","Fire Chief"],"Careers"],["MECHANIC","Auto repair",19.0,["Apprentice","Mechanic","Senior Mechanic","Shop Owner"],"Careers"],["TAXI","Taxi",18.0,["Driver","Senior Driver","Dispatcher","Fleet Owner"],"Careers"],["PARAMEDIC","EMS",21.0,["EMT","Paramedic","Supervisor","EMS Chief"],"Careers"],["ELECTRICIAN","Electrician",26.0,["Apprentice","Journeyman","Master Electrician","Contractor"],"Trades"],["PLUMBER","Plumbing",25.0,["Apprentice","Journeyman","Master Plumber","Plumbing Contractor"],"Trades"],["CARPENTER","Carpentry",22.0,["Helper","Carpenter","Lead Carpenter","Builder"],"Trades"],["WELDER","Welding",24.0,["Trainee","Welder","Senior Welder","Fabrication Boss"],"Trades"],["HVAC","HVAC",24.0,["Helper","Technician","Senior Technician","Service Manager"],"Trades"],["CONSTRUCTION","Construction",21.0,["Laborer","Operator","Foreman","Site Manager"],"Trades"],["LANDSCAPER","Landscaping",17.0,["Groundskeeper","Landscaper","Crew Lead","Landscape Owner"],"Trades"],["PAINTER","Painting",19.0,["Helper","Painter","Lead Painter","Painting Contractor"],"Trades"],["MUSICIAN","Musician",18.0,["Busker","Session Player","Band Member","Headliner"],"Performing arts"],["SINGER","Singer",18.0,["Open-mic Singer","Club Singer","Recording Artist","Star"],"Performing arts"],["ACTOR","Actor",17.0,["Extra","Stage Actor","Lead Actor","Star"],"Performing arts"],["DANCER","Dancer",17.0,["Backup Dancer","Dancer","Soloist","Choreographer"],"Performing arts"],["COMEDIAN","Comedian",16.0,["Open-mic Comic","Club Comic","Touring Comic","Headliner"],"Performing arts"],["STAGE_CREW","Stage crew",19.0,["Stagehand","Lighting Tech","Stage Manager","Production Manager"],"Performing arts"],["OFFICIAL","Elected official",30.0,["Local official","County official","State official","National official"],"Careers"],["STYLIST","Beauty",16.0,["Assistant","Stylist","Senior Stylist","Salon Owner"],"Careers"],["LIBRARIAN","Library",19.0,["Page","Librarian","Senior Librarian","Head Librarian"],"Careers"],["COURT","Court",24.0,["Court Clerk","Bailiff","Magistrate","Judge"],"Careers"],["CIVIL","Government",22.0,["Clerk","Officer","Deputy","Director"],"Careers"],["THERAPIST","Therapist",24.0,["Intern","Counselor","Therapist","Practice Owner"],"Remote"],["DEVELOPER","Software developer",26.0,["Junior Developer","Developer","Senior Developer","Tech Lead"],"Remote"],["ACCOUNTANT","Accountant",22.0,["Bookkeeper","Accountant","Senior Accountant","Partner"],"Remote"],["DESIGNER","Graphic designer",20.0,["Junior Designer","Designer","Senior Designer","Creative Director"],"Remote"],["WRITER","Writer",18.0,["Freelance Writer","Staff Writer","Editor","Author"],"Remote"],["TUTOR","Online tutor",17.0,["Tutor","Senior Tutor","Lead Tutor","Learning Director"],"Remote"],["SUPPORT","Customer support",15.0,["Support Rep","Senior Rep","Team Lead","Support Manager"],"Remote"],["STUDENT","Student",0.0,["Freshman","Sophomore","Junior","Senior"],"Careers"]];
 var JOBFOR={"FOOD":"CASHIER","ICE_CREAM":"CASHIER","CONVENIENCE":"CASHIER","LIQUOR":"CASHIER","GAS":"CASHIER","HOTEL":"CASHIER","HARDWARE_STORE":"CASHIER","GARDEN_CENTER":"CASHIER","LAUNDRY":"CASHIER","CLOTHING":"CASHIER","SALON":"STYLIST","BARBER":"STYLIST","NAIL_SALON":"STYLIST","SPA":"STYLIST","TATTOO":"STYLIST","VET":"DOCTOR","RESTAURANT":"CHEF","BAR":"CHEF","CAFE":"BARISTA","FAST_FOOD":"CREW","GYM":"TRAINER","URGENT":"DOCTOR","SCHOOL":"TEACHER","BANK":"BANKER","PHARMACY":"PHARMACIST","POLICE":"POLICE","JAIL":"POLICE","MECHANIC":"MECHANIC","COLLEGE":"TEACHER","TAXI":"TAXI","EMS":"PARAMEDIC","FIRE":"FIREFIGHTER","ELECTRICIAN_SHOP":"ELECTRICIAN","PLUMBER_SHOP":"PLUMBER","CARPENTER_SHOP":"CARPENTER","WELDING_SHOP":"WELDER","HVAC_SHOP":"HVAC","CONSTRUCTION":"CONSTRUCTION","LANDSCAPING":"LANDSCAPER","PAINTER_SHOP":"PAINTER","THEATER":"ACTOR","MUSIC_VENUE":"MUSICIAN","DANCE_STUDIO":"DANCER","TOWN_HALL":"CIVIL","STATE_HOUSE":"CIVIL","NATIONAL_GOV":"CIVIL","COUNTY_BUILDING":"CIVIL","LIBRARY":"LIBRARIAN","COURTHOUSE":"COURT"};
 
+// ---- House model (port of Android HomeBuild.kt / HomeGrid; JSON format v2 is identical) ----
+var HG={COLS:32,ROWS:24,OX:8,OY:6,CELL_PRICE:25,GARAGE:8,
+  roomTypes:["Bedroom","Bathroom","Kitchen","Living room","Dining room","Office","Hallway","Game room","Garage"],
+  roomFloor:[0,1,2,3,6,4,3,4,5],
+  sizes:[[3,3],[4,3],[4,4],[5,4],[6,4],[6,6],[8,5]]};
+function hEdge(x,y){return (y*64+x)*2}
+function vEdge(x,y){return (y*64+x)*2+1}
+var FCATS=["Bedroom","Bath","Kitchen","Living","Office","Decor"];
+var HB={types:[],byId:{},
+  floors:[{name:"Wood",color:"#D9B98A",pattern:1},{name:"Tile",color:"#CFE3E8",pattern:2},{name:"Kitchen tile",color:"#EAE3CF",pattern:2},{name:"Sand",color:"#D8CFC2",pattern:0},{name:"Carpet",color:"#C9B8D8",pattern:0},{name:"Stone",color:"#B8B5AE",pattern:3},{name:"Dark wood",color:"#9A6B43",pattern:1}],
+  palette:["#F2E8D5","#D8CFC2","#C8A878","#8B5E3C","#B8B5AE","#5A5A5E","#BFD9EC","#7BA6CD","#BFE3CF","#8FBF8F","#E8B4B8","#C26D5C","#C9B8D8","#F2D27A"],
+  FLOOR_PRICE:50,FLOOR_COST:1500,TOP:3,BOTTOM:-1,COMFORT:["sofa","armchair","rug","lamp","tub","shower"],
+  rz:{coffee:[1,4,1,2],sofa:[2,8,1,1],sofa_l:[3,8,1,1],loveseat:[2,4,1,1],sectional:[3,8,2,3],tv:[1,4,1,1],tv_st:[1,4,1,1],counter:[1,8,1,1],counter1:[1,8,1,1],island:[2,8,1,2],bookshelf:[1,6,1,1],ofshelf:[1,6,1,1],display:[1,4,1,1],desk:[2,6,1,2],dresser:[1,4,1,1],wardrobe:[1,4,1,1],closet:[2,6,1,1],vanity:[1,3,1,1],bench:[1,4,1,1],bench_k:[1,4,1,1],whiteb:[1,4,1,1],dtable:[2,6,2,4],dtable_l:[3,8,2,4],conf:[3,8,2,5],fire:[1,4,1,1],aquar:[1,4,1,1],rug:[1,8,1,8],rug_s:[1,8,1,8],rug_l:[1,8,1,8],runner:[1,8,1,8],bathmat:[1,3,1,2]},
+  layouts:{},none:{}};
+(function(){var T=[
+["bed_s","Single bed",2,3,120,"BED",0,null,0,0],
+["bed_d","Comfy bed",3,3,400,"BED",0,"BED",0,0],
+["nightstand","Nightstand",1,1,40,"BED",0,null,0,0],
+["wardrobe","Wardrobe",2,1,150,"BED",0,null,0,0],
+["dresser","Dresser",2,1,120,"BED",0,null,0,0],
+["toilet","Toilet",1,1,90,"BATH",1,null,0,0],
+["sink","Sink",1,1,80,"BATH",1,null,0,0],
+["tub","Bathtub",3,1,250,"BATH",1,null,0,0],
+["shower","Shower",1,1,200,"BATH",1,null,0,0],
+["stove","Stove",1,1,300,"KITCHEN",2,null,0,0],
+["fridge","Fridge",1,1,400,"KITCHEN",2,null,0,0],
+["counter","Counter",2,1,120,"KITCHEN",2,null,0,0],
+["counter1","Counter piece",1,1,60,"KITCHEN",2,null,0,0],
+["coffeem","Coffee machine",1,1,110,"KITCHEN",2,null,0,0],
+["ksink","Kitchen sink",1,1,150,"KITCHEN",2,null,0,0],
+["dtable","Dining table",3,2,200,"KITCHEN",4,null,0,0],
+["chair","Chair",1,1,40,"KITCHEN",4,null,0,0],
+["sofa","Sofa",3,1,300,"LIVING",3,null,0,0],
+["tv","Big TV",2,1,300,"LIVING",3,"TV",0,0],
+["console","Game console",1,1,450,"LIVING",3,"CONSOLE",0,0],
+["coffee","Coffee table",2,1,80,"LIVING",3,null,0,0],
+["sectional","Sectional sofa",4,2,520,"LIVING",3,null,0,0],
+["chaise","Chaise lounge",1,2,240,"LIVING",3,null,0,0],
+["armchair","Armchair",1,1,120,"LIVING",3,null,0,0],
+["bookshelf","Bookshelf",2,1,120,"LIVING",3,"BOOKS",0,0],
+["bike","Exercise bike",1,2,350,"LIVING",3,"EXBIKE",0,0],
+["plant","Houseplant",1,1,60,"DECOR",3,"PLANTS",0,0],
+["rug","Rug",3,2,90,"DECOR",3,null,1,0],
+["lamp","Floor lamp",1,1,35,"DECOR",3,null,0,0],
+["petbed","Pet bed",1,1,45,"DECOR",3,null,1,0],
+["vanity","Vanity",2,1,160,"BED",0,null,0,0],
+["closet","Big wardrobe",3,1,280,"BED",0,null,0,0],
+["bench","Bed bench",2,1,70,"BED",0,null,0,0],
+["mirror","Floor mirror",1,1,80,"BED",0,null,0,0],
+["chest","Chest",1,1,90,"BED",0,null,0,0],
+["toybox","Toy box",1,1,60,"BED",0,null,0,0],
+["crib","Crib",1,2,200,"BED",0,null,0,0],
+["dsink","Double sink",2,1,180,"BATH",1,null,0,0],
+["washer","Washer",1,1,350,"BATH",1,null,0,0],
+["dryer","Dryer",1,1,330,"BATH",1,null,0,0],
+["hamper","Laundry hamper",1,1,40,"BATH",1,null,0,0],
+["hottub","Hot tub",3,3,1200,"BATH",1,null,0,0],
+["bathmat","Bath mat",2,1,25,"BATH",1,null,1,0],
+["island","Kitchen island",3,1,380,"KITCHEN",2,null,0,0],
+["micro","Microwave",1,1,90,"KITCHEN",2,null,0,0],
+["dishw","Dishwasher",1,1,300,"KITCHEN",2,null,0,0],
+["pantry","Pantry",1,1,160,"KITCHEN",2,null,0,0],
+["wine","Wine rack",1,1,140,"KITCHEN",2,null,0,0],
+["stool","Bar stool",1,1,45,"KITCHEN",4,null,0,0],
+["dtable_r","Round table",2,2,220,"KITCHEN",4,null,0,0],
+["dtable_l","Long table",4,2,320,"KITCHEN",4,null,0,0],
+["bench_k","Dining bench",2,1,90,"KITCHEN",4,null,0,0],
+["sofa_l","Long sofa",4,1,380,"LIVING",3,null,0,0],
+["loveseat","Loveseat",2,1,220,"LIVING",3,null,0,0],
+["recliner","Recliner",1,1,260,"LIVING",3,null,0,0],
+["ottoman","Ottoman",1,1,70,"LIVING",3,null,0,0],
+["side_t","Side table",1,1,50,"LIVING",3,null,0,0],
+["tv_st","TV stand",2,1,90,"LIVING",3,null,0,0],
+["fire","Fireplace",2,1,600,"LIVING",3,null,0,0],
+["piano","Piano",2,1,900,"LIVING",3,null,0,0],
+["aquar","Aquarium",2,1,350,"LIVING",3,null,0,0],
+["pool","Pool table",4,3,700,"LIVING",7,null,0,0],
+["arcade","Arcade machine",1,1,800,"LIVING",7,null,0,0],
+["tread","Treadmill",1,2,450,"LIVING",7,null,0,0],
+["weights","Weight bench",2,1,250,"LIVING",7,null,0,0],
+["display","Display case",2,1,200,"LIVING",3,null,0,0],
+["desk","Desk",3,1,220,"OFFICE",5,null,0,0],
+["pc","Computer",1,1,350,"OFFICE",5,null,0,0],
+["ochair","Office chair",1,1,90,"OFFICE",5,null,0,0],
+["filing","Filing cabinet",1,1,110,"OFFICE",5,null,0,0],
+["printer","Printer",1,1,120,"OFFICE",5,null,0,0],
+["whiteb","Whiteboard",2,1,130,"OFFICE",5,null,0,0],
+["ofshelf","Office shelves",2,1,140,"OFFICE",5,null,0,0],
+["cooler","Water cooler",1,1,150,"OFFICE",5,null,0,0],
+["conf","Meeting table",4,2,400,"OFFICE",5,null,0,0],
+["plant_l","Tall plant",1,1,90,"DECOR",3,null,0,0],
+["vase","Vase",1,1,40,"DECOR",3,null,0,0],
+["statue","Statue",1,1,200,"DECOR",3,null,0,0],
+["clock","Grandfather clock",1,1,280,"DECOR",3,null,0,0],
+["trash","Trash can",1,1,20,"DECOR",2,null,0,0],
+["rug_s","Small rug",2,1,50,"DECOR",3,null,1,0],
+["rug_l","Large rug",4,3,160,"DECOR",3,null,1,0],
+["rug_r","Round rug",3,3,110,"DECOR",3,null,1,0],
+["runner","Hall runner",1,3,70,"DECOR",6,null,1,0],
+["mat","Welcome mat",1,1,20,"DECOR",3,null,1,0],
+["stairs3","Stairs short 2x3",2,3,450,"DECOR",6,null,0,0],
+["stairs","Stairs 2x4",2,4,600,"DECOR",6,null,0,0],
+["stairs5","Stairs long 2x5",2,5,750,"DECOR",6,null,0,0],
+["stairsw","Stairs wide 3x4",3,4,800,"DECOR",6,null,0,0],
+["stairsdn3","Stairs down",2,3,450,"DECOR",6,null,0,1],
+["stairsdn","Stairs down",2,4,600,"DECOR",6,null,0,1],
+["stairsdn5","Stairs down",2,5,750,"DECOR",6,null,0,1],
+["stairsdnw","Stairs down",3,4,800,"DECOR",6,null,0,1]
+];T.forEach(function(a){var t={id:a[0],label:a[1],w:a[2],h:a[3],price:a[4],cat:a[5],home:a[6],shop:a[7],rug:!!a[8],hidden:!!a[9],emoji:""};HB.types.push(t);HB.byId[t.id]=t});
+  var CATN={BED:"Bedroom",BATH:"Bath",KITCHEN:"Kitchen",LIVING:"Living",OFFICE:"Office",DECOR:"Decor"};HB.types.forEach(function(t){t.cat=CATN[t.cat]})})();
+function hbType(id){return HB.byId[id]||null}
+function newRoom(type,x0,y0,x1,y1,floor,color){return {type:type,x0:x0,y0:y0,x1:x1,y1:y1,floor:floor,color:color,extra:[]}}
+function roomRects(r){return [[r.x0,r.y0,r.x1,r.y1]].concat(r.extra)}
+function roomHas(r,x,y){return (x>=r.x0&&x<r.x1&&y>=r.y0&&y<r.y1)||r.extra.some(function(e){return x>=e[0]&&x<e[2]&&y>=e[1]&&y<e[3]})}
+function roomArea(r){return (r.x1-r.x0)*(r.y1-r.y0)+r.extra.reduce(function(s,e){return s+(e[2]-e[0])*(e[3]-e[1])},0)}
+function roomBox(r){var a=roomRects(r);return {x0:Math.min.apply(null,a.map(function(e){return e[0]})),y0:Math.min.apply(null,a.map(function(e){return e[1]})),x1:Math.max.apply(null,a.map(function(e){return e[2]})),y1:Math.max.apply(null,a.map(function(e){return e[3]}))}}
+function roomMain(r){var a=roomRects(r),b=a[0],ba=-1;a.forEach(function(e){var q=(e[2]-e[0])*(e[3]-e[1]);if(q>ba){ba=q;b=e}});return b}
+function newLayout(rooms,furn,doors){return {rooms:rooms,furn:furn,doors:doors||new Set(),plan:null,front:-1,front2:-1,open:new Set(),sleepers:new Map(),garage:new Map(),levels:{}}}
+function layAssign(l){var m=0;l.furn.forEach(function(f){if(f.uid>m)m=f.uid});l.furn.forEach(function(f){if(!f.uid){m++;f.uid=m}})}
+function layAdd(l,f){if(!f.uid){var m=0;l.furn.forEach(function(q){if(q.uid>m)m=q.uid});f.uid=m+1}l.furn.push(f)}
+function layDropSleepers(l,uid){Array.from(l.sleepers.keys()).forEach(function(k){if(l.sleepers.get(k)[0]===uid)l.sleepers.delete(k)})}
+function newFurn(type,x,y,rot){return {type:type,x:x,y:y,rot:rot,uid:0,sw:0,sh:0}}
+function gridOf(rooms){var g=new Array(HG.COLS*HG.ROWS).fill(-1);rooms.forEach(function(r,i){roomRects(r).forEach(function(rc){for(var y=rc[1];y<rc[3];y++)for(var x=rc[0];x<rc[2];x++)if(x>=0&&x<HG.COLS&&y>=0&&y<HG.ROWS)g[y*HG.COLS+x]=i})});return g}
+function gAt(g,x,y){return (x>=0&&x<HG.COLS&&y>=0&&y<HG.ROWS)?g[y*HG.COLS+x]:-1}
+function hgPlan(l){
+  if(l.plan)return l.plan;
+  var g=gridOf(l.rooms),edges=new Set(),blocked=new Set();
+  l.doors.forEach(function(code){var kind=code&1,cell=code>>1,x=cell%64,y=Math.floor(cell/64);
+    var a=kind===0?gAt(g,x,y-1):gAt(g,x-1,y),b=gAt(g,x,y);
+    if(a!==b&&(a>=0||b>=0)){edges.add(code);blocked.add(y*64+x);if(kind===0)blocked.add((y-1)*64+x);else blocked.add(y*64+x-1)}});
+  var opened=new Set();
+  l.open.forEach(function(code){var kind=code&1,cell=code>>1,x=cell%64,y=Math.floor(cell/64);
+    var a=kind===0?gAt(g,x,y-1):gAt(g,x-1,y),b=gAt(g,x,y);if(a>=0&&b>=0&&a!==b)opened.add(code)});
+  l.plan={grid:g,doors:edges,blocked:blocked,open:opened};return l.plan}
+function hgSides(p,code){var kind=code&1,cell=code>>1,x=cell%64,y=Math.floor(cell/64);return kind===0?[gAt(p.grid,x,y-1),gAt(p.grid,x,y)]:[gAt(p.grid,x-1,y),gAt(p.grid,x,y)]}
+function hgWallValid(l,code){var g=gridOf(l.rooms),kind=code&1,cell=code>>1,x=cell%64,y=Math.floor(cell/64);var a=kind===0?gAt(g,x,y-1):gAt(g,x-1,y),b=gAt(g,x,y);return a!==b&&(a>=0||b>=0)}
+function hgSharedEdges(l,code){
+  var p=hgPlan(l),s=hgSides(p,code),a=s[0],b=s[1];if(a<0||b<0||a===b)return [code];
+  var out=[];for(var y=0;y<HG.ROWS;y++)for(var x=0;x<HG.COLS;x++){
+    var l1=gAt(p.grid,x-1,y),r1=gAt(p.grid,x,y);if((l1===a&&r1===b)||(l1===b&&r1===a))out.push(vEdge(x,y));
+    var u1=gAt(p.grid,x,y-1),d1=gAt(p.grid,x,y);if((u1===a&&d1===b)||(u1===b&&d1===a))out.push(hEdge(x,y))}
+  return out}
+function hgExterior(l,code){var s=hgSides(hgPlan(l),code);return (s[0]<0)!==(s[1]<0)}
+function hgExtDoors(l){var p=hgPlan(l),a=[];p.doors.forEach(function(c){if(hgExterior(l,c))a.push(c)});return a.sort(function(x,y){return x-y})}
+function hgFront(l){var ext=hgExtDoors(l);if(ext.indexOf(l.front)>=0)return l.front;return ext.length?ext[0]:-1}
+function hgFrontPair(l){var f=hgFront(l),p=l.front2;if(f<0||p<0)return -1;var d=Math.abs(p-f);if(!(d===2&&(f&1)===0)&&!(d===128&&(f&1)===1))return -1;return (hgPlan(l).doors.has(p)&&hgExterior(l,p))?p:-1}
+function hgInsideCell(l,code){
+  var kind=code&1,cell=code>>1,x=cell%64,y=Math.floor(cell/64),ax=kind===0?x:x-1,ay=kind===0?y-1:y,p=hgPlan(l);
+  var a=(ax>=0&&ax<HG.COLS&&ay>=0&&ay<HG.ROWS)?p.grid[ay*HG.COLS+ax]:-1,b=(x>=0&&x<HG.COLS&&y>=0&&y<HG.ROWS)?p.grid[y*HG.COLS+x]:-1;
+  if(a>=0&&b<0)return ay*HG.COLS+ax;if(b>=0&&a<0)return y*HG.COLS+x;return -1}
+function hgSharedDoorEdge(a,b){
+  var ra=roomRects(a),rb=roomRects(b);
+  for(var i=0;i<ra.length;i++)for(var j=0;j<rb.length;j++){var A=ra[i],B=rb[j];
+    if(A[2]===B[0]||B[2]===A[0]){var bx=A[2]===B[0]?A[2]:A[0],lo=Math.max(A[1],B[1]),hi=Math.min(A[3],B[3]);if(hi>lo)return vEdge(bx,lo+Math.floor((hi-lo)/2))}
+    if(A[3]===B[1]||B[3]===A[1]){var by=A[3]===B[1]?A[3]:A[1],lo2=Math.max(A[0],B[0]),hi2=Math.min(A[2],B[2]);if(hi2>lo2)return hEdge(lo2+Math.floor((hi2-lo2)/2),by)}}
+  return null}
+function hgSharedLen(a,b){var best=0;roomRects(a).forEach(function(A){roomRects(b).forEach(function(B){
+  if(A[2]===B[0]||B[2]===A[0])best=Math.max(best,Math.min(A[3],B[3])-Math.max(A[1],B[1]));
+  if(A[3]===B[1]||B[3]===A[1])best=Math.max(best,Math.min(A[2],B[2])-Math.max(A[0],B[0]))})});return best}
+function hgAutoDoors(rooms){
+  var out=new Set();
+  for(var i=0;i<rooms.length;i++)for(var j=i+1;j<rooms.length;j++){var e=hgSharedDoorEdge(rooms[i],rooms[j]);if(e!=null)out.add(e)}
+  var g=gridOf(rooms),fr=rooms.filter(function(r){return r.type===3})[0]||rooms[0];
+  if(fr){var w=fr.x1-fr.x0,h=fr.y1-fr.y0,xm=fr.x0+Math.floor(w/2),ym=fr.y0+Math.floor(h/2);
+    if(gAt(g,xm,fr.y1)<0)out.add(hEdge(xm,fr.y1));else if(gAt(g,fr.x0-1,ym)<0)out.add(vEdge(fr.x0,ym));else if(gAt(g,fr.x1,ym)<0)out.add(vEdge(fr.x1,ym));else if(gAt(g,xm,fr.y0-1)<0)out.add(hEdge(xm,fr.y0))}
+  return out}
+function hgRoomAt(l,x,y){return (x>=0&&x<HG.COLS&&y>=0&&y<HG.ROWS)?hgPlan(l).grid[y*HG.COLS+x]:-1}
+
+// sizes, resize limits, worth
+function hbDimsOf(t,rot,sw,sh){var w=sw>0?sw:t.w,h=sh>0?sh:t.h;return rot%2===0?[w,h]:[h,w]}
+function hbDims(t,rot){return rot%2===0?[t.w,t.h]:[t.h,t.w]}
+function hbFdims(f){var t=HB.byId[f.type];if(!t)return [1,1];return hbDimsOf(t,f.rot,f.sw,f.sh)}
+function hbCurSize(f){var t=HB.byId[f.type];if(!t)return [1,1];return [f.sw>0?f.sw:t.w,f.sh>0?f.sh:t.h]}
+function hbSizeFactor(f){var t=HB.byId[f.type];if(!t)return 1;var s=hbCurSize(f);return s[0]*s[1]/(t.w*t.h)}
+function hbWorth(f){var t=HB.byId[f.type];return t?t.price*hbSizeFactor(f):0}
+function hbFloorColor(r){return (r.color>=0&&r.color<HB.palette.length)?HB.palette[r.color]:HB.floors[r.floor].color}
+function hbKey(p){return Math.round(p.home.lat*20000)+","+Math.round(p.home.lng*20000)}
+function hbOverlaps(ax,ay,aw,ah,bx,by,bw,bh){return ax<bx+bw&&bx<ax+aw&&ay<by+bh&&by<ay+ah}
+function hbInside(ax,ay,aw,ah,bx,by,bw,bh){return ax>=bx&&ay>=by&&ax+aw<=bx+bw&&ay+ah<=by+bh}
+function hbFree(){return !!(state.set&&state.set.freeBuild)}
+function hbPay(p,amt){if(hbFree())return true;if(p.money<amt)return false;p.money-=amt;return true}
+function hbRefund(p,amt){if(!hbFree())p.money+=amt}
+
+// starter layouts
+function hbStarter(){
+  var ox=HG.OX,oy=HG.OY;
+  var rooms=[newRoom(0,ox,oy,ox+7,oy+6,0,-1),newRoom(1,ox+7,oy,ox+10,oy+6,1,-1),newRoom(2,ox+10,oy,ox+16,oy+6,2,-1),newRoom(3,ox,oy+6,ox+16,oy+11,3,-1)];
+  var furn=[newFurn("bed_s",ox+1,oy+1,0),newFurn("toilet",ox+9,oy+4,0),newFurn("sink",ox+7,oy+4,0),newFurn("stove",ox+11,oy,0),newFurn("ksink",ox+12,oy,0),newFurn("fridge",ox+15,oy,0),newFurn("sofa",ox+4,oy+8,0)];
+  var l=newLayout(rooms,furn,hgAutoDoors(rooms));layAssign(l);return l}
+function hbDorm(){
+  var ox=HG.OX,oy=HG.OY;
+  var rooms=[newRoom(0,ox,oy,ox+8,oy+6,0,-1),newRoom(1,ox+8,oy,ox+11,oy+3,1,-1),newRoom(2,ox+11,oy,ox+14,oy+3,2,-1),newRoom(6,ox+8,oy+3,ox+14,oy+6,3,-1),newRoom(3,ox,oy+6,ox+14,oy+10,3,-1)];
+  function f(id,x,y,rot){return newFurn(id,ox+x,oy+y,rot||0)}
+  var furn=[f("rug",2,3),f("bed_s",1,0),f("bed_s",5,0),f("nightstand",3,0),f("nightstand",4,0),f("desk",0,5),f("pc",1,5),f("ochair",1,4),f("desk",5,5),f("pc",6,5),f("ochair",6,4),f("wardrobe",0,3,1),f("wardrobe",7,2,1),
+    f("sink",9,0),f("toilet",10,0),f("shower",10,2),f("hamper",8,2),f("ksink",11,0),f("coffeem",12,0),f("fridge",13,0),f("micro",11,2),f("plant_l",13,3),f("plant",8,5),
+    f("mat",7,9),f("rug_s",2,8),f("sofa",1,7),f("coffee",2,8),f("tv_st",1,9),f("bookshelf",5,9),f("lamp",3,9),f("dtable_r",10,7),f("chair",9,7),f("chair",12,8),f("plant",13,9)];
+  var d=new Set([vEdge(ox+8,oy+4),hEdge(ox+4,oy+6),hEdge(ox+9,oy+3),hEdge(ox+12,oy+3),hEdge(ox+11,oy+6),hEdge(ox+7,oy+10)]);
+  var l=newLayout(rooms,furn,d);layAssign(l);return l}
+
+// load / save (JSON identical to Android v2)
+function hbFromJson(o){
+  try{
+    var list=[];
+    if((o.v||1)>=2){
+      var rooms=o.r.map(function(e){var r=newRoom(e.t,e.a,e.b,e.c,e.d,Math.max(0,Math.min(HB.floors.length-1,e.f)),e.k);if(e.x)e.x.forEach(function(q){r.extra.push([q[0],q[1],q[2],q[3]])});return r});
+      o.i.forEach(function(e){if(HB.byId[e.t]){var f=newFurn(e.t,e.x,e.y,e.r);f.uid=e.u||0;f.sw=e.sw||0;f.sh=e.sh||0;list.push(f)}});
+      var doors=new Set();if(o.d)o.d.forEach(function(c){doors.add(c)});else hgAutoDoors(rooms).forEach(function(c){doors.add(c)});
+      var lay=newLayout(rooms,list,doors);layAssign(lay);
+      lay.front=o.fd==null?-1:o.fd;lay.front2=o.f2==null?-1:o.f2;
+      if(o.o)o.o.forEach(function(c){lay.open.add(c)});
+      if(o.s)o.s.forEach(function(e){lay.sleepers.set(e.c,[e.u,e.k])});
+      if(o.g)o.g.forEach(function(e){lay.garage.set(e.c,e.s)});
+      return lay}
+    var st=hbStarter();
+    for(var n=0;n<Math.min(4,st.rooms.length);n++)if(o.f&&n<o.f.length)st.rooms[n].floor=Math.max(0,Math.min(HB.floors.length-1,o.f[n]));
+    o.i.forEach(function(e){if(HB.byId[e.t])list.push(newFurn(e.t,e.x+HG.OX,e.y+HG.OY,e.r))});
+    var l2=newLayout(st.rooms,list,hgAutoDoors(st.rooms));layAssign(l2);return l2
+  }catch(e){return null}}
+function hbLoad(k){
+  var raw=state.homes&&state.homes[k];if(!raw)return null;
+  var o=raw;if(typeof raw==="string"){try{o=JSON.parse(raw)}catch(e){return null}}
+  var lay=hbFromJson(o);if(!lay)return null;
+  if(o.L)Object.keys(o.L).forEach(function(k2){var q=hbFromJson(o.L[k2]);if(q)lay.levels[+k2]=q});
+  return lay}
+function hbToJson(l){
+  return {v:2,
+    r:l.rooms.map(function(r){var o={t:r.type,a:r.x0,b:r.y0,c:r.x1,d:r.y1,f:r.floor,k:r.color};if(r.extra.length)o.x=r.extra.map(function(e){return [e[0],e[1],e[2],e[3]]});return o}),
+    d:Array.from(l.doors),fd:l.front,f2:l.front2,o:Array.from(l.open),
+    s:Array.from(l.sleepers.entries()).map(function(e){return {c:e[0],u:e[1][0],k:e[1][1]}}),
+    g:Array.from(l.garage.entries()).map(function(e){return {c:e[0],s:e[1]}}),
+    i:l.furn.map(function(f){var o={t:f.type,x:f.x,y:f.y,r:f.rot,u:f.uid};if(f.sw>0)o.sw=f.sw;if(f.sh>0)o.sh=f.sh;return o})}}
+function hbPeek(p){
+  if(!p.home)return null;var k=hbKey(p);if(HB.layouts[k])return HB.layouts[k];if(HB.none[k])return null;
+  var l=hbLoad(k);if(!l){HB.none[k]=1;return null}HB.layouts[k]=l;return l}
+function hbLayoutOf(p){
+  var l=hbPeek(p);if(l)return l;
+  l=p.homeName==="Dorm"?hbDorm():hbStarter();HB.layouts[hbKey(p)]=l;delete HB.none[hbKey(p)];hbSave(p);return l}
+function hbAllLevels(l){var a=[l];Object.keys(l.levels).forEach(function(k){a.push(l.levels[k])});return a}
+function hbLevelOrNull(g,lv){return lv===0?g:(g.levels[lv]||null)}
+function hbLevelLayout(p,lv){var g=hbLayoutOf(p);return hbLevelOrNull(g,lv)||g}
+function hbLevelsOf(p){var g=hbPeek(p);if(!g)return [0];return [0].concat(Object.keys(g.levels).map(Number)).sort(function(a,b){return a-b})}
+function hbLevelLabel(l){return l<0?"B":String(l+1)}
+function hbSave(p){
+  var k=hbKey(p),l=HB.layouts[k];if(!l)return;
+  hbTidyStairs(l);
+  var o=hbToJson(l);var lv=Object.keys(l.levels);
+  if(lv.length){o.L={};lv.forEach(function(q){o.L[q]=hbToJson(l.levels[q])})}
+  if(!state.homes)state.homes={};state.homes[k]=o;save()}
+
+// stairs
+function hbIsUp(id){return id.indexOf("stairs")===0&&id.indexOf("stairsdn")!==0}
+function hbIsDn(id){return id.indexOf("stairsdn")===0}
+function hbDnOf(id){return "stairsdn"+id.slice(6)}
+function hbUpOf(id){return "stairs"+id.slice(8)}
+function hbTidyStairs(g){
+  var all={0:g};Object.keys(g.levels).forEach(function(k){all[k]=g.levels[k]});
+  Object.keys(all).forEach(function(k){var lv=+k,lay=all[k];
+    lay.furn=lay.furn.filter(function(f){
+      if(hbIsUp(f.type)){var o=all[lv+1];return !!(o&&o.furn.some(function(z){return z.type===hbDnOf(f.type)&&z.x===f.x&&z.y===f.y}))}
+      if(hbIsDn(f.type)){var o2=all[lv-1];return !!(o2&&o2.furn.some(function(z){return z.type===hbUpOf(f.type)&&z.x===f.x&&z.y===f.y}))}
+      return true})})}
+function hbWhyNot(l,t,x,y,rot){
+  var d=hbDims(t,rot),w=d[0],h=d[1],room=hgRoomAt(l,x,y);if(room<0)return "Tap inside a room.";
+  var plan=hgPlan(l);
+  for(var dx=0;dx<w;dx++)for(var dy=0;dy<h;dy++){
+    if(hgRoomAt(l,x+dx,y+dy)!==room)return "The stairs are "+w+" by "+h+" cells and stick out of this room. Pick a shorter staircase, turn them, or make the room bigger.";
+    if(plan.blocked.has((y+dy)*64+(x+dx)))return "A doorway is in the way."}
+  for(var i=0;i<l.furn.length;i++){var o=l.furn[i],ot=HB.byId[o.type];if(!ot||ot.rug)continue;var od=hbFdims(o);if(hbOverlaps(x,y,w,h,o.x,o.y,od[0],od[1]))return "A piece of furniture is in the way."}
+  return null}
+function hbUpperPlan(up,td,x,y,rot){
+  var d=hbDims(td,rot),w=d[0],h=d[1];
+  if(x<0||y<0||x+w>HG.COLS||y+h>HG.ROWS)return [false,"That's off the edge of the lot."];
+  var ins=0,out=0;for(var dx=0;dx<w;dx++)for(var dy=0;dy<h;dy++){if(hgRoomAt(up,x+dx,y+dy)<0)out++;else ins++}
+  if(out===0)return hbCanPlace(up,td,x,y,rot,null)?[false,null]:[false,"Something is in the way on the floor above (furniture or a doorway)."];
+  if(ins>0)return [false,"Upstairs, the stairs would land half in a room and half outside. Move them so they land fully inside a room or fully outside."];
+  return [true,null]}
+function hbStairsProblem(p,level,x,y,rot,id){
+  var g=hbLayoutOf(p),here=hbLevelOrNull(g,level);if(!here)return "No such floor.";
+  var up=hbLevelOrNull(g,level+1);if(!up)return "Add a floor above first (the + button).";
+  var ts=HB.byId[id],td=HB.byId[hbDnOf(id)];if(!ts||!td)return "No stairs.";
+  var w=hbWhyNot(here,ts,x,y,rot);if(w)return w;return hbUpperPlan(up,td,x,y,rot)[1]}
+function hbAddStairs(p,level,x,y,rot,id){
+  if(hbStairsProblem(p,level,x,y,rot,id))return null;
+  var g=hbLayoutOf(p),here=hbLevelOrNull(g,level),up=hbLevelOrNull(g,level+1),td=HB.byId[hbDnOf(id)];
+  if(!here||!up||!td)return null;
+  var needs=hbUpperPlan(up,td,x,y,rot)[0];
+  if(needs){var d=hbDims(td,rot),w=d[0],h=d[1];
+    var ms=[1,0];for(var i=0;i<2;i++){var m=ms[i],x0=Math.max(0,x-m),y0=Math.max(0,y-m),x1=Math.min(HG.COLS,x+w+m),y1=Math.min(HG.ROWS,y+h+m);
+      if(!hbOverlapsRoom(up,x0,y0,x1,y1,null)){var r=newRoom(6,x0,y0,x1,y1,HG.roomFloor[6],-1);up.rooms.push(r);up.plan=null;hbEnsureDoor(up,r);break}}
+    up.plan=null}
+  var a=newFurn(id,x,y,rot);layAdd(here,a);layAdd(up,newFurn(hbDnOf(id),x,y,rot));here.plan=null;up.plan=null;return a}
+function hbRemoveStairs(p,level,f){
+  var g=hbLayoutOf(p),here=hbLevelOrNull(g,level),isUp=hbIsUp(f.type),other=hbLevelOrNull(g,isUp?level+1:level-1),want=isUp?hbDnOf(f.type):hbUpOf(f.type);
+  here.furn.splice(here.furn.indexOf(f),1);
+  if(other){var o=other.furn.filter(function(z){return z.type===want&&z.x===f.x&&z.y===f.y})[0];if(o)other.furn.splice(other.furn.indexOf(o),1)}}
+function hbAddLevel(p,level){
+  var g=hbLayoutOf(p);
+  if(level===0||level>HB.TOP||level<HB.BOTTOM)return "That's as far as a house can go.";
+  if(hbLevelOrNull(g,level))return "That floor is already built.";
+  var below=level>0?hbLevelOrNull(g,level-1):g;if(!below)return "Build the floor below first.";
+  var ref=below.rooms.length?below:g;
+  var bx=ref.rooms.map(roomBox),minX=bx.length?Math.min.apply(null,bx.map(function(b){return b.x0})):8,maxX=bx.length?Math.max.apply(null,bx.map(function(b){return b.x1})):24,minY=bx.length?Math.min.apply(null,bx.map(function(b){return b.y0})):6,maxY=bx.length?Math.max.apply(null,bx.map(function(b){return b.y1})):17;
+  var x0=Math.max(0,Math.min(HG.COLS-6,Math.floor((minX+maxX)/2)-3)),y0=Math.max(0,Math.min(HG.ROWS-6,Math.floor((minY+maxY)/2)-3));
+  g.levels[level]=newLayout([newRoom(6,x0,y0,x0+6,y0+6,HG.roomFloor[6],-1)],[],new Set());hbSave(p);return null}
+
+// beds and spots
+function hbSleepSlots(id){return id==="bed_s"?1:id==="bed_d"?2:id==="crib"?1:0}
+function hbCribAge(age){return age<3}
+function hbBedCount(l){var n=0;hbAllLevels(l).forEach(function(lv){lv.furn.forEach(function(f){if(f.type!=="crib")n+=hbSleepSlots(f.type)})});return n}
+function hbMapCell(f,t,lx,ly){
+  var bw=f.sw>0?f.sw:t.w,bh=f.sh>0?f.sh:t.h;
+  switch(f.rot%4){case 0:return [f.x+lx,f.y+ly];case 1:return [f.x+(bh-1-ly),f.y+lx];case 2:return [f.x+(bw-1-lx),f.y+(bh-1-ly)];default:return [f.x+ly,f.y+(bw-1-lx)]}}
+function hbSpot(f,t,cx,cy,ex,ey){var c=hbMapCell(f,t,cx,cy),e=hbMapCell(f,t,ex,ey);return {cx:c[0],cy:c[1],ex:e[0],ey:e[1]}}
+function hbSleepSpots(f,slot){
+  var t=HB.byId[f.type];if(!t)return [];var out=[];
+  if(f.type==="bed_s"){[1,0,2].forEach(function(k){out.push(hbSpot(f,t,0,1,-1,k));out.push(hbSpot(f,t,1,1,2,k))})}
+  else if(f.type==="crib"){[1,0].forEach(function(k){out.push(hbSpot(f,t,0,k,-1,k));out.push(hbSpot(f,t,0,k,1,k))})}
+  else if(f.type==="bed_d"){if(slot===0)[1,0,2].forEach(function(k){out.push(hbSpot(f,t,0,1,-1,k))});else [1,0,2].forEach(function(k){out.push(hbSpot(f,t,2,1,3,k))})}
+  return out}
+function hbSitSpots(f){
+  var t=HB.byId[f.type];if(!t)return [];var out=[],w=f.sw>0?f.sw:t.w,bh=f.sh>0?f.sh:t.h,i;
+  switch(f.type){
+    case "sofa":case "sofa_l":case "loveseat":case "bench_k":for(i=0;i<w;i++)out.push(hbSpot(f,t,i,0,i,1));break;
+    case "sectional":for(i=0;i<w;i++)out.push(hbSpot(f,t,i,bh-1,i,bh));break;
+    case "chaise":out.push(hbSpot(f,t,0,1,0,2));break;
+    case "armchair":case "chair":case "ochair":case "stool":case "recliner":case "ottoman":out.push(hbSpot(f,t,0,0,0,1));break}
+  return out}
+function hbStandSpots(f){
+  var t=HB.byId[f.type];if(!t)return [];var bw=f.sw>0?f.sw:t.w,bh=f.sh>0?f.sh:t.h,out=[];
+  for(var i=0;i<bw;i++){var e=hbMapCell(f,t,i,bh);out.push({cx:-1,cy:-1,ex:e[0],ey:e[1]})}return out}
+function hbFindFurn(l,uid){return l.furn.filter(function(f){return f.uid===uid})[0]||null}
+function hbSleeperAt(l,uid,slot){var r=null;l.sleepers.forEach(function(v,k){if(v[0]===uid&&v[1]===slot)r=k});return r}
+function hbAssignSleeper(l,cid,uid,slot){Array.from(l.sleepers.keys()).forEach(function(k){var v=l.sleepers.get(k);if(k===cid||(v[0]===uid&&v[1]===slot))l.sleepers.delete(k)});l.sleepers.set(cid,[uid,slot])}
+function hbClearSlot(l,uid,slot){Array.from(l.sleepers.keys()).forEach(function(k){var v=l.sleepers.get(k);if(v[0]===uid&&v[1]===slot)l.sleepers.delete(k)})}
+
+// placing
+function hbOnDesk(l,desk){
+  if(desk.type!=="desk")return [];var d=hbFdims(desk);
+  return l.furn.filter(function(z){return z.type==="pc"&&z.x>=desk.x&&z.y>=desk.y&&z.x<desk.x+d[0]&&z.y<desk.y+d[1]})}
+function hbCanPlace(l,t,x,y,rot,ignore,sw,sh){
+  var d=hbDimsOf(t,rot,sw||0,sh||0),w=d[0],h=d[1],room=hgRoomAt(l,x,y);if(room<0)return false;
+  var plan=hgPlan(l);
+  for(var dx=0;dx<w;dx++)for(var dy=0;dy<h;dy++){var cx=x+dx,cy=y+dy;if(hgRoomAt(l,cx,cy)!==room)return false;if(plan.blocked.has(cy*64+cx))return false}
+  for(var i=0;i<l.furn.length;i++){var o=l.furn[i];if(o===ignore)continue;var ot=HB.byId[o.type];if(!ot)continue;var od=hbFdims(o);
+    if(!hbOverlaps(x,y,w,h,o.x,o.y,od[0],od[1]))continue;
+    if(ot.rug!==t.rug)continue;
+    if(t.id==="pc"&&o.type==="desk"&&hbInside(x,y,w,h,o.x,o.y,od[0],od[1]))continue;
+    if(t.id==="desk"&&o.type==="pc"&&hbInside(o.x,o.y,od[0],od[1],x,y,w,h))continue;
+    return false}
+  return true}
+function hbTryChange(l,f,nx,ny,nrot,nsw,nsh){
+  var t=HB.byId[f.type];if(!t)return false;
+  var pcs=hbOnDesk(l,f),old=pcs.map(function(z){return [z.x,z.y]}),ox=f.x,oy=f.y,orot=f.rot,osw=f.sw,osh=f.sh,flip=(nrot%2)!==(orot%2);
+  pcs.forEach(function(pc){var rx=pc.x-ox,ry=pc.y-oy;pc.x=nx+(flip?ry:rx);pc.y=ny+(flip?rx:ry)});
+  f.x=nx;f.y=ny;f.rot=nrot;f.sw=nsw;f.sh=nsh;
+  if(hbCanPlace(l,t,nx,ny,nrot,f,nsw,nsh)){l.plan=l.plan;return true}
+  f.x=ox;f.y=oy;f.rot=orot;f.sw=osw;f.sh=osh;pcs.forEach(function(pc,i){pc.x=old[i][0];pc.y=old[i][1]});return false}
+function hbAutoPlace(l,t){
+  if(t.id==="pc"){var ds=l.furn.filter(function(z){return z.type==="desk"});for(var a=0;a<ds.length;a++){var d=ds[a],dd=hbFdims(d);
+    for(var dy=0;dy<dd[1];dy++)for(var dx=0;dx<dd[0];dx++)if(hbCanPlace(l,t,d.x+dx,d.y+dy,0,null)){var f=newFurn(t.id,d.x+dx,d.y+dy,0);layAdd(l,f);return f}}}
+  var order=l.rooms.filter(function(r){return r.type===t.home}).concat(l.rooms.filter(function(r){return r.type!==t.home}));
+  for(var i=0;i<order.length;i++)for(var rot=0;rot<2;rot++)for(var j=0,rs=roomRects(order[i]);j<rs.length;j++){var rc=rs[j];
+    for(var y=rc[1];y<rc[3];y++)for(var x=rc[0];x<rc[2];x++)if(hbCanPlace(l,t,x,y,rot,null)){var f2=newFurn(t.id,x,y,rot);layAdd(l,f2);return f2}}
+  return null}
+function hbFurnAt(l,cx,cy){
+  var rug=null,desk=null;
+  for(var i=l.furn.length-1;i>=0;i--){var f=l.furn[i],t=HB.byId[f.type];if(!t)continue;var d=hbFdims(f);
+    if(cx>=f.x&&cx<f.x+d[0]&&cy>=f.y&&cy<f.y+d[1]){if(!t.rug){if(f.type==="desk"){if(!desk)desk=f}else return f}else if(!rug)rug=f}}
+  return desk||rug}
+
+// doors and walls
+function hbEnsureDoor(l,r){
+  l.plan=null;var p=hgPlan(l),ri=l.rooms.indexOf(r);if(ri<0)return;
+  var found=false;p.doors.forEach(function(code){var kind=code&1,cell=code>>1,x=cell%64,y=Math.floor(cell/64);
+    var a=kind===0?hgRoomAt(l,x,y-1):hgRoomAt(l,x-1,y),b=hgRoomAt(l,x,y);if(a===ri||b===ri)found=true});
+  if(found)return;
+  var best=null,bl=0;l.rooms.forEach(function(o){if(o===r)return;var len=hgSharedLen(r,o);if(len>bl){bl=len;best=o}});
+  if(!best)return;var e=hgSharedDoorEdge(r,best);if(e!=null)l.doors.add(e);l.plan=null}
+function hbToggleOpen(l,code,whole){
+  var p=hgPlan(l),kind=code&1,cell=code>>1,x=cell%64,y=Math.floor(cell/64);
+  var a=kind===0?hgRoomAt(l,x,y-1):hgRoomAt(l,x-1,y),b=hgRoomAt(l,x,y);if(a<0||b<0||a===b)return null;
+  var edges=whole?hgSharedEdges(l,code):[code],nowOpen=!p.open.has(code);
+  if(nowOpen){edges.forEach(function(e){l.open.add(e);l.doors.delete(e)})}else edges.forEach(function(e){l.open.delete(e)});
+  l.plan=null;if(!nowOpen){hbEnsureDoor(l,l.rooms[a]);hbEnsureDoor(l,l.rooms[b])}l.plan=null;return nowOpen}
+function hbMakeDouble(l){
+  var f=hgFront(l);if(f<0)return false;var step=(f&1)===0?2:128,p=hgPlan(l),cs=[f+step,f-step];
+  for(var i=0;i<2;i++){var c=cs[i];if(c<0||!hgWallValid(l,c)||!hgExterior(l,c)||p.open.has(c))continue;l.doors.add(c);l.front2=c;l.plan=null;return true}
+  return false}
+function hbMakeSingle(l){var p=hgFrontPair(l);if(p>=0)l.doors.delete(p);l.front2=-1;l.plan=null}
+function hbToggleDoor(l,code){l.plan=null;var now;if(l.doors.has(code)){l.doors.delete(code);now=false}else{l.doors.add(code);now=true}l.plan=null;return now}
+
+// rooms
+function hbRoomCost(w,h){return w*h*HG.CELL_PRICE}
+function hbTouches(l,x0,y0,x1,y1,ignore){
+  for(var i=0;i<l.rooms.length;i++){var room=l.rooms[i];if(room===ignore)continue;var rs=roomRects(room);
+    for(var j=0;j<rs.length;j++){var r=rs[j];
+      if((x1===r[0]||x0===r[2])&&Math.min(y1,r[3])>Math.max(y0,r[1]))return true;
+      if((y1===r[1]||y0===r[3])&&Math.min(x1,r[2])>Math.max(x0,r[0]))return true}}
+  return false}
+function hbOverlapsRoom(l,x0,y0,x1,y1,ignore){return l.rooms.some(function(room){return room!==ignore&&roomRects(room).some(function(r){return x0<r[2]&&r[0]<x1&&y0<r[3]&&r[1]<y1})})}
+function hbCanAddRoom(l,x0,y0,x1,y1){
+  if(x0<0||y0<0||x1>HG.COLS||y1>HG.ROWS)return false;if(hbOverlapsRoom(l,x0,y0,x1,y1,null))return false;
+  return l.rooms.length===0||hbTouches(l,x0,y0,x1,y1,null)}
+function hbAddRoom(l,type,x0,y0,x1,y1){
+  var r=newRoom(type,x0,y0,x1,y1,HG.roomFloor[Math.max(0,Math.min(HG.roomFloor.length-1,type))],-1);
+  l.rooms.push(r);l.plan=null;hbEnsureDoor(l,r);return r}
+function hbCanMoveRoom(l,r,nx,ny){
+  var dx=nx-r.x0,dy=ny-r.y0,rs=roomRects(r);
+  for(var i=0;i<rs.length;i++){var rc=rs[i];
+    if(rc[0]+dx<0||rc[1]+dy<0||rc[2]+dx>HG.COLS||rc[3]+dy>HG.ROWS)return false;
+    if(hbOverlapsRoom(l,rc[0]+dx,rc[1]+dy,rc[2]+dx,rc[3]+dy,r))return false}
+  if(l.furn.some(function(f){return f.type.indexOf("stairs")===0&&roomHas(r,f.x,f.y)}))return false;
+  return l.rooms.length<=1||rs.some(function(rc){return hbTouches(l,rc[0]+dx,rc[1]+dy,rc[2]+dx,rc[3]+dy,r)})}
+function hbFurnIn(r,f){var t=HB.byId[f.type];if(!t)return false;var d=hbFdims(f);for(var y=f.y;y<f.y+d[1];y++)for(var x=f.x;x<f.x+d[0];x++)if(!roomHas(r,x,y))return false;return true}
+function hbMoveRoom(l,r,nx,ny){
+  var dx=nx-r.x0,dy=ny-r.y0;l.furn.forEach(function(f){if(hbFurnIn(r,f)){f.x+=dx;f.y+=dy}});
+  r.x0+=dx;r.x1+=dx;r.y0+=dy;r.y1+=dy;r.extra.forEach(function(e){e[0]+=dx;e[2]+=dx;e[1]+=dy;e[3]+=dy});
+  l.plan=null;hbEnsureDoor(l,r)}
+function hbCanResizeRoom(l,r,x0,y0,x1,y1){
+  if(x1-x0<2||y1-y0<2)return false;if(x0<0||y0<0||x1>HG.COLS||y1>HG.ROWS)return false;
+  if(hbOverlapsRoom(l,x0,y0,x1,y1,r))return false;
+  if(r.extra.some(function(e){return x0<e[2]&&e[0]<x1&&y0<e[3]&&e[1]<y1}))return false;
+  if(l.rooms.length>1&&!hbTouches(l,x0,y0,x1,y1,r)&&!r.extra.some(function(e){return hbTouches(l,e[0],e[1],e[2],e[3],r)}))return false;
+  for(var i=0;i<l.furn.length;i++){var f=l.furn[i];if(!HB.byId[f.type])continue;var d=hbFdims(f);if(!hbFurnIn(r,f))continue;
+    for(var yy=f.y;yy<f.y+d[1];yy++)for(var xx=f.x;xx<f.x+d[0];xx++){
+      var inNew=(xx>=x0&&xx<x1&&yy>=y0&&yy<y1)||r.extra.some(function(e){return xx>=e[0]&&xx<e[2]&&yy>=e[1]&&yy<e[3]});if(!inNew)return false}}
+  return true}
+function hbResizeRoom(l,r,x0,y0,x1,y1){r.x0=x0;r.y0=y0;r.x1=x1;r.y1=y1;l.plan=null;hbEnsureDoor(l,r)}
+function hbExtendRoom(l,r,dir){
+  var x0=r.x0,y0=r.y0,x1=r.x1,y1=r.y1;if(dir===0)x0--;else if(dir===1)x1++;else if(dir===2)y0--;else y1++;
+  if(x0<0||y0<0||x1>HG.COLS||y1>HG.ROWS)return 0;if(hbOverlapsRoom(l,x0,y0,x1,y1,r))return 0;
+  if(r.extra.some(function(e){return x0<e[2]&&e[0]<x1&&y0<e[3]&&e[1]<y1}))return 0;
+  var added=dir<2?(r.y1-r.y0):(r.x1-r.x0);r.x0=x0;r.y0=y0;r.x1=x1;r.y1=y1;l.plan=null;return added}
+function hbMergeCandidates(l,r){return l.rooms.filter(function(o){return o!==r&&hgSharedLen(r,o)>0})}
+function hbMergeRooms(l,a,b){roomRects(b).forEach(function(rc){a.extra.push(rc)});l.rooms.splice(l.rooms.indexOf(b),1);l.plan=null}
+function hbSplitRoom(l,r){
+  if(!r.extra.length)return 0;var pieces=r.extra.slice();r.extra=[];l.plan=null;
+  pieces.forEach(function(q){var nr=newRoom(r.type,q[0],q[1],q[2],q[3],r.floor,r.color);l.rooms.push(nr);l.plan=null;hbEnsureDoor(l,nr)});l.plan=null;return pieces.length}
+function hbRemoveRoom(l,r){
+  var gone=l.furn.filter(function(f){return hbFurnIn(r,f)});l.furn=l.furn.filter(function(f){return gone.indexOf(f)<0});
+  gone.forEach(function(g){layDropSleepers(l,g.uid)});l.rooms.splice(l.rooms.indexOf(r),1);l.plan=null;return gone}
+
+// garages
+function hbCarSlots(l){
+  var out=[];l.rooms.forEach(function(room){if(room.type!==HG.GARAGE)return;
+    roomRects(room).forEach(function(rc){var rw=rc[2]-rc[0],rh=rc[3]-rc[1],vert=Math.floor(rw/2)*Math.floor(rh/4)>=Math.floor(rw/4)*Math.floor(rh/2),cw=vert?2:4,ch=vert?4:2;
+      for(var j=0;j<Math.floor(rh/ch);j++)for(var i=0;i<Math.floor(rw/cw);i++)out.push({x:rc[0]+i*cw,y:rc[1]+j*ch,w:cw,h:ch})})});
+  return out}
+function hbHouseholdCars(p){
+  var seen={},out=[];state.people.forEach(function(q){if((q.age||25)>=16&&usesCar(q)&&q.home&&p.home&&Math.abs(q.home.lng-p.home.lng)<3e-5&&Math.abs(q.home.lat-p.home.lat)<3e-5){var c=carOf(q);if(!seen[c.id]){seen[c.id]=1;out.push(c)}}});
+  return out.sort(function(a,b){return a.id-b.id})}
+function hbFixGarage(l,cars){
+  var n=hbCarSlots(l).length;
+  Array.from(l.garage.keys()).forEach(function(k){var v=l.garage.get(k);if(v<0||v>=n||!cars.some(function(c){return c.id===k}))l.garage.delete(k)});
+  cars.forEach(function(car){if(l.garage.has(car.id))return;var used=Array.from(l.garage.values());for(var s=0;s<n;s++)if(used.indexOf(s)<0){l.garage.set(car.id,s);break}})}
+function hbAssignCar(l,carId,slot){
+  var old=l.garage.get(carId),other=null;l.garage.forEach(function(v,k){if(v===slot&&k!==carId)other=k});
+  if(other!=null){if(old!=null)l.garage.set(other,old);else l.garage.delete(other)}l.garage.set(carId,slot)}
+var HB_GC={};
+function hbCarInGarage(p){
+  var l=hbPeek(p);if(!l||!l.rooms.some(function(r){return r.type===HG.GARAGE}))return false;
+  var k=hbKey(p),now=Date.now(),hit=HB_GC[k],ids;
+  if(hit&&now-hit.t<2000)ids=hit.s;else{hbFixGarage(l,hbHouseholdCars(p));ids=Array.from(l.garage.keys());HB_GC[k]={t:now,s:ids}}
+  return ids.indexOf(carOf(p).id)>=0}
+function hbHasHomeOffice(p){var l=hbPeek(p);if(!l)return false;var all=hbAllLevels(l);return all.some(function(v){return v.furn.some(function(f){return f.type==="desk"})})&&all.some(function(v){return v.furn.some(function(f){return f.type==="ochair"})})}
+function hbComfort(p){var l=hbPeek(p);if(!l)return 0;var all=hbAllLevels(l);return HB.COMFORT.filter(function(id){return all.some(function(v){return v.furn.some(function(f){return f.type===id})})}).length}
+
+function homeArt(g,id,x,y,w,h,u){
+  function rr(c,ix,iy,iw,ih){var X=x+ix*w,Y=y+iy*h,W=iw*w,H=ih*h,r=Math.min(u*0.1,W/2,H/2);g.fillStyle=c;g.beginPath();g.moveTo(X+r,Y);g.arcTo(X+W,Y,X+W,Y+H,r);g.arcTo(X+W,Y+H,X,Y+H,r);g.arcTo(X,Y+H,X,Y,r);g.arcTo(X,Y,X+W,Y,r);g.closePath();g.fill()}
+  function rc(c,ix,iy,iw,ih){rr(c,ix,iy,iw,ih)}
+  function ov(c,ix,iy,iw,ih){g.fillStyle=c;g.beginPath();g.ellipse(x+(ix+iw/2)*w,y+(iy+ih/2)*h,Math.abs(iw*w/2),Math.abs(ih*h/2),0,0,Math.PI*2);g.fill()}
+  function ci(c,cx,cy,r){g.fillStyle=c;g.beginPath();g.arc(x+cx*w,y+cy*h,r*u,0,Math.PI*2);g.fill()}
+  if(id.indexOf("stairs")===0){
+    var down=id.indexOf("stairsdn")===0;
+    rc(down?"#8E8A82":"#9A6B43",0.02,0.02,0.96,0.96);
+    var n=Math.max(4,Math.round(h/u*2));
+    for(var i=1;i<n;i++)rc(down?"#6E6A62":"#6E4A2C",0.04,i/n-0.012,0.92,0.024);
+    if(down){rc("#3A3028",0.04,0.02,0.92,0.12);rc("#F4F1EA",0.47,0.25,0.06,0.5);ov("#F4F1EA",0.38,0.74,0.24,0.1)}
+    else{rc("#F4F1EA",0.47,0.2,0.06,0.6);ov("#F4F1EA",0.38,0.1,0.24,0.1)}
+    return;
+  }
+  switch(id){
+case "bed_s": {
+            rc("#7A5230", 0.04, 0.02, 0.92, 0.96); rc("#5B8DB8", 0.08, 0.30, 0.84, 0.66)
+            rc("#7BA6CD", 0.08, 0.30, 0.84, 0.10); rc("#F4F1EA", 0.2, 0.07, 0.6, 0.19)
+        } break;
+case "bed_d": {
+            rc("#7A5230", 0.03, 0.02, 0.94, 0.96); rc("#5B8DB8", 0.07, 0.32, 0.86, 0.64)
+            rc("#7BA6CD", 0.07, 0.32, 0.86, 0.09)
+            rc("#F4F1EA", 0.10, 0.07, 0.38, 0.20); rc("#F4F1EA", 0.52, 0.07, 0.38, 0.20)
+        } break;
+case "nightstand": { rc("#8B5E3C", 0.1, 0.1, 0.8, 0.8); ci("#F2D27A", 0.5, 0.5, 0.2) } break;
+case "wardrobe": { rc("#7A5230", 0.03, 0.08, 0.94, 0.84); rc("#5A3A20", 0.49, 0.1, 0.02, 0.8); ci("#E6C98A", 0.44, 0.5, 0.06); ci("#E6C98A", 0.56, 0.5, 0.06) } break;
+case "dresser": { rc("#9A6B43", 0.03, 0.08, 0.94, 0.84); rc("#7A5230", 0.05, 0.45, 0.9, 0.04); ci("#E6C98A", 0.3, 0.3, 0.05); ci("#E6C98A", 0.7, 0.3, 0.05) } break;
+case "toilet": { rc("#FFFFFF", 0.15, 0.04, 0.7, 0.3); ov("#FFFFFF", 0.15, 0.3, 0.7, 0.66); ov("#DCEAEF", 0.28, 0.42, 0.44, 0.42) } break;
+case "sink": { rc("#FFFFFF", 0.08, 0.08, 0.84, 0.84); ov("#BFE3F0", 0.22, 0.24, 0.56, 0.52); ci("#8FA3AB", 0.5, 0.14, 0.05) } break;
+case "tub": { rc("#FFFFFF", 0.02, 0.06, 0.96, 0.88); rc("#BFE3F0", 0.06, 0.16, 0.88, 0.68); ci("#8FA3AB", 0.08, 0.5, 0.07) } break;
+case "shower": { rc("#C9DCE3", 0.05, 0.05, 0.9, 0.9); ci("#8FA3AB", 0.5, 0.5, 0.24); ci("#E8EEF0", 0.5, 0.5, 0.1) } break;
+case "stove": {
+            rc("#4A4743", 0.06, 0.06, 0.88, 0.88)
+            ci("#2E2C2A", 0.3, 0.3, 0.14); ci("#2E2C2A", 0.7, 0.3, 0.14); ci("#2E2C2A", 0.3, 0.7, 0.14); ci("#2E2C2A", 0.7, 0.7, 0.14)
+        } break;
+case "fridge": { rc("#E6E9EC", 0.06, 0.06, 0.88, 0.88); rc("#9AA3AA", 0.1, 0.5, 0.8, 0.03); rc("#9AA3AA", 0.8, 0.2, 0.05, 0.2) } break;
+case "counter": case "counter1": { rc("#B9B4A8", 0, 0.06, 1, 0.88); rc("#D6D2C6", 0, 0.1, 1, 0.2) } break;
+case "coffeem": { rc("#B9B4A8", 0, 0.06, 1, 0.88); rc("#2E2C2A", 0.22, 0.16, 0.56, 0.62); ci("#F4F1EA", 0.5, 0.62, 0.13); ci("#6E4A2C", 0.5, 0.62, 0.08); ci("#E24B4A", 0.7, 0.26, 0.04) } break;
+case "ksink": { rc("#B9B4A8", 0.04, 0.08, 0.92, 0.84); rc("#E8EEF0", 0.18, 0.2, 0.64, 0.6); ci("#8FA3AB", 0.5, 0.12, 0.05) } break;
+case "dtable": {
+            rc("#9A6B43", 0.04, 0.06, 0.92, 0.88)
+            rc("#F4F1EA", 0.12, 0.14, 0.2, 0.18); rc("#F4F1EA", 0.68, 0.14, 0.2, 0.18)
+            rc("#F4F1EA", 0.12, 0.68, 0.2, 0.18); rc("#F4F1EA", 0.68, 0.68, 0.2, 0.18)
+        } break;
+case "chair": { rc("#6E4A2C", 0.15, 0.15, 0.7, 0.7); rc("#5A3A20", 0.15, 0.15, 0.7, 0.18) } break;
+case "tv": { rc("#2E2C2A", 0.04, 0.2, 0.92, 0.6); rc("#4B6F86", 0.08, 0.3, 0.84, 0.4) } break;
+case "console": { rc("#2E2C2A", 0.1, 0.2, 0.8, 0.6); ci("#4CD964", 0.75, 0.5, 0.06); rc("#55524E", 0.2, 0.35, 0.4, 0.1) } break;
+case "coffee": { rc("#9A6B43", 0.05, 0.1, 0.9, 0.8); ci("#F4F1EA", 0.5, 0.5, 0.16) } break;
+case "armchair": { rc("#A8553F", 0.06, 0.06, 0.88, 0.88); rc("#8E4632", 0.06, 0.06, 0.88, 0.26); rc("#BE6A52", 0.2, 0.36, 0.6, 0.5) } break;
+case "bookshelf": {
+            rc("#7A5230", 0.02, 0.1, 0.96, 0.8)
+            rc("#C0463A", 0.08, 0.2, 0.18, 0.6); rc("#3F7FBF", 0.3, 0.2, 0.14, 0.6); rc("#E6B84A", 0.48, 0.2, 0.18, 0.6)
+            rc("#4E9A6A", 0.7, 0.2, 0.14, 0.6)
+        } break;
+case "bike": { ci("#3A3835", 0.5, 0.22, 0.3); ci("#3A3835", 0.5, 0.78, 0.3); rc("#C0463A", 0.42, 0.18, 0.16, 0.64) } break;
+case "plant": { ci("#8B5E3C", 0.5, 0.5, 0.42); ci("#3F8A4A", 0.5, 0.5, 0.34); ci("#57A862", 0.5, 0.5, 0.17) } break;
+case "rug": { rc("#C26D5C", 0.02, 0.02, 0.96, 0.96); rc("#E8B4A6", 0.1, 0.12, 0.8, 0.76); rc("#C26D5C", 0.16, 0.2, 0.68, 0.6) } break;
+case "lamp": { ci("#8B5E3C", 0.5, 0.5, 0.28); ci("#F2D27A", 0.5, 0.5, 0.2) } break;
+case "petbed": { ov("#8B5E3C", 0.06, 0.06, 0.88, 0.88); ov("#D9A066", 0.14, 0.14, 0.72, 0.72); ov("#F0D2A8", 0.26, 0.26, 0.48, 0.48) } break;
+case "vanity": { rc("#9A6B43", 0.03, 0.08, 0.94, 0.84); ov("#DCEAEF", 0.36, 0.16, 0.28, 0.42); ci("#E6C98A", 0.2, 0.7, 0.06); ci("#E6C98A", 0.8, 0.7, 0.06) } break;
+case "closet": { rc("#7A5230", 0.02, 0.08, 0.96, 0.84); rc("#5A3A20", 0.33, 0.1, 0.015, 0.8); rc("#5A3A20", 0.66, 0.1, 0.015, 0.8); ci("#E6C98A", 0.3, 0.5, 0.05); ci("#E6C98A", 0.7, 0.5, 0.05) } break;
+case "bench": { rc("#9A6B43", 0.04, 0.2, 0.92, 0.6); rc("#C9B8D8", 0.08, 0.28, 0.84, 0.44) } break;
+case "mirror": { rc("#7A5230", 0.2, 0.3, 0.6, 0.4); rc("#DCEAEF", 0.28, 0.36, 0.44, 0.28) } break;
+case "chest": { rc("#8B5E3C", 0.1, 0.15, 0.8, 0.7); rc("#E6C98A", 0.45, 0.4, 0.1, 0.2) } break;
+case "toybox": { rc("#E6B84A", 0.1, 0.1, 0.8, 0.8); rc("#C0463A", 0.2, 0.2, 0.25, 0.25); rc("#3F7FBF", 0.55, 0.5, 0.25, 0.25) } break;
+case "crib": { rc("#E8D9BF", 0.04, 0.02, 0.92, 0.96); rc("#F4F1EA", 0.14, 0.12, 0.72, 0.76); rc("#BFD9EC", 0.2, 0.34, 0.6, 0.5) } break;
+case "dsink": { rc("#FFFFFF", 0.03, 0.08, 0.94, 0.84); ov("#BFE3F0", 0.1, 0.24, 0.34, 0.52); ov("#BFE3F0", 0.56, 0.24, 0.34, 0.52); ci("#8FA3AB", 0.25, 0.14, 0.04); ci("#8FA3AB", 0.75, 0.14, 0.04) } break;
+case "washer": { rc("#E6E9EC", 0.06, 0.06, 0.88, 0.88); rc("#9AA3AA", 0.1, 0.1, 0.8, 0.1); ci("#8FA3AB", 0.5, 0.58, 0.3); ci("#BFE3F0", 0.5, 0.58, 0.22) } break;
+case "dryer": { rc("#E6E9EC", 0.06, 0.06, 0.88, 0.88); rc("#9AA3AA", 0.1, 0.1, 0.8, 0.1); ci("#8FA3AB", 0.5, 0.58, 0.3); ci("#D6D2C6", 0.5, 0.58, 0.22) } break;
+case "hamper": { ci("#C9A66B", 0.5, 0.5, 0.4); ci("#E6C98A", 0.5, 0.5, 0.3) } break;
+case "hottub": { rc("#8B5E3C", 0.02, 0.02, 0.96, 0.96); ov("#BFE3F0", 0.1, 0.1, 0.8, 0.8); ci("#FFFFFF", 0.4, 0.4, 0.08); ci("#FFFFFF", 0.62, 0.56, 0.06); ci("#FFFFFF", 0.45, 0.68, 0.05) } break;
+case "bathmat": { rc("#7BA6CD", 0.04, 0.1, 0.92, 0.8); rc("#BFD9EC", 0.12, 0.25, 0.76, 0.5) } break;
+case "island": { rc("#B9B4A8", 0, 0.06, 1, 0.88); rc("#D6D2C6", 0.02, 0.14, 0.96, 0.72) } break;
+case "micro": { rc("#B9B4A8", 0.06, 0.1, 0.88, 0.8); rc("#2E2C2A", 0.15, 0.25, 0.55, 0.5); ci("#4CD964", 0.82, 0.5, 0.06) } break;
+case "dishw": { rc("#C8CCD0", 0.06, 0.06, 0.88, 0.88); rc("#9AA3AA", 0.15, 0.15, 0.7, 0.06); ci("#8FA3AB", 0.5, 0.6, 0.2) } break;
+case "pantry": { rc("#9A6B43", 0.06, 0.06, 0.88, 0.88); rc("#C0463A", 0.15, 0.2, 0.2, 0.3); rc("#E6B84A", 0.42, 0.2, 0.2, 0.3); rc("#4E9A6A", 0.68, 0.2, 0.2, 0.3); rc("#3F7FBF", 0.15, 0.6, 0.7, 0.25) } break;
+case "wine": { rc("#7A5230", 0.06, 0.06, 0.88, 0.88); for (var i=0;i<=2;i++) for (var j=0;j<=2;j++) ci("#7A1F3D", 0.25 + i * 0.25, 0.25 + j * 0.25, 0.09) } break;
+case "stool": { ci("#6E4A2C", 0.5, 0.5, 0.34); ci("#9A6B43", 0.5, 0.5, 0.24) } break;
+case "dtable_r": { ov("#9A6B43", 0.04, 0.04, 0.92, 0.92); ci("#F4F1EA", 0.5, 0.2, 0.12); ci("#F4F1EA", 0.5, 0.8, 0.12); ci("#F4F1EA", 0.2, 0.5, 0.12); ci("#F4F1EA", 0.8, 0.5, 0.12) } break;
+case "dtable_l": { rc("#9A6B43", 0.02, 0.06, 0.96, 0.88); for (var i=0;i<=2;i++) { ci("#F4F1EA", 0.2 + i * 0.3, 0.22, 0.12); ci("#F4F1EA", 0.2 + i * 0.3, 0.78, 0.12) } } break;
+case "bench_k": { rc("#7A5230", 0.04, 0.2, 0.92, 0.6); rc("#9A6B43", 0.08, 0.28, 0.84, 0.44) } break;
+case "sofa": case "sofa_l": case "loveseat": {
+            var n = Math.max(1, Math.round(w / u))
+            var purple = id == "loveseat"
+            rc((purple?"#6A4A8C":"#3F6B5C"), 0.0, 0.06, 1, 0.88); rc((purple?"#58397A":"#355A4D"), 0.0, 0.06, 1, 0.26)
+            for (var k=0;k<n;k++) rc((purple?"#7B5AA0":"#4E7A6A"), (k + 0.08) / n, 0.34, 0.84 / n, 0.56)
+        } break;
+case "sectional": {
+            var n = Math.max(1, Math.round(w / u))
+            rc("#5B6F8C", 0.0, 0.03, 1, 0.94); rc("#485B77", 0.0, 0.03, 1, 0.16)
+            for (var k=0;k<n;k++) rc("#6E83A3", (k + 0.06) / n, 0.22, 0.88 / n, 0.72)
+            if (n >= 4) rc("#485B77", 0.0, 0.03, 0.1, 0.94)
+        } break;
+case "chaise": { rc("#5B6F8C", 0.06, 0.04, 0.88, 0.92); rc("#485B77", 0.06, 0.04, 0.88, 0.2); rc("#6E83A3", 0.16, 0.26, 0.68, 0.62) } break;
+case "recliner": { rc("#6A4A8C", 0.06, 0.06, 0.88, 0.88); rc("#58397A", 0.06, 0.06, 0.88, 0.26); rc("#7B5AA0", 0.2, 0.36, 0.6, 0.5) } break;
+case "ottoman": { rc("#A8553F", 0.12, 0.12, 0.76, 0.76); rc("#BE6A52", 0.2, 0.2, 0.6, 0.6) } break;
+case "side_t": { ci("#9A6B43", 0.5, 0.5, 0.36); ci("#C9A66B", 0.5, 0.5, 0.26) } break;
+case "tv_st": { rc("#7A5230", 0.02, 0.3, 0.96, 0.6); rc("#2E2C2A", 0.2, 0.1, 0.6, 0.4); rc("#4B6F86", 0.24, 0.15, 0.52, 0.3) } break;
+case "fire": { rc("#8E8A82", 0.02, 0.04, 0.96, 0.92); rc("#2E2C2A", 0.2, 0.25, 0.6, 0.6); ov("#E6743A", 0.32, 0.4, 0.36, 0.4); ov("#F2D27A", 0.42, 0.52, 0.16, 0.2) } break;
+case "piano": { rc("#2E2C2A", 0.02, 0.04, 0.96, 0.92); rc("#F4F1EA", 0.06, 0.58, 0.88, 0.34); for (var i=1;i<=9;i++) rc("#2E2C2A", 0.06 + i * 0.088, 0.58, 0.01, 0.34) } break;
+case "aquar": { rc("#5A5A5E", 0.02, 0.1, 0.96, 0.8); rc("#5BB5D9", 0.06, 0.2, 0.88, 0.6); ov("#F2A03A", 0.3, 0.4, 0.16, 0.14); ov("#E24B4A", 0.6, 0.5, 0.14, 0.12) } break;
+case "pool": {
+            rc("#5A3A20", 0.01, 0.02, 0.98, 0.96); rc("#2F8A52", 0.05, 0.07, 0.9, 0.86)
+            ci("#1E1E1E", 0.06, 0.08, 0.1); ci("#1E1E1E", 0.94, 0.08, 0.1); ci("#1E1E1E", 0.06, 0.92, 0.1); ci("#1E1E1E", 0.94, 0.92, 0.1)
+            ci("#F4F1EA", 0.3, 0.5, 0.08); ci("#E24B4A", 0.62, 0.44, 0.08); ci("#E6B84A", 0.68, 0.56, 0.08)
+        } break;
+case "arcade": { rc("#3A2E5C", 0.1, 0.06, 0.8, 0.88); rc("#4B6F86", 0.2, 0.15, 0.6, 0.35); ci("#E24B4A", 0.35, 0.72, 0.07); ci("#F2D27A", 0.65, 0.72, 0.07) } break;
+case "tread": { rc("#2E2C2A", 0.2, 0.04, 0.6, 0.14); rc("#55524E", 0.24, 0.2, 0.52, 0.74); rc("#3A3835", 0.3, 0.26, 0.4, 0.62) } break;
+case "weights": { rc("#3A3835", 0.2, 0.15, 0.6, 0.7); rc("#9AA3AA", 0.02, 0.2, 0.96, 0.08); ci("#2E2C2A", 0.06, 0.24, 0.12); ci("#2E2C2A", 0.94, 0.24, 0.12) } break;
+case "display": { rc("#7A5230", 0.02, 0.1, 0.96, 0.8); rc("#DCEAEF", 0.08, 0.18, 0.84, 0.64); ci("#E6B84A", 0.3, 0.5, 0.1); ci("#E6B84A", 0.7, 0.5, 0.1) } break;
+case "desk": { rc("#9A6B43", 0.01, 0.1, 0.98, 0.8); rc("#B98A5B", 0.03, 0.16, 0.66, 0.68); rc("#7A5230", 0.72, 0.16, 0.25, 0.68); ci("#E6C98A", 0.84, 0.5, 0.04) } break;
+case "pc": { rc("#2E2C2A", 0.15, 0.08, 0.7, 0.5); rc("#4B6F86", 0.2, 0.13, 0.6, 0.38); rc("#55524E", 0.25, 0.68, 0.5, 0.18) } break;
+case "ochair": { rc("#2E2C2A", 0.2, 0.1, 0.6, 0.16); ci("#3A3835", 0.5, 0.56, 0.34); ci("#55524E", 0.5, 0.56, 0.24) } break;
+case "filing": { rc("#9AA3AA", 0.1, 0.06, 0.8, 0.88); rc("#7A838A", 0.15, 0.3, 0.7, 0.03); rc("#7A838A", 0.15, 0.6, 0.7, 0.03) } break;
+case "printer": { rc("#E6E9EC", 0.08, 0.15, 0.84, 0.7); rc("#F4F1EA", 0.25, 0.2, 0.5, 0.25); rc("#2E2C2A", 0.25, 0.58, 0.5, 0.1) } break;
+case "whiteb": { rc("#BFBFBF", 0.02, 0.3, 0.96, 0.4); rc("#F4F4F4", 0.05, 0.35, 0.9, 0.3); rc("#3F7FBF", 0.15, 0.45, 0.3, 0.03); rc("#C0463A", 0.55, 0.52, 0.25, 0.03) } break;
+case "ofshelf": {
+            rc("#7A5230", 0.02, 0.1, 0.96, 0.8)
+            for (var i=0;i<=5;i++) rc((i%3==0?"#C0463A":i%3==1?"#3F7FBF":"#E6B84A"), 0.08 + i * 0.14, 0.2, 0.11, 0.6)
+        } break;
+case "cooler": { ci("#E6E9EC", 0.5, 0.5, 0.38); ci("#7BC4E8", 0.5, 0.46, 0.26) } break;
+case "conf": { rc("#7A5230", 0.02, 0.05, 0.96, 0.9); rc("#9A6B43", 0.05, 0.12, 0.9, 0.76) } break;
+case "plant_l": { ci("#8B5E3C", 0.5, 0.5, 0.3); ci("#2F7A3E", 0.5, 0.5, 0.44); ci("#57A862", 0.4, 0.4, 0.18); ci("#57A862", 0.6, 0.6, 0.18) } break;
+case "vase": { ci("#3F7FBF", 0.5, 0.5, 0.28); ci("#BFD9EC", 0.5, 0.5, 0.14) } break;
+case "statue": { rc("#8E8A82", 0.2, 0.2, 0.6, 0.6); ci("#B9B4A8", 0.5, 0.5, 0.22) } break;
+case "clock": { rc("#7A5230", 0.2, 0.15, 0.6, 0.7); ci("#F4F1EA", 0.5, 0.35, 0.14); ci("#E6C98A", 0.5, 0.7, 0.08) } break;
+case "trash": { ci("#55524E", 0.5, 0.5, 0.3); ci("#3A3835", 0.5, 0.5, 0.22) } break;
+case "rug_s": { rc("#5B8DB8", 0.02, 0.04, 0.96, 0.92); rc("#BFD9EC", 0.1, 0.2, 0.8, 0.6) } break;
+case "rug_l": { rc("#4E9A6A", 0.01, 0.01, 0.98, 0.98); rc("#BFE3CF", 0.07, 0.08, 0.86, 0.84); rc("#4E9A6A", 0.14, 0.16, 0.72, 0.68) } break;
+case "rug_r": { ov("#8E5BA0", 0.02, 0.02, 0.96, 0.96); ov("#C9B8D8", 0.1, 0.1, 0.8, 0.8); ov("#8E5BA0", 0.2, 0.2, 0.6, 0.6) } break;
+case "runner": { rc("#C26D5C", 0.1, 0.02, 0.8, 0.96); rc("#E8B4A6", 0.2, 0.06, 0.6, 0.88) } break;
+case "mat": { rc("#8B5E3C", 0.06, 0.15, 0.88, 0.7); rc("#C9A66B", 0.14, 0.25, 0.72, 0.5) } break;
+  default:
+    rc("#C9C4B8",0.08,0.08,0.84,0.84);
+    var t=HB.byId[id];if(t&&t.emoji){}
+  }
+}
+function hbHasShop(p,s){var l=hbPeek(p);return !!(l&&hbAllLevels(l).some(function(lv){return lv.furn.some(function(f){var t=HB.byId[f.type];return t&&t.shop===s})}))}
+
+// ---- House drawing and build mode (port of Android HomeBuildUI.kt) ----
+var HB_WALL="#3D3A36";
+function hbDrawPlan(g,layout,plan,cell,hide,front,names,front2,shade){
+  front=front==null?-1:front;front2=front2==null?-1:front2;
+  layout.rooms.forEach(function(room){roomRects(room).forEach(function(rc){
+    var x0=rc[0],y0=rc[1],x1=rc[2],y1=rc[3],tlx=x0*cell,tly=y0*cell,w=(x1-x0)*cell,h=(y1-y0)*cell;
+    g.fillStyle=hbFloorColor(room);g.fillRect(tlx,tly,w,h);
+    g.strokeStyle="rgba(0,0,0,0.1)";g.lineWidth=1;g.beginPath();
+    var pat=HB.floors[room.floor].pattern,yy,xx;
+    if(pat===1){for(yy=y0+0.5;yy<y1;yy+=0.5){g.moveTo(tlx,yy*cell);g.lineTo(tlx+w,yy*cell)}}
+    else if(pat===2){for(xx=x0+1;xx<x1;xx++){g.moveTo(xx*cell,tly);g.lineTo(xx*cell,tly+h)}for(yy=y0+1;yy<y1;yy++){g.moveTo(tlx,yy*cell);g.lineTo(tlx+w,yy*cell)}}
+    else if(pat===3){for(xx=x0+2;xx<x1;xx+=2){g.moveTo(xx*cell,tly);g.lineTo(xx*cell,tly+h)}for(yy=y0+2;yy<y1;yy+=2){g.moveTo(tlx,yy*cell);g.lineTo(tlx+w,yy*cell)}}
+    g.stroke()})});
+  for(var pass=0;pass<3;pass++)layout.furn.forEach(function(f){
+    var t=HB.byId[f.type];if(!t)return;
+    if(t.rug!==(pass===0))return;
+    if(!t.rug&&(f.type==="pc")!==(pass===2))return;
+    if(f===hide)return;
+    var d=hbFdims(f),b=hbCurSize(f),cx=(f.x+d[0]/2)*cell,cy=(f.y+d[1]/2)*cell,w=b[0]*cell,h=b[1]*cell;
+    g.save();g.translate(cx,cy);g.rotate(f.rot*Math.PI/2);homeArt(g,t.id,-w/2,-h/2,w,h,cell);g.restore()});
+  if(shade)layout.rooms.forEach(function(r,i){var sc=shade(i);if(sc){g.fillStyle=sc;roomRects(r).forEach(function(rc){g.fillRect(rc[0]*cell,rc[1]*cell,(rc[2]-rc[0])*cell,(rc[3]-rc[1])*cell)})}});
+  var sw=cell*0.16;
+  function seg(code,x0,y0,x1,y1){
+    if(plan.open.has(code))return;
+    g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);
+    if(!plan.doors.has(code)){g.strokeStyle=HB_WALL;g.lineWidth=sw;g.lineCap="square"}
+    else if(code===front||(front2>=0&&code===front2)){g.strokeStyle="#8B5E3C";g.lineWidth=sw*0.9;g.lineCap="butt"}
+    else{g.strokeStyle="rgba(255,255,255,0.6)";g.lineWidth=sw*0.5;g.lineCap="square"}
+    g.stroke()}
+  for(var y=0;y<HG.ROWS;y++)for(var x=0;x<HG.COLS;x++){
+    var ri=plan.grid[y*HG.COLS+x];if(ri<0)continue;
+    var up=gAt(plan.grid,x,y-1),dn=gAt(plan.grid,x,y+1),lf=gAt(plan.grid,x-1,y),rt=gAt(plan.grid,x+1,y);
+    if(up!==ri&&(up<0||ri<up))seg(hEdge(x,y),x*cell,y*cell,(x+1)*cell,y*cell);
+    if(dn!==ri&&(dn<0||ri<dn))seg(hEdge(x,y+1),x*cell,(y+1)*cell,(x+1)*cell,(y+1)*cell);
+    if(lf!==ri&&(lf<0||ri<lf))seg(vEdge(x,y),x*cell,y*cell,x*cell,(y+1)*cell);
+    if(rt!==ri&&(rt<0||ri<rt))seg(vEdge(x+1,y),(x+1)*cell,y*cell,(x+1)*cell,(y+1)*cell)}
+  g.textAlign="center";g.fillStyle="rgba(70,62,52,0.59)";g.font=(cell*0.5)+"px sans-serif";
+  layout.rooms.forEach(function(r){var m=roomMain(r);g.fillText(HG.roomTypes[Math.max(0,Math.min(HG.roomTypes.length-1,r.type))],(m[0]+m[2])/2*cell,(m[3]-0.3)*cell)});
+  if(names){g.font=(cell*0.34)+"px sans-serif";
+    layout.sleepers.forEach(function(v,cid){var nm=names[cid];if(!nm)return;var f=hbFindFurn(layout,v[0]);if(!f)return;var sp=hbSleepSpots(f,v[1])[0];if(!sp)return;g.fillText(nm,(sp.cx+0.5)*cell,(sp.cy+0.62)*cell)})}}
+function hbThumb(id,px){
+  var c=document.createElement("canvas");c.width=c.height=px*2;c.style.cssText="width:"+px+"px;height:"+px+"px;flex:none";
+  hbThumbDraw(c,id);return c}
+function hbThumbDraw(c,id){
+  var g=c.getContext("2d"),t=HB.byId[id];if(!t)return;var s=c.width,u=s/Math.max(t.w,t.h),w=t.w*u,h=t.h*u;
+  g.clearRect(0,0,s,s);homeArt(g,id,(s-w)/2,(s-h)/2,w,h,u)}
+
+var HBU=null;
+function openHomeBuild(p){
+  if(!p.home){toast(p.name+" has no home yet.");return}
+  hbLayoutOf(p);
+  HBU={p:p,level:0,tab:"Living",placing:null,placeRot:0,selected:null,moving:null,floorSel:0,colorSel:-1,addingRoom:false,movingRoom:null,ghostX:0,ghostY:0,roomType:0,roomSize:2,roomTurn:false,selRoom:null,mergeFrom:null,rz:null,selDoor:-1,wallWhole:true,cellPx:0,panX:0,panY:0,w:0,h:0,msg:""};
+  var w=document.getElementById("hbwrap");
+  if(!w){w=document.createElement("div");w.id="hbwrap";document.getElementById("addwrap").parentNode.appendChild(w)}
+  w.style.display="flex";
+  w.innerHTML='<div id="hbtop"></div><div id="hbcv"><canvas id="hbc"></canvas><div id="hbfl"></div></div><div id="hbctl"></div>';
+  hbBindCanvas();hbTop();hbCtl();hbFloorBar();hbSize();
+}
+function hbClose(){var w=document.getElementById("hbwrap");if(w)w.style.display="none";HBU=null;save();try{if(selected)renderCard()}catch(e){}}
+function hbLay(){return hbLevelLayout(HBU.p,HBU.level)}
+function hbChanged(){hbSave(HBU.p);hbRender();hbTop();hbCtl();hbFloorBar();try{if(selected===HBU.p)renderCard()}catch(e){}}
+function hbMsg(t){HBU.msg=t;hbCtl()}
+function hbResidents(p){return state.people.filter(function(q){return q.home&&p.home&&distM(q.home.lng,q.home.lat,p.home.lng,p.home.lat)<25}).sort(function(a,b){return a.id-b.id})}
+function hbTop(){
+  var U=HBU,p=U.p,lv=hbLevelsOf(p),res=hbResidents(p).length,beds=hbBedCount(hbLayoutOf(p));
+  document.getElementById("hbtop").innerHTML='<div style="flex:1;min-width:0"><div class="t" style="font-size:16px">Build mode: '+escapeHtml(p.homeName||"Home")+(lv.length>1?" (floor "+hbLevelLabel(U.level)+")":"")+'</div><div class="s">'+escapeHtml(p.name)+' pays  •  '+(hbFree()?"free building":money(p.money))+'  •  '+res+' live here, '+beds+' sleeping spot'+(beds===1?"":"s")+'</div></div><button class="ob" data-a="addroom">+ Room</button><button class="ob on" data-a="done">Done</button>';
+  document.getElementById("hbtop").onclick=function(e){var b=e.target.closest("button");if(!b)return;if(b.dataset.a==="done")hbClose();else if(b.dataset.a==="addroom")hbStartAdd()}}
+function hbFloorBar(){
+  var U=HBU,lv=hbLevelsOf(U.p),top=Math.max.apply(null,lv),h="";
+  if(top<HB.TOP)h+='<button class="ob" data-a="addup">+</button>';
+  lv.slice().sort(function(a,b){return b-a}).forEach(function(l){h+='<button class="ob'+(l===U.level?" on":"")+'" data-a="lvl" data-v="'+l+'">'+hbLevelLabel(l)+'</button>'});
+  if(lv.indexOf(HB.BOTTOM)<0)h+='<button class="ob" data-a="addbase">B+</button>';
+  var el=document.getElementById("hbfl");el.innerHTML=h;
+  el.onclick=function(e){var b=e.target.closest("button");if(!b)return;var a=b.dataset.a,p=U.p;
+    if(a==="lvl"){U.level=+b.dataset.v;hbResetSel();hbChanged2()}
+    else if(a==="addup"||a==="addbase"){var next=a==="addup"?top+1:HB.BOTTOM;
+      if(!hbPay(p,HB.FLOOR_COST))U.msg="Not enough money: a "+(a==="addup"?"new floor":"basement")+" costs "+money(HB.FLOOR_COST);
+      else{var er=hbAddLevel(p,next);if(er){hbRefund(p,HB.FLOOR_COST);U.msg=er}else{U.level=next;U.msg=a==="addup"?"Floor "+hbLevelLabel(next)+" added with a small hallway. Add rooms with + Room, then stairs under Decor.":"Basement added. Put stairs in it (Decor tab) to reach the floor above.";hbResetSel();hbChanged();return}}
+      hbCtl()}}}
+function hbResetSel(){var U=HBU;U.selected=null;U.moving=null;U.placing=null;U.selRoom=null;U.movingRoom=null;U.addingRoom=false;U.selDoor=-1;U.rz=null}
+function hbChanged2(){hbRender();hbTop();hbCtl();hbFloorBar()}
+function hbGhostSize(){var U=HBU;if(U.movingRoom)return [U.movingRoom.x1-U.movingRoom.x0,U.movingRoom.y1-U.movingRoom.y0];var s=HG.sizes[U.roomSize];return U.roomTurn?[s[1],s[0]]:[s[0],s[1]]}
+function hbClampGhost(){var U=HBU,s=hbGhostSize();U.ghostX=Math.max(0,Math.min(HG.COLS-s[0],U.ghostX));U.ghostY=Math.max(0,Math.min(HG.ROWS-s[1],U.ghostY))}
+function hbGhostOk(){var U=HBU,s=hbGhostSize();return U.movingRoom?hbCanMoveRoom(hbLay(),U.movingRoom,U.ghostX,U.ghostY):hbCanAddRoom(hbLay(),U.ghostX,U.ghostY,U.ghostX+s[0],U.ghostY+s[1])}
+function hbStartAdd(){
+  var U=HBU;U.tab="Rooms";U.placing=null;U.moving=null;U.selected=null;U.selRoom=null;U.mergeFrom=null;U.movingRoom=null;U.addingRoom=true;U.msg="";
+  var s=hbGhostSize(),vc=U.cellPx>0?Math.floor((U.w/2-U.panX)/U.cellPx):HG.COLS/2,vr=U.cellPx>0?Math.floor((U.h/2-U.panY)/U.cellPx):HG.ROWS/2;
+  U.ghostX=vc-Math.floor(s[0]/2);U.ghostY=vr-Math.floor(s[1]/2);hbClampGhost();hbRender();hbCtl()}
+function hbSize(){
+  var U=HBU,cv=document.getElementById("hbcv"),c=document.getElementById("hbc");if(!cv||!U)return;
+  var w=cv.clientWidth,h=cv.clientHeight;if(w<10||h<10){setTimeout(hbSize,60);return}
+  var dpr=window.devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;c.style.width=w+"px";c.style.height=h+"px";U.w=w;U.h=h;U.dpr=dpr;
+  if(U.cellPx===0){
+    var l=hbLay(),bx=l.rooms.map(roomBox),minX=bx.length?Math.min.apply(null,bx.map(function(b){return b.x0})):0,minY=bx.length?Math.min.apply(null,bx.map(function(b){return b.y0})):0,maxX=bx.length?Math.max.apply(null,bx.map(function(b){return b.x1})):HG.COLS,maxY=bx.length?Math.max.apply(null,bx.map(function(b){return b.y1})):HG.ROWS;
+    var fit=Math.min(w/HG.COLS,h/HG.ROWS);U.cellPx=Math.max(fit,Math.min(140,Math.min(w/(maxX-minX+4),h/(maxY-minY+4))));
+    U.panX=w/2-(minX+maxX)/2*U.cellPx;U.panY=h/2-(minY+maxY)/2*U.cellPx;hbClampPan()}
+  hbRender()}
+window.addEventListener("resize",function(){if(HBU)hbSize();if(INU)inSize()});
+function hbClampPan(){var U=HBU,gw=HG.COLS*U.cellPx,gh=HG.ROWS*U.cellPx;U.panX=gw<=U.w?(U.w-gw)/2:Math.max(U.w-gw,Math.min(0,U.panX));U.panY=gh<=U.h?(U.h-gh)/2:Math.max(U.h-gh,Math.min(0,U.panY))}
+function hbPanZoom(cx,cy,px,py,z){
+  var U=HBU;if(U.cellPx<=0)return;var minC=Math.min(U.w/HG.COLS,U.h/HG.ROWS),nc=Math.max(minC,Math.min(140,U.cellPx*z)),k=nc/U.cellPx;
+  U.panX=cx-(cx-U.panX)*k+px;U.panY=cy-(cy-U.panY)*k+py;U.cellPx=nc;hbClampPan()}
+function hbTabIsFurn(){var t=HBU.tab;return t!=="Rooms"&&t!=="Floors"&&t!=="Doors"&&t!=="Walls"}
+
+function hbRender(){
+  var U=HBU;if(!U||!U.w)return;var c=document.getElementById("hbc");if(!c)return;var g=c.getContext("2d"),cell=U.cellPx;
+  g.setTransform(U.dpr,0,0,U.dpr,0,0);g.fillStyle="#A9C690";g.fillRect(0,0,U.w,U.h);
+  g.save();g.translate(U.panX,U.panY);
+  var L=hbLay(),plan=hgPlan(L),GW=HG.COLS*cell,GH=HG.ROWS*cell;
+  g.fillStyle="#B9D3A0";g.fillRect(0,0,GW,GH);g.strokeStyle="rgba(0,0,0,0.2)";g.lineWidth=2;g.strokeRect(0,0,GW,GH);
+  g.strokeStyle="rgba(0,0,0,0.063)";g.lineWidth=1;g.beginPath();for(var x=1;x<HG.COLS;x++){g.moveTo(x*cell,0);g.lineTo(x*cell,GH)}for(var y=1;y<HG.ROWS;y++){g.moveTo(0,y*cell);g.lineTo(GW,y*cell)}g.stroke();
+  if(U.level!==0){var refL=hbLevelOrNull(hbLayoutOf(U.p),U.level>0?U.level-1:U.level+1);
+    if(refL)refL.rooms.forEach(function(room){roomRects(room).forEach(function(rc){g.fillStyle="rgba(0,0,0,0.13)";g.fillRect(rc[0]*cell,rc[1]*cell,(rc[2]-rc[0])*cell,(rc[3]-rc[1])*cell);g.strokeStyle="rgba(0,0,0,0.33)";g.lineWidth=2;g.strokeRect(rc[0]*cell,rc[1]*cell,(rc[2]-rc[0])*cell,(rc[3]-rc[1])*cell)})})}
+  var names={};state.people.forEach(function(q){names[q.id]=String(q.name||"").split(" ")[0]});
+  hbDrawPlan(g,L,plan,cell,U.moving,U.level===0?hgFront(L):-1,names,U.level===0?hgFrontPair(L):-1,null);
+  if(U.addingRoom||U.movingRoom){var s=hbGhostSize(),ok=hbGhostOk(),col=ok?"47,179,107":"226,75,74";
+    g.fillStyle="rgba("+col+",0.35)";g.fillRect(U.ghostX*cell,U.ghostY*cell,s[0]*cell,s[1]*cell);g.strokeStyle="rgb("+col+")";g.lineWidth=cell*0.12;g.strokeRect(U.ghostX*cell,U.ghostY*cell,s[0]*cell,s[1]*cell)}
+  function edgeLine(code,style,wd,cap,dash){var dc=code>>1,ex=dc%64,ey=Math.floor(dc/64);g.beginPath();g.moveTo(ex*cell,ey*cell);if((code&1)===0)g.lineTo((ex+1)*cell,ey*cell);else g.lineTo(ex*cell,(ey+1)*cell);
+    g.strokeStyle=style;g.lineWidth=wd;g.lineCap=cap;g.setLineDash(dash||[]);g.stroke();g.setLineDash([])}
+  if(U.tab==="Walls")plan.open.forEach(function(oc){edgeLine(oc,"rgba(47,125,225,0.67)",cell*0.08,"butt",[cell*0.2,cell*0.15])});
+  if(U.tab==="Doors"&&U.selDoor>=0&&plan.doors.has(U.selDoor))edgeLine(U.selDoor,"rgba(47,125,225,0.8)",cell*0.3,"round");
+  var sr=U.selRoom,mfr=U.mergeFrom;
+  if(U.tab==="Rooms"&&mfr&&L.rooms.indexOf(mfr)>=0)hbMergeCandidates(L,mfr).forEach(function(o){roomRects(o).forEach(function(rc){g.fillStyle="rgba(255,152,0,0.33)";g.fillRect(rc[0]*cell,rc[1]*cell,(rc[2]-rc[0])*cell,(rc[3]-rc[1])*cell);g.strokeStyle="#FF9800";g.lineWidth=cell*0.1;g.strokeRect(rc[0]*cell,rc[1]*cell,(rc[2]-rc[0])*cell,(rc[3]-rc[1])*cell)})});
+  if(U.tab==="Rooms"&&sr&&L.rooms.indexOf(sr)>=0&&!U.movingRoom){roomRects(sr).forEach(function(rc){g.strokeStyle="#2F7DE1";g.lineWidth=cell*0.14;g.strokeRect(rc[0]*cell,rc[1]*cell,(rc[2]-rc[0])*cell,(rc[3]-rc[1])*cell)})}
+  if(U.tab==="Rooms"&&sr&&L.rooms.indexOf(sr)>=0&&!U.movingRoom&&!U.addingRoom){
+    var rzv=U.rz,ax0=rzv?rzv[0]:sr.x0,ay0=rzv?rzv[1]:sr.y0,ax1=rzv?rzv[2]:sr.x1,ay1=rzv?rzv[3]:sr.y1;
+    if(rzv){var okr=hbCanResizeRoom(L,sr,ax0,ay0,ax1,ay1),cr=okr?"47,179,107":"226,75,74";g.fillStyle="rgba("+cr+",0.3)";g.fillRect(ax0*cell,ay0*cell,(ax1-ax0)*cell,(ay1-ay0)*cell);g.strokeStyle="rgb("+cr+")";g.lineWidth=cell*0.12;g.strokeRect(ax0*cell,ay0*cell,(ax1-ax0)*cell,(ay1-ay0)*cell)}
+    var kr=Math.max(cell*0.34,11),mx=(ax0+ax1)/2*cell,my=(ay0+ay1)/2*cell;
+    [[ax0*cell,my],[ax1*cell,my],[mx,ay0*cell],[mx,ay1*cell]].forEach(function(kp){g.fillStyle="#fff";g.beginPath();g.arc(kp[0],kp[1],kr+3,0,7);g.fill();g.fillStyle="#2F7DE1";g.beginPath();g.arc(kp[0],kp[1],kr,0,7);g.fill()})}
+  var sel=U.selected;
+  if(sel&&sel!==U.moving&&hbTabIsFurn()&&HB.byId[sel.type]){var d=hbFdims(sel);g.strokeStyle="#2F7DE1";g.lineWidth=cell*0.12;g.strokeRect(sel.x*cell,sel.y*cell,d[0]*cell,d[1]*cell)}
+  g.restore()}
+
+// gestures: one finger drags the see-through room, a piece, a wall dot or the view; two fingers pinch
+function hbBindCanvas(){
+  var c=document.getElementById("hbc"),P={},G=null;
+  function pos(e){var r=c.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+  c.style.touchAction="none";
+  c.onpointerdown=function(e){
+    var U=HBU;try{c.setPointerCapture(e.pointerId)}catch(x){}
+    var q=pos(e);P[e.pointerId]=q;var ids=Object.keys(P);
+    if(ids.length===1){
+      var cp=U.cellPx>1?U.cellPx:1,sx=Math.floor((q.x-U.panX)/cp),sy=Math.floor((q.y-U.panY)/cp),sr=U.selRoom,L=hbLay();
+      var onSel=U.tab==="Rooms"&&!U.addingRoom&&sr&&roomHas(sr,sx,sy),handle=-1;
+      if(U.tab==="Rooms"&&!U.addingRoom&&sr&&L.rooms.indexOf(sr)>=0){
+        var hr=Math.max(cp*0.9,48),mx=U.panX+(sr.x0+sr.x1)/2*cp,my=U.panY+(sr.y0+sr.y1)/2*cp,pts=[U.panX+sr.x0*cp,my,U.panX+sr.x1*cp,my,mx,U.panY+sr.y0*cp,mx,U.panY+sr.y1*cp],best=hr;
+        for(var k=0;k<4;k++){var d=Math.hypot(q.x-pts[k*2],q.y-pts[k*2+1]);if(d<best){best=d;handle=k}}}
+      var fd=null;if(hbTabIsFurn()&&!U.placing&&!U.moving)fd=hbFurnAt(L,sx,sy);
+      if(fd&&fd.type.indexOf("stairs")===0)fd=null;
+      G={sx:q.x,sy:q.y,lx:q.x,ly:q.y,cp:cp,sr:sr,onSel:onSel,handle:handle,fd:fd,fx0:fd?fd.x:0,fy0:fd?fd.y:0,past:false,multi:false,mode:"",totX:0,totY:0,dragX:0,dragY:0,baseX:0,baseY:0}
+    }else if(G){G.multi=true;G.past=true;G.mode="zoom";G.lastD=null}};
+  c.onpointermove=function(e){
+    var U=HBU;if(!G||!P[e.pointerId])return;var q=pos(e),old=P[e.pointerId];P[e.pointerId]=q;var ids=Object.keys(P);
+    if(ids.length>=2){
+      var a=P[ids[0]],b=P[ids[1]],d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
+      if(G.lastD!=null){hbPanZoom(cx,cy,cx-G.lcx,cy-G.lcy,d/G.lastD);hbRender()}
+      G.lastD=d;G.lcx=cx;G.lcy=cy;return}
+    var dx=q.x-old.x,dy=q.y-old.y;
+    if(!G.past){G.totX+=dx;G.totY+=dy;
+      if(Math.hypot(G.totX,G.totY)>8){G.past=true;
+        if(G.handle>=0&&G.sr){G.mode="resize";G.dragX=G.totX;G.dragY=G.totY}
+        else if(G.fd){G.mode="furn";U.selected=G.fd;U.msg="";G.dragX=G.totX;G.dragY=G.totY;hbCtl()}
+        else if(U.addingRoom||G.onSel){G.mode="room";if(G.onSel&&G.sr){U.movingRoom=G.sr;U.ghostX=G.sr.x0;U.ghostY=G.sr.y0}G.baseX=U.ghostX;G.baseY=U.ghostY;G.dragX=G.totX;G.dragY=G.totY}
+        else G.mode="pan";
+        if(G.mode==="pan"){hbPanZoom(q.x,q.y,G.totX,G.totY,1);hbRender();return}
+      }else return}
+    else if(G.mode!=="pan"){G.dragX+=dx;G.dragY+=dy}
+    var cp=G.cp;
+    if(G.mode==="resize"){var sr=G.sr,dxc=Math.round(G.dragX/cp),dyc=Math.round(G.dragY/cp),n0=sr.x0,m0=sr.y0,n1=sr.x1,m1=sr.y1;
+      if(G.handle===0)n0=Math.max(0,Math.min(sr.x1-2,sr.x0+dxc));else if(G.handle===1)n1=Math.max(sr.x0+2,Math.min(HG.COLS,sr.x1+dxc));else if(G.handle===2)m0=Math.max(0,Math.min(sr.y1-2,sr.y0+dyc));else m1=Math.max(sr.y0+2,Math.min(HG.ROWS,sr.y1+dyc));
+      U.rz=[n0,m0,n1,m1];hbRender()}
+    else if(G.mode==="furn"){var f=G.fd;if(f){var nx=G.fx0+Math.round(G.dragX/cp),ny=G.fy0+Math.round(G.dragY/cp);if((nx!==f.x||ny!==f.y)&&hbTryChange(hbLay(),f,nx,ny,f.rot,f.sw,f.sh))hbRender()}}
+    else if(G.mode==="room"){U.ghostX=G.baseX+Math.round(G.dragX/cp);U.ghostY=G.baseY+Math.round(G.dragY/cp);hbClampGhost();hbRender()}
+    else if(G.mode==="pan"){hbPanZoom(q.x,q.y,dx,dy,1);hbRender()}};
+  function up(e){
+    var U=HBU;if(!U||!G||!P[e.pointerId])return;var q=pos(e);delete P[e.pointerId];
+    if(Object.keys(P).length>0){return}
+    var g=G;G=null;var p=U.p;
+    if(!g.past&&!g.multi&&e.type==="pointerup"){hbTap(q.x,q.y);return}
+    if(g.mode==="furn"&&g.fd&&(g.fd.x!==g.fx0||g.fd.y!==g.fy0))hbChanged();
+    var rzf=U.rz;
+    if(rzf){var sr=g.sr;
+      if(sr&&(rzf[0]!==sr.x0||rzf[1]!==sr.y0||rzf[2]!==sr.x1||rzf[3]!==sr.y1)){
+        if(!hbCanResizeRoom(hbLay(),sr,rzf[0],rzf[1],rzf[2],rzf[3]))U.msg="It can't go that size. Furniture or another room is in the way.";
+        else{var diff=(rzf[2]-rzf[0])*(rzf[3]-rzf[1])-(sr.x1-sr.x0)*(sr.y1-sr.y0);
+          if(diff>0&&!hbPay(p,diff*HG.CELL_PRICE))U.msg="Not enough money: that costs "+money(diff*HG.CELL_PRICE);
+          else{if(diff<0)hbRefund(p,-diff*HG.CELL_PRICE*0.5);hbResizeRoom(hbLay(),sr,rzf[0],rzf[1],rzf[2],rzf[3]);U.msg="";U.rz=null;hbChanged();return}}}
+      U.rz=null}
+    var mr=U.movingRoom;
+    if(mr&&!U.addingRoom){if(hbCanMoveRoom(hbLay(),mr,U.ghostX,U.ghostY)){hbMoveRoom(hbLay(),mr,U.ghostX,U.ghostY);U.msg="";U.movingRoom=null;hbChanged();return}else U.msg="The room can't go there. It has to touch the house and not overlap other rooms.";U.movingRoom=null}
+    hbRender();hbCtl()}
+  c.onpointerup=up;c.onpointercancel=up}
+
+function hbTap(px,py){
+  var U=HBU,p=U.p,cell=U.cellPx;if(cell<=0)return;
+  var cx=Math.floor((px-U.panX)/cell),cy=Math.floor((py-U.panY)/cell);
+  if(cx<0||cx>=HG.COLS||cy<0||cy>=HG.ROWS)return;
+  var L=hbLay(),mv=U.moving,pl=U.placing;
+  if(U.tab==="Rooms"){
+    if(U.addingRoom){var s=hbGhostSize();U.ghostX=cx-Math.floor(s[0]/2);U.ghostY=cy-Math.floor(s[1]/2);hbClampGhost()}
+    else{var ri=hgRoomAt(L,cx,cy),mf=U.mergeFrom;
+      if(mf&&L.rooms.indexOf(mf)>=0){var target=ri>=0?L.rooms[ri]:null;
+        if(!target||target===mf){U.mergeFrom=null;U.msg="Merge cancelled"}
+        else if(hgSharedLen(mf,target)<=0)U.msg="That room doesn't touch this one. Tap a room next to it, or Cancel.";
+        else{hbMergeRooms(L,mf,target);U.selRoom=mf;U.mergeFrom=null;U.msg="Merged into one room ("+roomArea(mf)+" squares). Use Split apart to undo it.";hbChanged();return}}
+      else{U.mergeFrom=null;U.selRoom=ri>=0?L.rooms[ri]:null;U.msg=""}}}
+  else if(U.tab==="Doors"||U.tab==="Walls"){
+    var fx=(px-U.panX)/cell,fy=(py-U.panY)/cell,vx=Math.round(fx),dv=Math.abs(fx-vx),vy=Math.floor(fy),hy=Math.round(fy),dh=Math.abs(fy-hy),hx=Math.floor(fx),vc=vEdge(vx,vy),hc=hEdge(hx,hy);
+    var vOk=dv<0.6&&vx>=0&&vx<=HG.COLS&&vy>=0&&vy<HG.ROWS&&hgWallValid(L,vc),hOk=dh<0.6&&hy>=0&&hy<=HG.ROWS&&hx>=0&&hx<HG.COLS&&hgWallValid(L,hc);
+    var code=(vOk&&(!hOk||dv<=dh))?vc:hOk?hc:-1,plan=hgPlan(L);
+    if(U.tab==="Walls"){var res=code<0?null:hbToggleOpen(L,code,U.wallWhole);
+      if(res==null)U.msg="Tap a wall between two rooms (or a dotted blue line to put a wall back).";else{U.msg=res?"Wall opened":"Wall put back";hbChanged();return}}
+    else if(code<0)U.msg="Tap right on a wall to add a door, or on a door to select it.";
+    else if(U.level!==0&&!plan.doors.has(code)&&hgExterior(L,code))U.msg="Only the ground floor can have an outside door.";
+    else if(plan.open.has(code))U.msg="That wall is open. Put it back in the Walls tab first.";
+    else if(plan.doors.has(code)){U.selDoor=code;U.msg=""}
+    else{hbToggleDoor(L,code);U.selDoor=code;U.msg="Door added";hbChanged();return}}
+  else if(U.tab==="Floors"){var ri2=hgRoomAt(L,cx,cy);
+    if(ri2>=0){var r=L.rooms[ri2];if(r.floor!==U.floorSel||r.color!==U.colorSel){
+      if(hbPay(p,HB.FLOOR_PRICE)){r.floor=U.floorSel;r.color=U.colorSel;U.msg=HG.roomTypes[Math.max(0,Math.min(HG.roomTypes.length-1,r.type))]+" floor changed";hbChanged();return}else U.msg="Not enough money"}}}
+  else if(mv){var d=hbFdims(mv),nx=cx-Math.floor(d[0]/2),ny=cy-Math.floor(d[1]/2);
+    if(hbTryChange(L,mv,nx,ny,mv.rot,mv.sw,mv.sh)){U.moving=null;U.msg="";hbChanged();return}else U.msg="It doesn't fit there"}
+  else if(pl){var d2=hbDims(pl,U.placeRot),nx2=cx-Math.floor(d2[0]/2),ny2=cy-Math.floor(d2[1]/2);
+    if(hbIsUp(pl.id)){var prob=hbStairsProblem(p,U.level,nx2,ny2,U.placeRot,pl.id);
+      if(prob)U.msg=prob;else if(!hbPay(p,pl.price))U.msg="Not enough money for the stairs";
+      else{var sf=hbAddStairs(p,U.level,nx2,ny2,U.placeRot,pl.id);U.placing=null;U.selected=sf;U.msg="Placed the stairs. The other end is on the floor above (a landing was built there if it had no room).";hbChanged();return}}
+    else if(!hbCanPlace(L,pl,nx2,ny2,U.placeRot,null))U.msg="It doesn't fit there";
+    else if(!hbPay(p,pl.price))U.msg="Not enough money for the "+pl.label.toLowerCase();
+    else{var f=newFurn(pl.id,nx2,ny2,U.placeRot);layAdd(L,f);L.plan=null;U.placing=null;U.selected=f;U.msg="Placed the "+pl.label.toLowerCase();hbChanged();return}}
+  else{U.selected=hbFurnAt(L,cx,cy);U.msg=""}
+  hbRender();hbCtl()}
+
+function hbBtn(label,a,v,on){return '<button class="ob'+(on?" on":"")+'" data-a="'+a+'"'+(v!=null?' data-v="'+v+'"':'')+'>'+label+'</button>'}
+function hbRow(h){return '<div class="hbrow">'+h+'</div>'}
+function hbCtl(){
+  var U=HBU;if(!U)return;var p=U.p,L=hbLay(),h="",sel=U.selected,pl=U.placing,mv=U.moving,sr=U.selRoom;
+  h+='<label class="hbrow" style="gap:8px;font-size:13px"><input type="checkbox" data-a="free"'+(hbFree()?" checked":"")+'> Free building (for testing)</label>';
+  if(U.msg)h+='<div class="s" style="color:#6aa3ff">'+escapeHtml(U.msg)+'</div>';
+  if(U.tab==="Rooms"){
+    var gs=hbGhostSize(),gw=gs[0],gh=gs[1];
+    h+=hbRow(HG.roomTypes.map(function(nm,i){return hbBtn(nm,"rtype",i,U.roomType===i)}).join(""));
+    if(U.addingRoom){var ok=hbGhostOk(),cost=hbRoomCost(gw,gh);
+      h+='<div class="s">Drag with one finger or tap to place the '+gw+'×'+gh+' '+HG.roomTypes[U.roomType].toLowerCase()+'. '+(ok?"Green means it fits.":"Red means it can't go there: it has to touch the house and not overlap a room.")+'</div>';
+      h+=hbRow(hbBtn("Place room  "+(hbFree()?"free":money(cost)),"rplace",null,true)+hbBtn("Cancel","rcancel"))}
+    else{
+      h+=hbRow(hbBtn("Add "+HG.roomTypes[U.roomType].toLowerCase()+" "+gw+"×"+gh,"radd",null,true));
+      if(sr&&L.rooms.indexOf(sr)>=0){
+        h+='<div class="s">'+HG.roomTypes[Math.max(0,Math.min(HG.roomTypes.length-1,sr.type))]+' ('+(sr.x1-sr.x0)+'×'+(sr.y1-sr.y0)+') is selected. Drag inside it to move it. Drag the blue dots on its walls to make it bigger or smaller ('+money(HG.CELL_PRICE)+' per square added, half back for squares removed).</div>';
+        h+=hbRow(hbBtn("Remove room","rremove")+(U.mergeFrom===sr?hbBtn("Cancel merge","mcancel"):hbBtn("Merge…","merge"))+(sr.extra.length?hbBtn("Split apart","split"):""))}
+      else h+='<div class="s">Tap a room to select it. Then drag it to move it, or drag the blue dots on its walls to resize it. Doors appear on their own between rooms that share a wall.</div>'}}
+  else if(U.tab==="Walls"){
+    h+='<div class="s">Tap a wall between two rooms to take it out for an open floor plan. Tap the dotted blue line to put it back. Free.</div>';
+    h+=hbRow(hbBtn("Whole wall","wwhole",1,U.wallWhole)+hbBtn("One piece","wwhole",0,!U.wallWhole))}
+  else if(U.tab==="Doors"){
+    var sd=U.selDoor,plan=hgPlan(L);
+    if(sd>=0&&plan.doors.has(sd)){
+      var ext=hgExterior(L,sd),isFront=hgFront(L)===sd||hgFrontPair(L)===sd;
+      h+='<div>'+(isFront?(hgFrontPair(L)>=0?"These are the double front doors. People come and go through them.":"This is the front door. People come and go through it."):ext?"An outside door.":"A door between two rooms.")+'</div>';
+      var b="";if(ext&&!isFront)b+=hbBtn("Make front door","dfront",null,true);
+      if(isFront&&U.level===0){if(hgFrontPair(L)<0)b+=hbBtn("Make double doors","ddouble",null,true);else b+=hbBtn("Single door","dsingle")}
+      b+=hbBtn("Remove door","dremove")+hbBtn("Done","ddone");h+=hbRow(b)}
+    else h+='<div class="s">Tap a wall to add a door. Tap a door to select it, then remove it or make it the front door. The front door is drawn brown. Doors are free.</div>'}
+  else if(U.tab==="Floors"){
+    h+='<div class="s">Pick a floor and a color, then tap a room. Each room costs '+money(HB.FLOOR_PRICE)+'.</div>';
+    h+=hbRow(HB.floors.map(function(fl,i){return hbBtn(fl.name,"fsel",i,U.floorSel===i)}).join(""));
+    h+='<div class="s">Color</div><div class="hbrow" style="align-items:center">';
+    for(var i=-1;i<HB.palette.length;i++){var base=i<0?HB.floors[U.floorSel].color:HB.palette[i];h+='<span class="hbsw'+(U.colorSel===i?" on":"")+'" data-a="fcol" data-v="'+i+'" style="background:'+base+'">'+(i<0?"A":"")+'</span>'}
+    h+='</div><div class="s">'+(U.colorSel<0?"Color: the floor's own color (A)":"Color picked")+'</div>'}
+  else if(mv){h+=hbRow('<span>Tap where to put it.</span>'+hbBtn("Cancel","mvcancel"))}
+  else if(pl){h+=hbRow('<span style="align-self:center">'+escapeHtml(pl.label)+': tap a spot in the house.</span>'+hbBtn("Turn","pturn")+hbBtn("Cancel","pcancel"))}
+  else if(sel&&HB.byId[sel.type]){
+    var t=HB.byId[sel.type],isSt=t.id.indexOf("stairs")===0;
+    h+=hbRow('<b style="align-self:center">'+escapeHtml(t.label)+'</b>'+(!isSt?hbBtn("Turn","fturn")+hbBtn("Move","fmove"):"")+hbBtn("Sell "+(hbFree()?"":money(hbWorth(sel)*0.5)),"fsell"));
+    var lim=HB.rz[t.id];
+    if(lim){var cs=hbCurSize(sel),cw=cs[0],ch=cs[1];
+      h+=hbRow('<span class="s" style="align-self:center">Size '+cw+'×'+ch+':</span>'+(lim[0]<lim[1]?hbBtn("− Length","fsz","-1,0")+hbBtn("+ Length","fsz","1,0"):"")+(lim[2]<lim[3]?hbBtn("− Depth","fsz","0,-1")+hbBtn("+ Depth","fsz","0,1"):""))}
+    var slots=hbSleepSlots(t.id);
+    if(slots>0){var fam=hbResidents(p).filter(function(r){return t.id!=="crib"||hbCribAge(r.age||25)});
+      for(var k=0;k<slots;k++){var who=hbSleeperAt(L,sel.uid,k);
+        h+='<div class="s">'+(slots===1?"Who sleeps here?":k===0?"Left side: who sleeps here?":"Right side: who sleeps here?")+'</div>';
+        h+=hbRow(hbBtn("Nobody","bed",k+"|-1",who==null)+fam.map(function(r){return hbBtn(escapeHtml(String(r.name).split(" ")[0]),"bed",k+"|"+r.id,who===r.id)}).join(""))}}}
+  else h+='<div class="s">Pick furniture below, then tap a spot in the house. Press and drag any piece to move it, or tap it to turn or sell it. Pinch to zoom, drag to move around.</div>';
+  var tabs=["Rooms","Doors","Walls","Floors"].concat(FCATS);
+  h+=hbRow(tabs.map(function(n){return hbBtn(n,"tab",n,U.tab===n)}).join(""));
+  if(hbTabIsFurn()){
+    h+=hbRow(HB.types.filter(function(t){return t.cat===U.tab&&!t.hidden}).map(function(t){return '<button class="ob'+(pl&&pl.id===t.id?" on":"")+'" data-a="pick" data-v="'+t.id+'"><canvas class="hbth" data-id="'+t.id+'" width="40" height="40"></canvas>'+escapeHtml(t.label)+'  '+(hbFree()?"free":money(t.price))+'</button>'}).join(""));
+    if(U.tab==="Living")h+='<div class="s">Tip: a game console next to the TV lets your gamers play at home.</div>'}
+  var el=document.getElementById("hbctl");el.innerHTML=h;
+  Array.prototype.forEach.call(el.querySelectorAll("canvas.hbth"),function(c){hbThumbDraw(c,c.getAttribute("data-id"))});
+  el.onclick=hbCtlClick;
+  var fr=el.querySelector('[data-a="free"]');if(fr)fr.onchange=function(){if(!state.set)state.set={};state.set.freeBuild=fr.checked;save();hbTop();hbCtl()}}
+function hbCtlClick(e){
+  var U=HBU,b=e.target.closest("[data-a]");if(!b||b.tagName==="INPUT")return;var a=b.dataset.a,v=b.dataset.v,p=U.p,L=hbLay(),sel=U.selected,sr=U.selRoom;
+  switch(a){
+    case "rtype":U.roomType=+v;break;
+    case "rsize":U.roomSize=+v;if(U.addingRoom)hbClampGhost();break;
+    case "rturn":U.roomTurn=!U.roomTurn;if(U.addingRoom)hbClampGhost();break;
+    case "radd":hbStartAdd();return;
+    case "rcancel":U.addingRoom=false;U.msg="";break;
+    case "rplace":{var s=hbGhostSize(),cost=hbRoomCost(s[0],s[1]);
+      if(!hbGhostOk())U.msg="It can't go there. Move the green box so it touches the house.";
+      else if(!hbPay(p,cost))U.msg="Not enough money: that room costs "+money(cost);
+      else{U.selRoom=hbAddRoom(L,U.roomType,U.ghostX,U.ghostY,U.ghostX+s[0],U.ghostY+s[1]);U.addingRoom=false;U.msg="Added a "+HG.roomTypes[U.roomType].toLowerCase();hbChanged();return}break}
+    case "rremove":{if(L.rooms.length<=1){U.msg="A home needs at least one room";break}
+      var gone=hbRemoveRoom(L,sr),back=roomArea(sr)*HG.CELL_PRICE*0.5;gone.forEach(function(f){var t=HB.byId[f.type];if(t)back+=t.price*0.5});
+      hbRefund(p,back);U.selRoom=null;U.msg=hbFree()?"Removed the room":"Removed the room and got back "+money(back);hbChanged();return}
+    case "mcancel":U.mergeFrom=null;U.msg="";break;
+    case "merge":if(!hbMergeCandidates(L,sr).length)U.msg="No room touches this one. Rooms have to share a wall to be merged.";else{U.mergeFrom=sr;U.msg="Now tap the room you want to join to this one (the ones you can pick glow orange)."}break;
+    case "split":{var n=hbSplitRoom(L,sr);U.msg="Split into "+(n+1)+" rooms";hbChanged();return}
+    case "wwhole":U.wallWhole=v==="1";break;
+    case "dfront":hbMakeSingle(L);L.front=U.selDoor;U.msg="That's the front door now";hbChanged();return;
+    case "ddouble":if(hbMakeDouble(L)){U.msg="Double front doors";hbChanged();return}U.msg="No room beside the front door on that wall.";break;
+    case "dsingle":hbMakeSingle(L);U.msg="Single front door";hbChanged();return;
+    case "dremove":{var pr=hgFrontPair(L);hbMakeSingle(L);if(U.selDoor!==pr)hbToggleDoor(L,U.selDoor);U.selDoor=-1;U.msg="Door removed";hbChanged();return}
+    case "ddone":U.selDoor=-1;break;
+    case "fsel":U.floorSel=+v;break;
+    case "fcol":U.colorSel=+v;break;
+    case "mvcancel":U.moving=null;break;
+    case "pturn":U.placeRot=(U.placeRot+1)%4;break;
+    case "pcancel":U.placing=null;U.msg="";break;
+    case "fturn":if(hbTryChange(L,sel,sel.x,sel.y,(sel.rot+1)%4,sel.sw,sel.sh)){U.msg="";hbChanged();return}U.msg="No room to turn it here";break;
+    case "fmove":U.moving=sel;U.msg="";break;
+    case "fsell":{var t=HB.byId[sel.type];hbRefund(p,hbWorth(sel)*0.5);
+      if(t.id.indexOf("stairs")===0)hbRemoveStairs(p,U.level,sel);else{layDropSleepers(L,sel.uid);L.furn.splice(L.furn.indexOf(sel),1)}
+      L.plan=null;U.selected=null;U.msg="Sold the "+t.label.toLowerCase();hbChanged();return}
+    case "fsz":{var t2=HB.byId[sel.type],lim=HB.rz[t2.id],d=v.split(",").map(Number),cs=hbCurSize(sel),nw=cs[0]+d[0],nh=cs[1]+d[1];
+      if(nw<lim[0]||nw>lim[1]||nh<lim[2]||nh>lim[3]){U.msg="That's as "+((nw>cs[0]||nh>cs[1])?"big":"small")+" as it goes.";break}
+      var oldF=hbSizeFactor(sel);
+      if(!hbCanPlace(L,t2,sel.x,sel.y,sel.rot,sel,nw,nh)){U.msg="No room to change it here. Move it somewhere roomier first.";break}
+      var diff=t2.price*((nw*nh)/(t2.w*t2.h)-oldF);
+      if(diff>0&&!hbPay(p,diff)){U.msg="Not enough money: that costs "+money(diff)+" more";break}
+      if(diff<0)hbRefund(p,-diff*0.5);sel.sw=nw===t2.w?0:nw;sel.sh=nh===t2.h?0:nh;L.plan=null;U.msg="Now "+nw+"×"+nh;hbChanged();return}
+    case "bed":{var pr2=v.split("|"),k=+pr2[0],cid=+pr2[1];if(cid<0)hbClearSlot(L,sel.uid,k);else hbAssignSleeper(L,cid,sel.uid,k);hbChanged();return}
+    case "tab":U.tab=v;U.placing=null;U.moving=null;U.addingRoom=false;U.movingRoom=null;U.msg="";
+      if(v==="Rooms"||v==="Floors"||v==="Doors"||v==="Walls")U.selected=null;
+      if(v!=="Rooms"){U.selRoom=null;U.mergeFrom=null}if(v!=="Doors")U.selDoor=-1;break;
+    case "pick":U.placing=HB.byId[v];U.placeRot=0;U.selected=null;U.moving=null;U.msg="";break}
+  hbRender();hbCtl()}
+
+// ---- Inside view (port of Android HomeInside.kt) ----
+var INU=null,INX=[1,-1,0,0],INY=[0,0,1,-1];
+function inTurnTo(cur,target,maxStep){var d=(((target-cur)%360)+540)%360-180;return Math.abs(d)<=maxStep?target:cur+(d>0?maxStep:-maxStep)}
+function inFurnCells(f){
+  var t=HB.byId[f.type];if(!t)return [];var d=hbFdims(f),out=[];
+  for(var dy=0;dy<d[1];dy++)for(var dx=0;dx<d[0];dx++){var x=f.x+dx,y=f.y+dy;if(x>=0&&x<HG.COLS&&y>=0&&y<HG.ROWS)out.push(y*HG.COLS+x)}return out}
+function inPlan0(layout,idx){return layout.furn.some(function(f){var t=HB.byId[f.type];return t&&!t.rug&&inFurnCells(f).indexOf(idx)>=0})}
+function inSettle(w,layout,solid,dt){
+  var ix=Math.max(0,Math.min(HG.COLS-1,Math.floor(w.x))),iy=Math.max(0,Math.min(HG.ROWS-1,Math.floor(w.y))),idx=iy*HG.COLS+ix;
+  var f=layout.furn.filter(function(z){var t=HB.byId[z.type];return t&&!t.rug&&z.type.indexOf("stairs")!==0&&inFurnCells(z).indexOf(idx)>=0})[0];
+  if(f&&hbSleepSlots(f.type)>0){w.pose="sleep";w.face=f.rot*90;var ux=[0,1,0,-1][f.rot%4],uy=[-1,0,1,0][f.rot%4];w.hx=ix+ux+0.5;w.hy=iy+uy+0.5}
+  else if(f){w.pose="sit";w.face=f.rot*90;w.hx=w.x;w.hy=w.y}
+  else{w.pose="stand";w.hx=w.x;w.hy=w.y;
+    for(var d=0;d<4;d++){var nx=ix+INX[d],ny=iy+INY[d];if(nx<0||ny<0||nx>=HG.COLS||ny>=HG.ROWS)continue;var ni=ny*HG.COLS+nx;
+      if(solid[ni]&&inPlan0(layout,ni)){w.wantFace=Math.atan2(-INX[d],INY[d])*180/Math.PI;break}}
+    w.face=inTurnTo(w.face,w.wantFace,600*dt)}}
+function inWalkPath(plan,solid,from,goals,allow){
+  if(goals.has(from))return [];
+  var n=HG.COLS*HG.ROWS,prev=new Int16Array(n).fill(-2),q=[from],qi=0;prev[from]=-1;
+  while(qi<q.length){var cur=q[qi++],cx=cur%HG.COLS,cy=Math.floor(cur/HG.COLS);
+    for(var d=0;d<4;d++){var nx=cx+INX[d],ny=cy+INY[d];if(nx<0||ny<0||nx>=HG.COLS||ny>=HG.ROWS)continue;var ni=ny*HG.COLS+nx;
+      if(prev[ni]!==-2)continue;var rn=plan.grid[ni];if(rn<0)continue;if(solid[ni]&&!(allow&&allow.has(ni)))continue;
+      if(rn!==plan.grid[cur]){var code=d===0?vEdge(cx+1,cy):d===1?vEdge(cx,cy):d===2?hEdge(cx,cy+1):hEdge(cx,cy);if(!plan.doors.has(code)&&!plan.open.has(code))continue}
+      prev[ni]=cur;
+      if(goals.has(ni)){var out=[],at=ni;while(at!==from&&at>=0){out.push(at);at=prev[at]}out.reverse();return out}
+      q.push(ni)}}
+  return null}
+function inDoorCell(layout){
+  var code=hgFront(layout);if(code>=0){var i=hgInsideCell(layout,code);if(i>=0)return i}
+  var r=layout.rooms[0];if(!r)return 0;var m=roomMain(r);return (m[1]+Math.floor((m[3]-m[1])/2))*HG.COLS+(m[0]+Math.floor((m[2]-m[0])/2))}
+function inCellIndex(plan,solid,x,y,needFree){if(x<0||y<0||x>=HG.COLS||y>=HG.ROWS)return -1;var i=y*HG.COLS+x;if(plan.grid[i]<0)return -1;if(needFree&&solid[i])return -1;return i}
+function inShuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function inWalkToSpot(plan,solid,from,spots,taken){
+  var sh=inShuffle(spots);
+  for(var k=0;k<sh.length;k++){var sp=sh[k],e=inCellIndex(plan,solid,sp.ex,sp.ey,true);if(e<0)continue;var target=-1;
+    if(sp.cx>=0){target=inCellIndex(plan,solid,sp.cx,sp.cy,false);if(target<0)continue}
+    if(taken.has(target>=0?target:e))continue;
+    var p=inWalkPath(plan,solid,from,new Set([e]),null);if(!p)continue;if(target>=0)p.push(target);return p}
+  return null}
+function inBedVia(f,slot){
+  var own=hbSleepSpots(f,slot)[0];if(!own)return [];var out=[];
+  for(var k=0;k<hbSleepSlots(f.type);k++){if(k===slot)continue;hbSleepSpots(f,k).forEach(function(o){out.push({cx:own.cx,cy:own.cy,ex:o.ex,ey:o.ey})})}return out}
+function inSpotsFor(f){var s=hbSitSpots(f);if(s.length)return s;if(hbSleepSlots(f.type)>0)return [];return hbStandSpots(f)}
+function inWants(act){
+  function has(){for(var i=0;i<arguments.length;i++)if(act.indexOf(arguments[i])>=0)return true;return false}
+  if(has("working from home"))return ["ochair","desk","pc"];
+  if(has("shower"))return ["shower","hottub","tub"];
+  if(has("online","video game","gaming","console"))return ["sofa","sofa_l","sectional","chaise","loveseat","recliner","armchair","console","tv"];
+  if(has("watching","movie","show","tv"))return ["sofa","sofa_l","sectional","chaise","loveseat","recliner","armchair","tv"];
+  if(has("toilet","bathroom","brush","wash"))return ["toilet","sink","dsink"];
+  if(has("bath"))return ["tub","hottub","toilet","sink"];
+  if(has("cook","kitchen","bak"))return ["stove","counter","counter1","island","ksink","fridge"];
+  if(has("eat","meal","breakfast","lunch","dinner","snack"))return ["chair","stool","bench_k","dtable","dtable_r","dtable_l","fridge"];
+  if(has("read","book"))return ["armchair","recliner","bookshelf","ofshelf","loveseat","sofa"];
+  if(has("exercis","workout","working out","bike","run","jog"))return ["bike","tread","weights"];
+  if(has("music","guitar","piano"))return ["piano","sofa","armchair"];
+  if(has("relax","chat","hang","talk","social"))return ["sofa","sofa_l","sectional","chaise","loveseat","armchair","recliner","coffee"];
+  if(has("study","stud","homework","work"))return ["ochair","chair","dtable","dtable_l","bookshelf"];
+  return []}
+function inBuildLv(l){
+  var g=new Array(HG.COLS*HG.ROWS).fill(false);
+  l.furn.forEach(function(f){var t=HB.byId[f.type];if(!t||t.rug)return;inFurnCells(f).forEach(function(ci){g[ci]=true})});
+  var base=hgPlan(l),extra=new Set(base.open);
+  l.furn.forEach(function(f){if(f.type.indexOf("stairs")!==0)return;
+    inFurnCells(f).forEach(function(ci){var cx=ci%HG.COLS,cy=Math.floor(ci/HG.COLS);
+      for(var d=0;d<4;d++){var nx=cx+INX[d],ny=cy+INY[d];if(nx<0||ny<0||nx>=HG.COLS||ny>=HG.ROWS)continue;var rn=base.grid[ny*HG.COLS+nx];if(rn<0||rn===base.grid[ci])continue;
+        extra.add(d===0?vEdge(cx+1,cy):d===1?vEdge(cx,cy):d===2?hEdge(cx,cy+1):hEdge(cx,cy))}})});
+  return {layout:l,plan:{grid:base.grid,doors:base.doors,blocked:base.blocked,open:extra},solid:g}}
+function inStepOff(w,lv,far){
+  var best=-1,bd=far?-1e18:1e18,ox=w.x,oy=w.y;
+  lv.layout.furn.forEach(function(f){if(f.type.indexOf("stairs")!==0)return;
+    inFurnCells(f).forEach(function(ci){var sx=ci%HG.COLS,sy=Math.floor(ci/HG.COLS);
+      for(var d=0;d<4;d++){var nx=sx+INX[d],ny=sy+INY[d];if(nx<0||ny<0||nx>=HG.COLS||ny>=HG.ROWS)continue;var ni=ny*HG.COLS+nx;
+        if(lv.solid[ni]||lv.plan.grid[ni]<0)continue;
+        if(far){var room=lv.plan.grid[ni],rt=lv.layout.rooms[room]?lv.layout.rooms[room].type:-1,landing=room===lv.plan.grid[ci]||rt===6,sc=Math.hypot(nx+0.5-ox,ny+0.5-oy)+(landing?3:0);if(sc>bd){bd=sc;best=ni}}
+        else{var dd=Math.hypot(nx+0.5-w.x,ny+0.5-w.y);if(dd<bd){bd=dd;best=ni}}}})});
+  if(best>=0){w.x=(best%HG.COLS)+0.5;w.y=Math.floor(best/HG.COLS)+0.5}}
+function inStairCells(l,up){var out=[];l.furn.forEach(function(f){if(up?hbIsUp(f.type):hbIsDn(f.type))out=out.concat(inFurnCells(f))});return out}
+function inTargetLevel(w,levels,layoutOf){
+  if(levels.length<2)return w.level;
+  var act=w.act.toLowerCase(),sleeping=act.indexOf("sleep")>=0||act.indexOf("nap")>=0||(w.p.energy!=null&&w.p.energy<12);
+  var order=levels.slice().sort(function(a,b){return Math.abs(a-w.level)-Math.abs(b-w.level)}),i;
+  if(sleeping){var baby=hbCribAge(w.p.age||25);
+    if(baby)for(i=0;i<order.length;i++)if(layoutOf(order[i]).furn.some(function(f){return f.type==="crib"}))return order[i];
+    for(i=0;i<order.length;i++){var lay=layoutOf(order[i]),v=lay.sleepers.get(w.p.id);if(v){var ff=hbFindFurn(lay,v[0]);if(ff&&(ff.type!=="crib"||baby))return order[i]}}
+    for(i=0;i<order.length;i++)if(layoutOf(order[i]).furn.some(function(f){return hbSleepSlots(f.type)>0&&(f.type!=="crib"||baby)}))return order[i];
+    return w.level}
+  var wants=inWants(act);if(!wants.length)return w.level;
+  for(i=0;i<order.length;i++)if(layoutOf(order[i]).furn.some(function(f){return wants.indexOf(f.type)>=0}))return order[i];
+  return w.level}
+function inCell(w){return Math.max(0,Math.min(HG.ROWS-1,Math.floor(w.y)))*HG.COLS+Math.max(0,Math.min(HG.COLS-1,Math.floor(w.x)))}
+function inChoose(w,layout,plan,solid,others){
+  var act=w.act.toLowerCase(),from=inCell(w),taken=new Set();
+  others.forEach(function(o){if(o===w)return;taken.add(o.path.length?o.path[o.path.length-1]:inCell(o))});
+  var sleeping=act.indexOf("sleep")>=0||act.indexOf("nap")>=0||(w.p.energy!=null&&w.p.energy<12),i,p;
+  if(sleeping&&w.task==="sleep"&&w.pose==="sleep"){w.wait=25+Math.random()*15;return []}
+  if(!sleeping&&w.task==="busy"&&w.pose==="sit"){w.wait=20+Math.random()*15;return []}
+  if(sleeping){w.task="sleep";w.wait=25+Math.random()*15;
+    var baby=hbCribAge(w.p.age||25),hasCrib=baby&&layout.furn.some(function(f){return f.type==="crib"}),mine=layout.sleepers.get(w.p.id);
+    if(mine){var f=hbFindFurn(layout,mine[0]);
+      if(f&&!(hasCrib&&f.type!=="crib")&&!(f.type==="crib"&&!baby)){p=inWalkToSpot(plan,solid,from,hbSleepSpots(f,mine[1]),taken)||inWalkToSpot(plan,solid,from,inBedVia(f,mine[1]),taken);if(p)return p}}
+    var tk=new Set();layout.sleepers.forEach(function(v,k){if(k!==w.p.id)tk.add(v[0]*10+v[1])});
+    var free=[],any=[];
+    layout.furn.forEach(function(f){for(var k=0;k<hbSleepSlots(f.type);k++){if(f.type==="crib"&&!baby)continue;if(hasCrib&&f.type!=="crib")continue;any.push([f,k]);if(!tk.has(f.uid*10+k))free.push([f,k])}});
+    var pool=inShuffle(free.length?free:any);
+    for(i=0;i<pool.length;i++){p=inWalkToSpot(plan,solid,from,hbSleepSpots(pool[i][0],pool[i][1]),taken)||inWalkToSpot(plan,solid,from,inBedVia(pool[i][0],pool[i][1]),taken);if(p)return p}}
+  if(!sleeping&&w.p.coffee&&INU.hour>=5&&INU.hour<11&&w.coffeeDay!==INU.day){
+    var cm=inShuffle(layout.furn.filter(function(f){return f.type==="coffeem"}));
+    for(i=0;i<cm.length;i++){p=inWalkToSpot(plan,solid,from,inSpotsFor(cm[i]),taken);if(p){w.coffeeDay=INU.day;w.task="busy";w.wait=7+Math.random()*5;return p}}}
+  function has(){for(var j=0;j<arguments.length;j++)if(act.indexOf(arguments[j])>=0)return true;return false}
+  var wants=inWants(act);
+  if(wants.length){
+    w.task="busy";w.wait=20+Math.random()*15;
+    var gaming=has("online","video game","gaming","console"),watching=gaming||has("watching","movie","show","tv"),screens=[];
+    if(gaming&&layout.furn.some(function(f){return f.type==="console"}))screens=layout.furn.filter(function(f){return f.type==="console"});
+    else if(watching)screens=layout.furn.filter(function(f){return f.type==="tv"||f.type==="console"});
+    var screenRooms=screens.map(function(s){return plan.grid[s.y*HG.COLS+s.x]});
+    var lounge=["sofa","sofa_l","sectional","chaise","loveseat","recliner","armchair"];
+    function grp(t){return lounge.indexOf(t)>=0?-1:wants.indexOf(t)}
+    var matching=[];wants.forEach(function(id){layout.furn.forEach(function(f){if(f.type===id&&matching.indexOf(f)<0)matching.push(f)})});
+    var seats=matching.filter(function(f){return hbSitSpots(f).length>0}),standers=matching.filter(function(f){return hbSitSpots(f).length===0});
+    function ordered(l){var m={};l.forEach(function(f){var k=grp(f.type);(m[k]=m[k]||[]).push(f)});return Object.keys(m).map(Number).sort(function(a,b){return a-b}).reduce(function(acc,k){return acc.concat(inShuffle(m[k]))},[])}
+    function inScreen(f){return screenRooms.indexOf(plan.grid[f.y*HG.COLS+f.x])>=0}
+    var cand=[];
+    if(has("working from home")){var desks=layout.furn.filter(function(f){return f.type==="desk"||f.type==="pc"});
+      var dd=function(f){return desks.length?Math.min.apply(null,desks.map(function(d){return Math.abs(d.x-f.x)+Math.abs(d.y-f.y)})):0};
+      cand=cand.concat(seats.slice().sort(function(a,b){return dd(a)-dd(b)}),standers.slice().sort(function(a,b){return dd(a)-dd(b)}))}
+    else if(screenRooms.length){cand=cand.concat(ordered(seats.filter(inScreen)),ordered(standers.filter(function(f){return screens.indexOf(f)>=0})),ordered(seats.filter(function(f){return !inScreen(f)})),ordered(standers.filter(function(f){return screens.indexOf(f)<0})))}
+    else cand=cand.concat(ordered(seats),ordered(standers));
+    var seen=[];for(i=0;i<cand.length;i++){if(seen.indexOf(cand[i])>=0)continue;seen.push(cand[i]);p=inWalkToSpot(plan,solid,from,inSpotsFor(cand[i]),taken);if(p)return p}}
+  else{
+    w.task="idle";w.wait=4+Math.random()*8;
+    var opts=inShuffle(layout.furn.filter(function(f){var t=HB.byId[f.type];return t&&!t.rug&&hbSleepSlots(f.type)===0}));
+    for(i=0;i<Math.min(6,opts.length);i++){p=inWalkToSpot(plan,solid,from,inSpotsFor(opts[i]),taken);if(p)return p}}
+  var open=[];for(i=0;i<plan.grid.length;i++)if(plan.grid[i]>=0&&!solid[i]&&!taken.has(i))open.push(i);
+  if(!open.length)return null;
+  w.task="idle";w.wait=3+Math.random()*6;
+  return inWalkPath(plan,solid,from,new Set([open[Math.floor(Math.random()*open.length)]]),null)}
+function inPetCell(w){return Math.max(0,Math.min(HG.ROWS-1,Math.floor(w.y)))*HG.COLS+Math.max(0,Math.min(HG.COLS-1,Math.floor(w.x)))}
+function inPetThink(w,layout,plan,solid,people,pets,hour){
+  var from=inPetCell(w),night=hour>=22||hour<7,taken=new Set();
+  pets.forEach(function(o){if(o!==w)taken.add(o.path.length?o.path[o.path.length-1]:inPetCell(o))});
+  var beds=[];layout.furn.forEach(function(f){if(f.type==="petbed"){var c=inFurnCells(f)[0];if(c!=null&&!taken.has(c))beds.push(c)}});
+  var roll=Math.random(),p;
+  if(beds.length&&(night||roll<0.2)){var goal=beds[Math.floor(Math.random()*beds.length)];p=inWalkPath(plan,solid,from,new Set([goal]),null);
+    if(p){w.path=p;w.state="sleep";w.wait=night?60+Math.random()*60:20+Math.random()*25;return}}
+  if(night){w.path=[];w.state="sleep";w.wait=40;return}
+  if(roll<0.35&&people.length){var who=people[Math.floor(Math.random()*people.length)],px=Math.floor(who.x),py=Math.floor(who.y),near=new Set();
+    for(var d=0;d<4;d++){var i=inCellIndex(plan,solid,px+INX[d],py+INY[d],true);if(i>=0&&!taken.has(i))near.add(i)}
+    if(near.size){p=inWalkPath(plan,solid,from,near,null);if(p){w.path=p;w.state="idle";w.wait=4+Math.random()*8;return}}}
+  if(roll<0.8){var cells=[];for(var j=0;j<HG.COLS*HG.ROWS;j++)if(plan.grid[j]>=0&&!solid[j]&&!taken.has(j))cells.push(j);
+    if(cells.length){p=inWalkPath(plan,solid,from,new Set([cells[Math.floor(Math.random()*cells.length)]]),null);if(p){w.path=p;w.state="idle";w.wait=1+Math.random()*4;return}}}
+  w.path=[];w.state="idle";w.wait=3+Math.random()*6}
+var IN_MEM={};
+var PETCOL={DOG:"#8D6E63",CAT:"#FB8C00",RABBIT:"#EC407A",BIRD:"#29B6F6"};
+function inHere(c){
+  return state.people.filter(function(q){return q.home&&q.lng!=null&&distM(q.lng,q.lat,c.home.lng,c.home.lat)<45&&!(q.trip&&state.minutes<q.trip.until)&&!q.resp&&!(q.errand&&q.route&&q.route.length)&&!q.leash&&!q.toBed&&(!q.to||distM(q.lng,q.lat,c.home.lng,c.home.lat)<45)})}
+function openHomeInside(c){
+  if(!c.home){toast(c.name+" has no home yet.");return}
+  var layout=hbLayoutOf(c),levels=hbLevelsOf(c),lvMap={};
+  levels.forEach(function(lv){lvMap[lv]=inBuildLv(hbLevelLayout(c,lv))});
+  var garageCars=hbHouseholdCars(c);hbFixGarage(layout,garageCars);
+  INU={c:c,layout:layout,levels:levels,lvMap:lvMap,view:0,walkers:{},pets:{},focus:-1,cellPx:0,panX:0,panY:0,w:0,h:0,last:0,opened:false,hour:12,day:0,garageCars:garageCars,slots:hbCarSlots(layout),homeKey:hbKey(c),faces:{},imgs:{},names:{},raf:0};
+  state.people.forEach(function(q){INU.names[q.id]=String(q.name||"").split(" ")[0]});
+  var w=document.getElementById("hbwrap");
+  if(!w){w=document.createElement("div");w.id="hbwrap";document.getElementById("addwrap").parentNode.appendChild(w)}
+  w.style.display="flex";
+  w.innerHTML='<div id="hbtop"></div><div id="hbsp"></div><div id="hbcv"><canvas id="hbc"></canvas><div id="hbfl"></div></div><div id="hbctl"></div>';
+  inTop();inBind();inSize();INU.raf=requestAnimationFrame(inFrame)}
+function inClose(){
+  var U=INU;if(!U)return;cancelAnimationFrame(U.raf);
+  Object.keys(U.walkers).forEach(function(id){var w=U.walkers[id];IN_MEM[U.homeKey+"|"+id]={x:w.x,y:w.y,path:w.path.slice(),wait:w.wait,lastAct:w.lastAct,task:w.task,at:state.minutes,level:w.level}});
+  INU=null;var w=document.getElementById("hbwrap");if(w)w.style.display="none"}
+function inTop(){
+  var U=INU,c=U.c,n=Object.keys(U.walkers).length,pn=Object.keys(U.pets).length;
+  var lm=localAt(c.home.lat,c.home.lng,c),d=dateOfDay(Math.floor(lm/1440)),ds=DAYN3[dowOf(lm)]+", "+d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})+"  •  "+clockText(lm);
+  var sp=[["Pause",0],["1x",1],["3x",3],["10x",10],["30x",30]];
+  var t=document.getElementById("hbtop");
+  t.innerHTML='<div style="flex:1;min-width:0"><div class="t" style="font-size:16px">Inside: '+escapeHtml(c.homeName||"Home")+'</div><div class="s">'+n+' '+(n===1?"person":"people")+' home right now'+(pn?", "+pn+" "+(pn===1?"pet":"pets"):"")+'</div></div><button class="ob on" data-a="done">Done</button>';
+  t.onclick=function(e){var b=e.target.closest("button");if(b&&b.dataset.a==="done")inClose()};
+  var s=document.getElementById("hbsp");
+  s.innerHTML='<div class="hbclock">'+escapeHtml(ds)+'</div><div class="hbrow">'+sp.map(function(a){return '<button class="ob'+(state.speed===a[1]?" on":"")+'" data-v="'+a[1]+'">'+a[0]+'</button>'}).join("")+'<button class="ob" data-cal="1">Calendar</button></div>';
+  s.onclick=function(e){var b=e.target.closest("button");if(!b)return;if(b.dataset.cal){openCharCal(INU.c);return}setSpeed(+b.dataset.v);inTop()}}
+var DAYN3=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+function inSize(){
+  var U=INU,cv=document.getElementById("hbcv"),c=document.getElementById("hbc");if(!cv||!U)return;
+  var w=cv.clientWidth,h=cv.clientHeight;if(w<10||h<10){setTimeout(inSize,60);return}
+  var dpr=window.devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;c.style.width=w+"px";c.style.height=h+"px";U.w=w;U.h=h;U.dpr=dpr;
+  if(U.cellPx===0){
+    var bx=U.layout.rooms.map(roomBox),minX=bx.length?Math.min.apply(null,bx.map(function(b){return b.x0})):0,minY=bx.length?Math.min.apply(null,bx.map(function(b){return b.y0})):0,maxX=bx.length?Math.max.apply(null,bx.map(function(b){return b.x1})):HG.COLS,maxY=bx.length?Math.max.apply(null,bx.map(function(b){return b.y1})):HG.ROWS;
+    var fit=Math.min(w/HG.COLS,h/HG.ROWS);U.cellPx=Math.max(fit,Math.min(140,Math.min(w/(maxX-minX+2),h/(maxY-minY+2))));
+    U.panX=w/2-(minX+maxX)/2*U.cellPx;U.panY=h/2-(minY+maxY)/2*U.cellPx;inClamp()}
+  var fl=document.getElementById("hbfl");
+  if(U.levels.length>1){fl.innerHTML=U.levels.slice().sort(function(a,b){return b-a}).map(function(l){return '<button class="ob'+(l===U.view?" on":"")+'" data-v="'+l+'">'+hbLevelLabel(l)+'</button>'}).join("");
+    fl.onclick=function(e){var b=e.target.closest("button");if(!b)return;U.view=+b.dataset.v;U.focus=-1;inSize2()}}else fl.innerHTML=""}
+function inSize2(){var fl=document.getElementById("hbfl"),U=INU;Array.prototype.forEach.call(fl.querySelectorAll("button"),function(b){b.className="ob"+(+b.dataset.v===U.view?" on":"")})}
+function inClamp(){var U=INU,gw=HG.COLS*U.cellPx,gh=HG.ROWS*U.cellPx;U.panX=gw<=U.w?(U.w-gw)/2:Math.max(U.w-gw,Math.min(0,U.panX));U.panY=gh<=U.h?(U.h-gh)/2:Math.max(U.h-gh,Math.min(0,U.panY))}
+function inBind(){
+  var c=document.getElementById("hbc"),P={},G=null;c.style.touchAction="none";
+  function pos(e){var r=c.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+  function zoom(cx,cy,px,py,z){var U=INU;if(U.cellPx<=0)return;var minC=Math.min(U.w/HG.COLS,U.h/HG.ROWS),nc=Math.max(minC,Math.min(140,U.cellPx*z)),k=nc/U.cellPx;U.panX=cx-(cx-U.panX)*k+px;U.panY=cy-(cy-U.panY)*k+py;U.cellPx=nc;inClamp()}
+  c.onpointerdown=function(e){try{c.setPointerCapture(e.pointerId)}catch(x){}var q=pos(e);P[e.pointerId]=q;if(Object.keys(P).length===1)G={tot:0,past:false,multi:false};else if(G){G.multi=true;G.lastD=null}};
+  c.onpointermove=function(e){if(!G||!P[e.pointerId])return;var q=pos(e),o=P[e.pointerId];P[e.pointerId]=q;var ids=Object.keys(P);
+    if(ids.length>=2){var a=P[ids[0]],b=P[ids[1]],d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;if(G.lastD!=null)zoom(cx,cy,cx-G.lcx,cy-G.lcy,d/G.lastD);G.lastD=d;G.lcx=cx;G.lcy=cy;return}
+    var dx=q.x-o.x,dy=q.y-o.y;G.tot+=Math.hypot(dx,dy);if(G.tot>8){G.past=true;zoom(q.x,q.y,dx,dy,1)}};
+  function up(e){if(!G||!P[e.pointerId])return;var q=pos(e);delete P[e.pointerId];if(Object.keys(P).length)return;var g=G;G=null;if(!g.past&&!g.multi&&e.type==="pointerup")inTap(q.x,q.y)}
+  c.onpointerup=up;c.onpointercancel=up}
+function inTap(px,py){
+  var U=INU;if(U.cellPx<=0)return;var fx=(px-U.panX)/U.cellPx,fy=(py-U.panY)/U.cellPx,best=-1,bd=0.9;
+  Object.keys(U.walkers).forEach(function(id){var w=U.walkers[id];if(w.level!==U.view)return;var d=Math.hypot(w.x-fx,w.y-fy);if(d<bd){bd=d;best=+id}});
+  if(U.view===0)Object.keys(U.pets).forEach(function(id){var w=U.pets[id],d=Math.hypot(w.x-fx,w.y-fy);if(d<bd){bd=d;best=1000000+ +id}});
+  if(best===-1&&U.view===0)U.slots.forEach(function(sl,si){if(fx>=sl.x&&fx<sl.x+sl.w&&fy>=sl.y&&fy<sl.y+sl.h){var cid=null;U.layout.garage.forEach(function(v,k){if(v===si)cid=k});if(cid!=null)best=2000000+cid}});
+  U.focus=best;inCtl()}
+function inCtl(){
+  var U=INU,el=document.getElementById("hbctl"),f=U.focus,h="";
+  if(f>=2000000){var car=U.garageCars.filter(function(z){return z.id===f-2000000})[0];
+    if(car){var slotNow=U.layout.garage.has(car.id)?U.layout.garage.get(car.id):null;
+      h+='<div>'+escapeHtml(car.name)+"'s "+escapeHtml((typeof CARBODY!=="undefined"?CARBODY[CarArt.typeFor(car.id,car.carBody==null?-1:car.carBody)]:"car")||"car").toLowerCase()+'. '+(slotNow!=null?"Parked in spot "+(slotNow+1)+". Pick a spot to move it:":"No garage spot, so it stays outside. Pick a spot:")+'</div><div class="hbrow">';
+      U.slots.forEach(function(s,i){var occ=null;U.layout.garage.forEach(function(v,k){if(v===i)occ=k});var who=occ==null?"empty":(U.garageCars.filter(function(z){return z.id===occ})[0]||{name:"taken"}).name.split(" ")[0];
+        h+='<button class="ob'+(slotNow===i?" on":"")+'" data-a="spot" data-v="'+i+'" data-car="'+car.id+'">Spot '+(i+1)+' ('+escapeHtml(who)+')</button>'});h+='</div>'}}
+  else if(f>=1000000){var pw=U.pets[f-1000000];if(pw){var what=pw.state==="sleep"&&!pw.path.length?"sleeping":pw.path.length?"walking around":"relaxing";h+='<div>'+escapeHtml(pw.pet.name)+' the '+PETKINDS.filter(function(k){return k[0]===pw.pet.kind})[0][1].toLowerCase()+' is '+what+'. Fed '+Math.round(pw.pet.hunger*100)+'%, happy '+Math.round(pw.pet.happy*100)+'%.</div>'}}
+  else if(f>=0&&U.walkers[f]){var w=U.walkers[f];h+='<div>'+escapeHtml(w.p.name)+': '+escapeHtml(w.act)+(U.levels.length>1?"  (floor "+hbLevelLabel(w.level)+")":"")+'</div>'}
+  else h+='<div class="s">Tap a person, pet or car for details. Pinch to zoom, drag to move around.'+(U.slots.length?"":" (Add a Garage room in build mode for parked cars.)")+'</div>';
+  el.innerHTML=h;
+  el.onclick=function(e){var b=e.target.closest('[data-a="spot"]');if(!b)return;hbAssignCar(U.layout,+b.dataset.car,+b.dataset.v);hbSave(U.c);inCtl()}}
+function inFrame(now){
+  var U=INU;if(!U)return;
+  var dt=U.last?Math.min(0.1,(now-U.last)/1000):0;U.last=now;
+  try{inStep(dt);inDraw()}catch(e){}
+  if(!U.tickT||now-U.tickT>1000){U.tickT=now;inTop();inCtl()}
+  U.raf=requestAnimationFrame(inFrame)}
+function inStep(dt){
+  var U=INU,c=U.c;
+  function lvOf(l){return U.lvMap[l]||U.lvMap[0]}
+  var hm=(localAt(c.home.lat,c.home.lng,c)/60)%24;if(hm<0)hm+=24;U.hour=hm;U.day=Math.floor(state.minutes/1440);
+  function startLeaving(w){
+    var lv=lvOf(w.level);
+    if(w.level===0){w.path=inWalkPath(lv.plan,lv.solid,inCell(w),new Set([inDoorCell(U.layout)]),null)||[];w.task="leaving";return}
+    var up=w.level<0,cells=new Set(inStairCells(lv.layout,up)),sp=cells.size?inWalkPath(lv.plan,lv.solid,inCell(w),cells,cells):null;
+    if(!sp){var dc=inDoorCell(U.layout);w.level=0;w.x=(dc%HG.COLS)+0.5;w.y=Math.floor(dc/HG.COLS)+0.5;w.path=[];w.task="leaving";return}
+    w.task="stairs";w.stairDir=up?1:-1;w.path=sp}
+  function think(w){
+    var tl=inTargetLevel(w,U.levels,function(l){return lvOf(l).layout});
+    if(tl!==w.level){var up=tl>w.level,lvc=lvOf(w.level),cells=new Set(inStairCells(lvc.layout,up));
+      if(cells.size){var sp=inWalkPath(lvc.plan,lvc.solid,inCell(w),cells,cells);if(sp){w.task="stairs";w.stairDir=up?1:-1;w.wait=0;return sp}}}
+    var lv2=lvOf(w.level);
+    if(lv2.layout.furn.some(function(f){return f.type.indexOf("stairs")===0&&inFurnCells(f).indexOf(inCell(w))>=0}))inStepOff(w,lv2,false);
+    return inChoose(w,lv2.layout,lv2.plan,lv2.solid,Object.keys(U.walkers).map(function(k){return U.walkers[k]}).filter(function(o){return o.level===w.level}))}
+  var here=inHere(c),ids={};here.forEach(function(q){ids[q.id]=1});
+  Object.keys(U.walkers).forEach(function(id){var lw=U.walkers[id];if(ids[id]){lw.leaving=false;return}if(!lw.leaving){lw.leaving=true;lw.task="leaving";lw.wait=0;startLeaving(lw)}});
+  var leavers=Object.keys(U.walkers).map(function(k){return U.walkers[k]}).filter(function(w){return w.leaving&&!ids[w.p.id]}).map(function(w){return w.p});
+  here.concat(leavers).forEach(function(p){
+    var lv=!ids[p.id],w=U.walkers[p.id];
+    if(lv&&!w)return;
+    var act=statusText(p);
+    if(!w){
+      var saved=IN_MEM[U.homeKey+"|"+p.id],dc=inDoorCell(U.layout);
+      w={p:p,x:(dc%HG.COLS)+0.5,y:Math.floor(dc/HG.COLS)+0.5,path:[],wait:0,lastAct:"",task:"",face:0,wantFace:0,pose:"stand",phase:0,moving:false,leaving:false,hx:0,hy:0,level:0,stairDir:0,coffeeDay:-1,act:act};
+      if(saved&&state.minutes-saved.at>=0&&state.minutes-saved.at<=90&&saved.lastAct===act){w.x=saved.x;w.y=saved.y;w.level=U.lvMap[saved.level]?saved.level:0;w.path=saved.path.slice();w.wait=saved.wait;w.lastAct=saved.lastAct;w.task=saved.task}
+      else if(U.opened){w.lastAct=act;w.path=think(w)||[]}
+      else{w.lastAct=act;w.level=inTargetLevel(w,U.levels,function(l){return lvOf(l).layout});
+        var lv0=lvOf(w.level),first=inChoose(w,lv0.layout,lv0.plan,lv0.solid,Object.keys(U.walkers).map(function(k){return U.walkers[k]}).filter(function(o){return o.level===w.level}));
+        var end=first&&first.length?first[first.length-1]:null;
+        if(end!=null){w.x=(end%HG.COLS)+0.5;w.y=Math.floor(end/HG.COLS)+0.5;w.wait=Math.max(w.wait,8)}else w.level=0}
+      U.walkers[p.id]=w}
+    w.p=p;if(!lv)w.act=act;
+    if(!lv&&w.lastAct!==act){if(w.lastAct){w.path=[];w.wait=0;w.task=""}w.lastAct=act}
+    if(!lv&&!w.path.length&&w.task!=="stairs"&&w.pose==="stand"){
+      var me=inCell(w),others=Object.keys(U.walkers).map(function(k){return U.walkers[k]}),same=others.some(function(o){return o!==w&&o.level===w.level&&!o.path.length&&o.p.id<w.p.id&&inCell(o)===me});
+      if(same){var lvs=lvOf(w.level),busy=new Set();others.forEach(function(o){if(o!==w&&o.level===w.level){busy.add(inCell(o));if(o.path.length)busy.add(o.path[o.path.length-1])}});
+        var mx=me%HG.COLS,my=Math.floor(me/HG.COLS),fr=[];for(var i=0;i<lvs.plan.grid.length;i++)if(lvs.plan.grid[i]>=0&&!lvs.solid[i]&&!busy.has(i))fr.push(i);
+        fr.sort(function(a,b){return (Math.abs(a%HG.COLS-mx)+Math.abs(Math.floor(a/HG.COLS)-my))-(Math.abs(b%HG.COLS-mx)+Math.abs(Math.floor(b/HG.COLS)-my))});
+        for(var k=0;k<Math.min(10,fr.length);k++){var np=inWalkPath(lvs.plan,lvs.solid,me,new Set([fr[k]]),null);if(np&&np.length){w.path=np;w.wait=0;break}}}}
+    w.moving=w.path.length>0;
+    if(w.path.length){var target=w.path[0],tx=(target%HG.COLS)+0.5,ty=Math.floor(target/HG.COLS)+0.5,dx=tx-w.x,dy=ty-w.y,dist=Math.hypot(dx,dy),step=2.4*dt;
+      if(dist>0.001)w.wantFace=Math.atan2(-dx,dy)*180/Math.PI;
+      if(dist<=step){w.x=tx;w.y=ty;w.path.shift()}else{w.x+=dx/dist*step;w.y+=dy/dist*step}}
+    else if(w.wait>0)w.wait-=dt;
+    else if(w.task==="stairs"){w.level+=w.stairDir;w.task="";w.wait=0.25;inStepOff(w,lvOf(w.level),true);if(lv)startLeaving(w)}
+    else if(lv){if(w.level!==0)startLeaving(w);else{delete U.walkers[p.id];if(U.focus===p.id)U.focus=-1;return}}
+    else{w.path=think(w)||[];if(!w.path.length&&w.wait<=0)w.wait=2}
+    if(w.moving){w.pose="walk";w.phase+=dt*9;w.face=inTurnTo(w.face,w.wantFace,900*dt);w.hx=w.x;w.hy=w.y}else{var lvs2=lvOf(w.level);inSettle(w,lvs2.layout,lvs2.solid,dt)}});
+  // pets
+  var base=lvOf(0),homePets=state.pets.filter(function(pt){var o=state.people.filter(function(z){return z.id===pt.owner})[0];return o&&o.home&&distM(o.home.lng,o.home.lat,c.home.lng,c.home.lat)<3&&(pt.kind!=="DOG"||!pt.walking)}),pids={};
+  homePets.forEach(function(pt){pids[pt.id]=1});
+  Object.keys(U.pets).forEach(function(k){var pw=U.pets[k];if(pids[k]){pw.leaving=false;return}if(!pw.leaving){pw.leaving=true;pw.state="idle";pw.wait=0;pw.path=inWalkPath(base.plan,base.solid,inPetCell(pw),new Set([inDoorCell(U.layout)]),null)||[]}});
+  homePets.forEach(function(pt){if(U.pets[pt.id])return;var dc=inDoorCell(U.layout),pw={pet:pt,x:(dc%HG.COLS)+0.5,y:Math.floor(dc/HG.COLS)+0.5,path:[],wait:Math.random()*3,state:"idle",leaving:false,phase:0};
+    if(!U.opened){var cells=[];for(var i=0;i<HG.COLS*HG.ROWS;i++)if(base.plan.grid[i]>=0&&!base.solid[i])cells.push(i);if(cells.length){var ci=cells[Math.floor(Math.random()*cells.length)];pw.x=(ci%HG.COLS)+0.5;pw.y=Math.floor(ci/HG.COLS)+0.5}}
+    U.pets[pt.id]=pw});
+  Object.keys(U.pets).forEach(function(k){var pw=U.pets[k];
+    if(pw.path.length){var target=pw.path[0],tx=(target%HG.COLS)+0.5,ty=Math.floor(target/HG.COLS)+0.5,dx=tx-pw.x,dy=ty-pw.y,dist=Math.hypot(dx,dy),step=2*dt;pw.phase+=dt*10;if(dist<=step){pw.x=tx;pw.y=ty;pw.path.shift()}else{pw.x+=dx/dist*step;pw.y+=dy/dist*step}}
+    else if(pw.wait>0)pw.wait-=dt;
+    else if(pw.leaving){delete U.pets[k];if(U.focus===1000000+ +k)U.focus=-1}
+    else inPetThink(pw,U.layout,base.plan,base.solid,Object.keys(U.walkers).map(function(q){return U.walkers[q]}).filter(function(w){return w.level===0}),Object.keys(U.pets).map(function(q){return U.pets[q]}),U.hour)});
+  U.opened=true}
+function inImg(U,key,src){var im=U.imgs[key];if(!im){im=new Image();im.src=src;U.imgs[key]=im}return im.complete&&im.naturalWidth?im:null}
+function inDraw(){
+  var U=INU;if(!U||!U.w)return;var c=document.getElementById("hbc");if(!c)return;var g=c.getContext("2d"),cell=U.cellPx;if(cell<=0)return;
+  g.setTransform(U.dpr,0,0,U.dpr,0,0);g.fillStyle="#A9C690";g.fillRect(0,0,U.w,U.h);
+  g.save();g.translate(U.panX,U.panY);
+  g.fillStyle="#B9D3A0";g.fillRect(0,0,HG.COLS*cell,HG.ROWS*cell);
+  var home=U.c.home,sol=((localAt(home.lat,home.lng,U.c)/60)%24+24)%24,sky=SET.dn?skyTint(sol):[0,0,0,0];
+  if(sky[3]>0){g.fillStyle="rgba("+Math.round(sky[0])+","+Math.round(sky[1])+","+Math.round(sky[2])+","+(sky[3]/255)+")";g.fillRect(-U.panX,-U.panY,U.w,U.h)}
+  var dark=Math.min(1,Math.max(0,(sky[3]/255)/0.55)),vl=U.lvMap[U.view]||U.lvMap[0],lit=new Set();
+  Object.keys(U.walkers).forEach(function(k){var w=U.walkers[k];if(w.pose==="sleep"||w.level!==U.view)return;var gx=Math.floor(w.x),gy=Math.floor(w.y);if(gx>=0&&gx<HG.COLS&&gy>=0&&gy<HG.ROWS)lit.add(vl.plan.grid[gy*HG.COLS+gx])});
+  var grew=true;while(grew){grew=false;vl.plan.open.forEach(function(code){var cl=code>>1,ex=cl%64,ey=Math.floor(cl/64),ax=(code&1)===0?ex:ex-1,ay=(code&1)===0?ey-1:ey;
+    if(ax<0||ax>=HG.COLS||ay<0||ay>=HG.ROWS||ex<0||ex>=HG.COLS||ey<0||ey>=HG.ROWS)return;
+    var ra=vl.plan.grid[ay*HG.COLS+ax],rb=vl.plan.grid[ey*HG.COLS+ex];
+    if(lit.has(ra)&&!lit.has(rb)){lit.add(rb);grew=true}else if(lit.has(rb)&&!lit.has(ra)){lit.add(ra);grew=true}})}
+  var dim="rgba(8,12,40,"+(dark*0.55)+")",glow="rgba(255,205,120,"+(dark*0.10)+")";
+  hbDrawPlan(g,vl.layout,vl.plan,cell,null,U.view===0?hgFront(U.layout):-1,U.names,U.view===0?hgFrontPair(U.layout):-1,function(ri){return lit.has(ri)?glow:dim});
+  if(U.view===0&&U.slots.length){var hereCars={};Object.keys(U.walkers).forEach(function(k){var w=U.walkers[k];if(usesCar(w.p))hereCars[carOf(w.p).id]=1});
+    U.slots.forEach(function(sl,si){g.strokeStyle="rgba(255,255,255,0.43)";g.lineWidth=cell*0.06;g.strokeRect(sl.x*cell,sl.y*cell,sl.w*cell,sl.h*cell);
+      var carId=null;U.layout.garage.forEach(function(v,k){if(v===si)carId=k});if(carId==null||!hereCars[carId])return;
+      var car=U.garageCars.filter(function(z){return z.id===carId})[0];if(!car)return;
+      var type=CarArt.typeFor(car.id,car.carBody==null?-1:car.carBody),im=inImg(U,"c"+type+"|"+carId,CarArt.url(type,carColor(car),false,false));if(!im)return;
+      var side=Math.max(8,Math.max(sl.w,sl.h)*cell*0.95),ccx=(sl.x+sl.w/2)*cell,ccy=(sl.y+sl.h/2)*cell;
+      g.save();g.translate(ccx,ccy);if(sl.w>sl.h)g.rotate(Math.PI/2);g.drawImage(im,-side/2,-side/2,side,side);g.restore()})}
+  g.textAlign="center";g.font=(cell*0.4)+"px sans-serif";
+  Object.keys(U.walkers).forEach(function(id){var w=U.walkers[id];if(w.level!==U.view)return;
+    var fc=U.faces[id];if(!fc){try{fc=faceCanvas(w.p.look,96)}catch(e){fc=null}U.faces[id]=fc}
+    var d=Math.max(8,cell*1.15),cx=w.x*cell,cy=w.y*cell;
+    if(+id===U.focus){g.fillStyle="#2F7DE1";g.beginPath();g.arc(cx,cy,d/2+cell*0.16,0,7);g.fill()}
+    if(fc)g.drawImage(fc,cx-d/2,cy-d/2,d,d);
+    g.fillStyle="#fff";g.shadowColor="#000";g.shadowBlur=4;g.fillText(String(w.p.name).split(" ")[0],cx,cy+d/2+cell*0.4);g.shadowBlur=0});
+  if(U.view===0)Object.keys(U.pets).forEach(function(id){var pw=U.pets[id],pd=Math.max(8,cell*0.85),bob=pw.path.length?Math.sin(pw.phase)*cell*0.05:0,px=pw.x*cell,py=pw.y*cell+bob,kd=PETKINDS.filter(function(k){return k[0]===pw.pet.kind})[0]||PETKINDS[0];
+    if(1000000+ +id===U.focus){g.fillStyle="#2F7DE1";g.beginPath();g.arc(px,py,pd/2+cell*0.12,0,7);g.fill()}
+    g.fillStyle=PETCOL[pw.pet.kind]||"#8D6E63";g.beginPath();g.arc(px,py,pd/2,0,7);g.fill();
+    var im=inImg(U,"p"+kd[2],"data:image/svg+xml;utf8,"+encodeURIComponent(iconSvg(kd[2],64).replace("<svg ","<svg xmlns=\"http://www.w3.org/2000/svg\" ")));
+    if(im)g.drawImage(im,px-pd*0.32,py-pd*0.32,pd*0.64,pd*0.64);
+    g.fillStyle="#fff";g.shadowColor="#000";g.shadowBlur=4;
+    if(pw.state==="sleep"&&!pw.path.length){g.font=(cell*0.35)+"px sans-serif";g.fillText("z z",px+pd*0.45,py-pd*0.35)}
+    g.font=(cell*0.32)+"px sans-serif";g.fillText(pw.pet.name,px,py+pd/2+cell*0.32);g.font=(cell*0.4)+"px sans-serif";g.shadowBlur=0});
+  g.restore()}
+
+// ---- Home dialog (port of Android Home.kt) ----
+function openHomeDlg(p){
+  if(!p.home){toast(p.name+" has no home yet. Open the Home tab and tap Move home.");return}
+  openDlg("Home","",function(b,close){
+    function face(q){var u="";try{u=faceCanvas(q.look,96).toDataURL()}catch(e){}return '<div style="width:72px;text-align:center"><img src="'+u+'" style="width:46px;height:46px"><div class="s" style="font-size:11px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">'+escapeHtml(q.name)+'</div><div class="s" style="font-size:11px">'+escapeHtml(q._what)+'</div></div>'}
+    var res=hbResidents(p),inside=inHere(p),ids={};inside.forEach(function(q){ids[q.id]=1});
+    var vis=inside.filter(function(v){return !res.some(function(r){return r.id===v.id})});
+    res.forEach(function(r){r._what=ids[r.id]?statusText(r):"Away from home"});vis.forEach(function(v){v._what=statusText(v)});
+    var pieces=0,l=hbPeek(p);if(l)hbAllLevels(l).forEach(function(lv){pieces+=lv.furn.length});
+    var h='<div class="t ico-l" style="font-size:18px">'+iconSvg("home",22)+'<span>'+escapeHtml(p.homeName||"Home")+'</span></div>'+
+      '<div class="s">House  •  '+(p.homeOwned?"Owned":"Rented")+'</div><div class="s">'+escapeHtml(p.homeAddr||"Looking up address…")+'</div>'+
+      '<div class="crow" style="margin-top:8px"><button class="ob on" id="hgo">Go inside</button><button class="ob" id="hbd">Build</button><button class="ob" id="hgt">Go to home</button></div>'+
+      '<div class="crow"><button class="ob" id="hhs">'+(p.homeOwned?"Ownership details":"Rent / own settings")+'</button></div>'+
+      '<div style="background:rgba(106,163,255,.1);border-radius:14px;padding:10px;margin-top:10px"><div class="s">Lives here ('+res.length+')</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0">'+res.map(face).join("")+'</div>'+
+      '<div style="height:10px;border-radius:5px;background:rgba(106,163,255,.35);margin:6px 0"></div><div class="s">'+(vis.length?"Visiting ("+vis.length+")":"No visitors right now")+'</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">'+vis.map(face).join("")+'</div></div>'+
+      '<div class="s" style="margin-top:10px">'+(pieces===0?"Open build mode to furnish and decorate this home.":pieces+" pieces of furniture inside.")+'</div>';
+    b.innerHTML=h;
+    document.getElementById("hgo").onclick=function(){close();openHomeInside(p)};
+    document.getElementById("hbd").onclick=function(){close();openHomeBuild(p)};
+    document.getElementById("hgt").onclick=function(){close();map.flyTo({center:[p.home.lng,p.home.lat],zoom:Math.max(map.getZoom(),16)})};
+    document.getElementById("hhs").onclick=function(){housingDlg(p)}})}
+
 // ---- LifeSim web test: map, people with the game's faces, a clock, and saving ----
 var START=[-74.4410,40.1370];                    // Six Flags Great Adventure
 var SLOT=1;try{SLOT=+(localStorage.getItem("lifesim-slot")||1)||1}catch(e){}
@@ -807,7 +2124,7 @@ function renderCard(){
   if(!CT.min){
     Array.prototype.forEach.call(card.querySelectorAll(".tab"),function(b){b.onclick=function(){CT.tab=b.getAttribute("data-t");renderCard()}});
     document.getElementById("alo").onclick=function(){following=null;map.flyTo({center:[p.lng,p.lat],zoom:Math.max(map.getZoom(),16.5)})};
-    document.getElementById("aoh").onclick=function(){if(p.home)map.flyTo({center:[p.home.lng,p.home.lat],zoom:Math.max(map.getZoom(),17)});else toast(p.name+" has no home yet. Open the Home tab and tap Move home.")};
+    document.getElementById("aoh").onclick=function(){openHomeDlg(p)};
     document.getElementById("afo").onclick=function(){following=(following===p?null:p);if(following)map.flyTo({center:[p.lng,p.lat],zoom:Math.max(map.getZoom(),16.5)});renderCard()};
     document.getElementById("atr").onclick=function(){tripDlg(p)};
     document.getElementById("acu").onclick=function(){openCreate(p)};
@@ -2069,7 +3386,7 @@ function personTick(p,dt,el){
   var blk=blockOf(p),sleepy=blk.k==="SLEEP";
   p.phase="";p.leash=false;
   if(p.home&&sleepy){
-    if(p.asleep){p.energy=Math.min(100,p.energy+dt*0.6);return}
+    if(p.asleep){p.energy=Math.min(100,p.energy+dt*0.6*(hbHasShop(p,"BED")?4/3:1));return}
     if(!p.toBed){p.toBed=true;p.route=null;p.errand=null;p.doing=null}
     p.leash=false;
     if(walkHome(p,dt)){p.asleep=true;p.toBed=false;p.route=null}
@@ -2087,7 +3404,7 @@ function personTick(p,dt,el){
         p.phase="work";
         var mood=(p.hunger+p.energy+p.fun)/300;
         var sk=JOBSKILL[p.job];if(sk)addXp(p,sk,h);
-        p.money+=govPay(p,p.wage*(0.8+0.3*mood)*(hasTrait(p,"WORKAHOLIC")?1.1:1)*(sk?1+0.03*skillLevel(p,sk):1)*(isRemote(p.job)&&p.deskBonus?1.08:1)*h);
+        p.money+=govPay(p,p.wage*(0.8+0.3*mood)*(hasTrait(p,"WORKAHOLIC")?1.1:1)*(sk?1+0.03*skillLevel(p,sk):1)*(isRemote(p.job)&&hbHasHomeOffice(p)?1.08:1)*h);
         p.workHrs+=h;
       }else{
         p.phase=tg.it.k==="VISIT"?"visit":"visithome";
@@ -2106,6 +3423,11 @@ function personTick(p,dt,el){
     return;
   }
   if(p.hobby&&p.home&&!p.errand&&!p.doing&&homeDist(p)<15)addXp(p,p.hobby,0.8*dt*0.5/60);
+  if(p.home&&!p.errand&&!p.doing&&homeDist(p)<30){var hh=dt*0.5/60;
+    if(hbHasShop(p,"TV"))p.fun=Math.min(100,p.fun+2*hh);if(hbHasShop(p,"CONSOLE"))p.fun=Math.min(100,p.fun+3*hh);
+    if(p.health==null)p.health=100;if(hbHasShop(p,"PLANTS")&&p.health>=50&&p.health<=99)p.health=Math.min(100,p.health+0.4*hh);
+    if(hbHasShop(p,"BOOKS"))addXp(p,"READING",0.5*hh);if(hbHasShop(p,"EXBIKE"))addXp(p,"FITNESS",0.7*hh);
+    var cozy=hbComfort(p);if(cozy>0&&p.health>=50&&p.health<=99)p.health=Math.min(100,p.health+0.08*cozy*hh)}
   if(errandTick(p,dt))return;
   if(p.home&&roadsReady){                     // free time at home: stay in or around the house, same as Android's "Relaxing at home"
     if(homeDist(p)<15){p.route=null;p.to=null;p.prev=null;return}
@@ -2253,7 +3575,7 @@ function renderSettings(){
     b+='<h4>Roads</h4><p>'+Object.keys(TREADY).length+' road area'+(Object.keys(TREADY).length===1?'':'s')+' saved, '+TQ.length+' waiting to download.'+(TERR?' Last problem: '+escapeHtml(TERR):'')+'</p>'+(selected?'<p>'+escapeHtml(selected.name)+': '+(selected.route&&selected.route.length>0?'following a road route ('+selected.route.length+' points).':(selected.route&&selected.route.length===0?'NO road route, so a straight line is used: '+escapeHtml(selected.routeWhy||'?')+'. Road points loaded: '+NODECOUNT+'.':'not on a trip right now.'))+(selected.routeWhy&&selected.routeWhy!=='ok'?' Last route problem: '+escapeHtml(selected.routeWhy)+'.':'')+'</p>':'');
     b+='<h4>Save slot</h4><p>Three separate towns. Each saves by itself on this device, in this browser.</p><div class="seg">'+[1,2,3].map(function(n){var has=false;try{has=!!localStorage.getItem(n===1?"lifesim-web-test-v1":"lifesim-web-test-v1-s"+n)}catch(e){}return '<button data-slot="'+n+'"'+(n===SLOT?' class="on"':'')+'>'+n+(has?'':' (new)')+'</button>'}).join('')+'</div><h4>Backups</h4><p>A backup is this whole town in one file. Restoring replaces the town in the slot you are on.</p><div class="seg"><button id="s_bk">Back up this town</button><button id="s_rs">Restore a backup</button></div><input type="file" id="s_rf" accept=".json,application/json" style="display:none"><h4>Saves</h4><p>Resets only the slot you are in.</p><button class="wide red" id="s_reset">Reset this slot</button>';
   }else{
-    b+='<h4>Helpful tips</h4>'+'<p><b class="ico-l">'+iconSvg("calendar",18)+' Calendar</b></p><p>On a character\'s Schedule tab, tap Calendar. Tap a day to see her whole day, tap a time to pick it, then add work shifts, hangouts, activities, reminders or a vacation. Work shifts can be set to the exact minute, can run overnight, and can repeat every week or every other week.</p>'+'<p><b class="ico-l">'+iconSvg("map",18)+' Saved roads</b></p><p>Settings → Saves shows the street map areas saved around your characters so walks, bike rides and drives follow real streets, even offline. They download by themselves around everyone, give it a few minutes.</p>'+'<p><b class="ico-l">'+iconSvg("work",18)+' Careers</b></p><p>Jobs have ranks, a boss and coworkers (other characters at the same workplace). Reviews come every four weeks; good work earns raises and bonuses, poor work can mean demotion or firing.</p>'+'<p><b class="ico-l">'+iconSvg("hammer",18)+' Something broke?</b></p><p>Take a screenshot of what you saw and tell us what you were doing.</p>'+'<p>Questions, ideas or bugs? Come hang out with us.</p><a href="https://discord.gg/ct4gDaAPjt" target="_blank" rel="noopener" style="display:flex;justify-content:center;background:#000;border-radius:16px;padding:14px 20px;margin-top:8px"><img src="data:image/png;base64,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" style="height:30px" alt="Join our Discord"></a><p style="margin-top:22px">LifeSim web test v58</p>';
+    b+='<h4>Helpful tips</h4>'+'<p><b class="ico-l">'+iconSvg("calendar",18)+' Calendar</b></p><p>On a character\'s Schedule tab, tap Calendar. Tap a day to see her whole day, tap a time to pick it, then add work shifts, hangouts, activities, reminders or a vacation. Work shifts can be set to the exact minute, can run overnight, and can repeat every week or every other week.</p>'+'<p><b class="ico-l">'+iconSvg("map",18)+' Saved roads</b></p><p>Settings → Saves shows the street map areas saved around your characters so walks, bike rides and drives follow real streets, even offline. They download by themselves around everyone, give it a few minutes.</p>'+'<p><b class="ico-l">'+iconSvg("work",18)+' Careers</b></p><p>Jobs have ranks, a boss and coworkers (other characters at the same workplace). Reviews come every four weeks; good work earns raises and bonuses, poor work can mean demotion or firing.</p>'+'<p><b class="ico-l">'+iconSvg("hammer",18)+' Something broke?</b></p><p>Take a screenshot of what you saw and tell us what you were doing.</p>'+'<p>Questions, ideas or bugs? Come hang out with us.</p><a href="https://discord.gg/ct4gDaAPjt" target="_blank" rel="noopener" style="display:flex;justify-content:center;background:#000;border-radius:16px;padding:14px 20px;margin-top:8px"><img src="data:image/png;base64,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" style="height:30px" alt="Join our Discord"></a><p style="margin-top:22px">LifeSim web test v59</p>';
   }
   var body=document.getElementById("setbody");body.innerHTML=b;
   Array.prototype.forEach.call(document.querySelectorAll("#settabs .tab"),function(x){x.onclick=function(){tab=x.getAttribute("data-t");renderSettings()}});
