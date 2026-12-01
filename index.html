@@ -51,6 +51,11 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
 #cbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 #cbtns .obtn,#cbtns .fbtn{padding:0 22px}
 #addcard{height:auto;max-height:100%}
+.rcard{background:var(--row);border-radius:12px;padding:10px;margin:8px 0}
+.rtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:16px}
+.rdays{display:flex;gap:3px;margin-top:6px}
+.dbtn{width:32px;height:32px;border-radius:16px;border:1px solid var(--line);background:transparent;color:#6aa3ff;font-size:12px;padding:0}
+.dbtn.on{background:#6aa3ff;color:#0b2a5a;border-color:#6aa3ff}
 .ico-l{display:flex;align-items:center;gap:6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips .obtn{height:40px;padding:0 12px 0 8px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
@@ -125,8 +130,8 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
 #cbody p{margin:2px 0;font-size:14px}
 #cact,.crow{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-top:8px}
 #cact::-webkit-scrollbar,.crow::-webkit-scrollbar{display:none}
-#card .ob{flex:none;height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:16px;border:1px solid var(--line);background:transparent;color:#6aa3ff;font-size:14px;font-weight:500;white-space:nowrap}
-#card .ob.red{color:#ff6b6b}
+.ob{flex:none;height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:16px;border:1px solid var(--line);background:transparent;color:#6aa3ff;font-size:14px;font-weight:500;white-space:nowrap}
+.ob.red{color:#ff6b6b}
 .need{display:flex;align-items:center;gap:0;margin-top:3px;font-size:12px}
 .need span{width:72px}
 .need i{flex:1;height:4px;border-radius:2px;background:#4a4a4e;position:relative;margin-right:2px}
@@ -147,7 +152,7 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
     <span style="display:none"><button id="imp"></button><button id="reset"></button></span>
   </div>
   <div class="rowb" id="chips"></div>
-  <span id="vtag" style="display:none">v20</span>
+  <span id="vtag" style="display:none">v21</span>
 </div>
 <div id="card"></div>
 <div id="msg">Loading the map…</div>
@@ -444,7 +449,9 @@ function goalMet(p){
   var g=p.goal;
   return g==="PROMOTION"?p.jobLevel>=3:g==="SAVER"?p.money>=10000:g==="FIT"?skillLevel(p,"FITNESS")>=5:g==="MASTER"?Math.max.apply(null,SKILLS.map(function(k){return skillLevel(p,k[0])}))>=8:false;
 }
+var __nid=Date.now();
 function ensureEcon(p){
+  if(p.id==null)p.id=__nid++;
   if(p.money==null)p.money=500;
   if(!p.job)p.job="OFFICE";
   if(p.jobLevel==null)p.jobLevel=0;
@@ -465,7 +472,7 @@ function blockOf(p){                       // what the schedule says right now, 
   var today=list.filter(function(i){return (i.d>>dw)&1}).sort(function(a,b){return a.s-b.s}),cur=null;
   today.forEach(function(i){if(i.s<=mod)cur=i});
   if(!cur){var y=list.filter(function(i){return (i.d>>pd)&1}).sort(function(a,b){return a.s-b.s});cur=y.length?y[y.length-1]:{s:0,k:"SLEEP",d:ALL_DAYS}}
-  return {k:cur.k,mod:mod,dw:dw,list:list};
+  return {k:cur.k,item:cur,mod:mod,dw:dw,list:list};
 }
 function workSpot(p){
   if(isRemote(p.job))return p.home||null;
@@ -475,14 +482,18 @@ function workLead(p,spot){                  // game minutes to walk there (walki
   var mx=MPD_Y*Math.cos(p.lat*Math.PI/180),dx=(spot.lng-p.lng)*mx,dy=(spot.lat-p.lat)*MPD_Y;
   return Math.ceil(Math.sqrt(dx*dx+dy*dy)*1.3/14)+5;
 }
-function workPhase(p){                      // "work", "commute" or null
-  if(p.age<16||p.job==="STUDENT"||p.jobless)return null;
-  var spot=workSpot(p);if(!spot)return null;
-  var b=blockOf(p);
-  if(b.k==="WORK")return "work";
-  var lead=workLead(p,spot);
-  var nxt=b.list.filter(function(i){return i.k==="WORK"&&((i.d>>b.dw)&1)&&i.s>b.mod}).sort(function(a,c){return a.s-c.s})[0];
-  if(nxt&&nxt.s-b.mod<=lead)return "commute";
+function itemDest(p,it){
+  if(it.k==="WORK"){if(p.age<16||p.job==="STUDENT"||p.jobless)return null;var sp=workSpot(p);return sp?{lng:sp.lng,lat:sp.lat,name:p.workName||"work"}:null}
+  if(it.k==="VISIT"){var q=state.places.filter(function(z){return z.id===it.b})[0];return q?{lng:q.x,lat:q.y,name:q.name,type:q.type}:null}
+  if(it.k==="VISIT_HOME"){var o=state.people.filter(function(z){return String(z.id)===String(it.b)})[0];return o&&o.home?{lng:o.home.lng,lat:o.home.lat,name:o.name+"'s home",who:o.name}:null}
+  return null;
+}
+function isAway(k){return k==="WORK"||k==="VISIT"||k==="VISIT_HOME"}
+function targetOf(p){                       // where the schedule wants them: there now ("at") or on the way ("commute")
+  var b=blockOf(p),cur=b.item,d;
+  if(cur&&isAway(cur.k)){d=itemDest(p,cur);if(d)return {phase:"at",d:d,it:cur}}
+  var nx=b.list.filter(function(i){return isAway(i.k)&&((i.d>>b.dw)&1)&&i.s>b.mod}).sort(function(a,c){return a.s-c.s});
+  for(var i=0;i<nx.length;i++){d=itemDest(p,nx[i]);if(d&&nx[i].s-b.mod<=workLead(p,d))return {phase:"commute",d:d,it:nx[i]}}
   return null;
 }
 function dailyTick(){
@@ -598,7 +609,8 @@ function renderTab(){
     if(p.work&&!isRemote(p.job))h+='<div class="s">'+escapeHtml(p.workAddr||"Looking up address\u2026")+'</div>';
     h+='<div class="crow"><button class="ob" id="hmv">'+(p.home?"Move home":"Set home")+'</button>'+(p.age>=16?'<button class="ob" id="wmv">Move work</button><button class="ob" id="wat">Work at a business</button>':'')+'</div>';
   }else if(CT.tab==="Schedule"){
-    h+='<p>10:00 PM   Sleep at home  (Every day)</p><p>6:00 AM   Out and about  (Every day)</p><div class="crow"><button class="ob" id="scal" style="color:var(--fg)">'+iconSvg("calendar",18)+'Calendar</button></div>';
+    schedOf(p).slice().sort(function(a,c){return a.s-c.s}).forEach(function(i){h+='<p>'+twelve(i.s)+'   '+escapeHtml(itemTitle(i))+'  ('+daysLabel(i.d)+')</p>'});
+    h+='<div class="crow" style="margin-top:6px"><button class="ob" id="scal" style="background:#6aa3ff;color:#0b2a5a;border-color:#6aa3ff">'+iconSvg("calendar",18)+'Calendar</button><button class="ob" id="sedit">Edit routine</button></div>';
   }
   b.innerHTML=h;
   var hm=document.getElementById("hmv");if(hm)hm.onclick=function(){
@@ -612,6 +624,7 @@ function renderTab(){
   var wa=document.getElementById("wat");if(wa)wa.onclick=function(){openWorkAt(p)};
   var lb=document.getElementById("lifeb");if(lb)lb.onclick=function(){openLife(p)};
   var jc=document.getElementById("jchg");if(jc)jc.onclick=function(){openCareer(p)};
+  var se=document.getElementById("sedit");if(se)se.onclick=function(){openRoutine(p)};
   var sc=document.getElementById("scal");if(sc)sc.onclick=function(){document.getElementById("calb").click()};
 }
 function updateCard(){
@@ -1121,6 +1134,58 @@ function openDlg(title,body,bind){
   if(bind)bind(b,function(){w.style.display="none"});
 }
 function jobLabel(j){var r=JOBMAP[j];return r[1]+": "+r[3][0]+" → "+r[3][3]+"  ("+money(r[2])+"/hr to "+money(jobWage(j,3))+"/hr)"}
+
+// ---- routine: the schedule list and its editor (same as Android's "Edit routine") ----
+var DAYN=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],DAYS1=["M","T","W","T","F","S","S"];
+function daysLabel(m){return m===127?"Every day":m===31?"Weekdays":m===96?"Weekends":m===0?"Never":DAYN.filter(function(x,i){return (m>>i)&1}).join(" ")}
+function itemTitle(i){
+  if(i.k==="SLEEP")return "Sleep at home";if(i.k==="HOME")return "At home";if(i.k==="WORK")return "Work";
+  if(i.k==="VISIT"){var q=state.places.filter(function(z){return z.id===i.b})[0];return q?"Visit "+q.name:"Visit (place removed)"}
+  var o=state.people.filter(function(z){return String(z.id)===String(i.b)})[0];return o?"Visit "+o.name+"'s home":"Visit (person removed)";
+}
+var RED={p:null,items:[]};
+function openRoutine(p){RED.p=p;RED.items=schedOf(p).map(function(i){return {s:i.s,k:i.k,b:i.b||null,d:i.d}}).sort(function(a,c){return a.s-c.s});renderRoutine()}
+function renderRoutine(){
+  var p=RED.p,h='<p>Each block starts at its time and lasts until the next one. Tap the day letters (Mon to Sun) to choose which days it applies to; leave work off Sat and Sun for a weekend.</p>';
+  RED.items.forEach(function(it,n){
+    h+='<div class="rcard"><div class="rtop"><b>'+twelve(it.s)+'</b><button class="ob" data-del="'+n+'" style="height:28px;border:0">Delete</button></div>'+
+      '<div class="crow" style="margin:0 0 6px">'+[[-60,"-1h"],[-15,"-15m"],[15,"+15m"],[60,"+1h"]].map(function(x){return '<button class="ob" data-sh="'+n+'|'+x[0]+'" style="height:30px;padding:0 10px">'+x[1]+'</button>'}).join("")+'</div>'+
+      '<button class="obtn" data-pl="'+n+'" style="width:100%;text-align:left;height:40px">'+escapeHtml(itemTitle(it))+'  ▾</button>'+
+      '<div class="rdays">'+DAYS1.map(function(l,d){return '<button class="dbtn'+(((it.d>>d)&1)?' on':'')+'" data-dy="'+n+'|'+d+'">'+l+'</button>'}).join("")+'</div><div class="s">'+daysLabel(it.d)+'</div></div>';
+  });
+  h+='<button class="obtn" id="radd" style="margin-top:6px">+ Add a block</button><div><button class="ob" id="rres" style="border:0;margin-top:4px">Reset to default day</button></div>'+
+    '<div id="cbtns" style="margin-top:10px;justify-content:flex-end"><button class="obtn" id="rcan">Cancel</button><button class="fbtn" id="rsave">Save</button></div>';
+  var top=(document.getElementById("addbody")||{}).scrollTop||0;
+  openDlg(p.name+"'s day",h,function(b,close){
+    b.scrollTop=top;
+    document.getElementById("rcan").onclick=close;
+    document.getElementById("rsave").onclick=function(){p.sched=RED.items.length?RED.items.slice().sort(function(a,c){return a.s-c.s}):null;p.route=null;save();close();if(selected===p)renderCard()};
+    document.getElementById("radd").onclick=function(){var last=RED.items.reduce(function(m,i){return Math.max(m,i.s)},0);RED.items.push({s:(last+60)%1440,k:"HOME",b:null,d:127});renderRoutine()};
+    document.getElementById("rres").onclick=function(){RED.items=DEF_SCHED.map(function(i){return {s:i.s,k:i.k,b:null,d:i.d}});renderRoutine()};
+    Array.prototype.forEach.call(b.querySelectorAll("[data-del]"),function(x){x.onclick=function(){RED.items.splice(+x.getAttribute("data-del"),1);renderRoutine()}});
+    Array.prototype.forEach.call(b.querySelectorAll("[data-sh]"),function(x){x.onclick=function(){var a=x.getAttribute("data-sh").split("|"),it=RED.items[+a[0]];it.s=((it.s+ +a[1])%1440+1440)%1440;renderRoutine()}});
+    Array.prototype.forEach.call(b.querySelectorAll("[data-dy]"),function(x){x.onclick=function(){var a=x.getAttribute("data-dy").split("|"),it=RED.items[+a[0]];it.d^=(1<<+a[1]);renderRoutine()}});
+    Array.prototype.forEach.call(b.querySelectorAll("[data-pl]"),function(x){x.onclick=function(){pickPlace(+x.getAttribute("data-pl"))}});
+  });
+}
+function pickPlace(n){
+  var p=RED.p,it=RED.items[n],h='<input class="cinp" id="plq" placeholder="Search places" style="margin-bottom:6px"><div id="pll"></div><div id="cbtns" style="margin-top:10px;justify-content:flex-end"><button class="obtn" id="plc">Cancel</button></div>';
+  openDlg("Where to?",h,function(b,close){
+    document.getElementById("plc").onclick=function(){renderRoutine()};
+    function draw(){
+      var f=document.getElementById("plq").value.trim().toLowerCase(),rows=[];
+      if(!f)[["SLEEP","Sleep at home"],["HOME","Be at home"],["WORK","Be at work"]].forEach(function(r){rows.push([r[1],{k:r[0],b:null}])});
+      state.places.forEach(function(q){if(!q.type||!BT[q.type])return;var lab="Visit "+q.name+" ("+BT[q.type][0]+")";if(!f||lab.toLowerCase().indexOf(f)>=0)rows.push([lab,{k:"VISIT",b:q.id}])});
+      state.people.forEach(function(o){if(o===p)return;var lab="Visit "+o.name+"'s home";if(!f||lab.toLowerCase().indexOf(f)>=0)rows.push([lab,{k:"VISIT_HOME",b:String(o.id)}])});
+      var out=rows.slice(0,300).map(function(r,i){return '<button class="obtn" data-r="'+i+'" style="width:100%;border:0;text-align:left;height:40px;border-radius:8px">'+escapeHtml(r[0])+'</button>'}).join("");
+      if(rows.length>300)out+='<div class="s">Showing the first 300. Type to narrow it down.</div>';
+      if(!state.places.length)out+='<div class="s">Long-press the map to add places to visit</div>';
+      document.getElementById("pll").innerHTML=out;
+      Array.prototype.forEach.call(document.querySelectorAll("#pll [data-r]"),function(x){x.onclick=function(){var r=rows[+x.getAttribute("data-r")][1];it.k=r.k;it.b=r.b;renderRoutine()}});
+    }
+    document.getElementById("plq").oninput=draw;draw();
+  });
+}
 function openLife(p){
   var h='<div class="clabel">Dream (what they want out of life)</div><div id="lg"></div><div class="cnote" id="lgn"></div><div class="clabel">Hobby (practiced at home every day)</div><div id="lh"></div><div class="cnote" id="lhn"></div><div id="cbtns" style="margin-top:12px;justify-content:flex-end"><button class="fbtn" id="ldone">Done</button></div>';
   openDlg(p.name+": hobby & dream",h,function(b,close){
@@ -1191,7 +1256,9 @@ function isNight(p){var m=p?localAt(p.lat,p.lng,p):centerLocal();var h=Math.floo
 function statusText(p){
   if(p.asleep)return "Sleeping at home";
   if(p.phase==="work")return isRemote(p.job)?"Working from home":"Working at "+(p.workName||"work");
-  if(p.phase==="commute")return "Heading to work";
+  if(p.phase==="visit")return "At "+(p.cname||"a place");
+  if(p.phase==="visithome")return "Visiting "+(p.cwho||"a friend");
+  if(p.phase==="commute")return "Heading to "+(p.cname&&p.cname!==p.workName?p.cname:"work");
   if(p.doing)return (p.doing==="food"?"Eating at ":"Having fun at ")+(p.errand&&p.errand.name?p.errand.name:(p.doing==="food"?"a restaurant":"a fun spot"));
   if(p.errand)return (p.errand.kind==="food"?"Heading to eat at ":"Heading to ")+(p.errand.name||(p.errand.kind==="food"?"a restaurant":"a fun spot"));
   if(p.mode==="home"||p.leash)return "Heading home";
@@ -1241,29 +1308,42 @@ function personTick(p,dt,el){
     return;
   }
   if(p.asleep||p.mode==="home"){p.asleep=false;p.mode="";p.route=null;p.to=null;p.prev=null;el.style.opacity=1}
-  var wp=roadsReady?workPhase(p):null,spot=wp?workSpot(p):null;
-  if(wp&&spot){                                  // off to work, or at work
+  var tg=roadsReady?targetOf(p):null;
+  if(tg){                                        // off to work or a place, or there already
     if(p.errand||p.doing){p.errand=null;p.doing=null;p.route=null}
-    var there=walkTo(p,dt,spot.lng,spot.lat,"work");
-    if(there&&wp==="work"){
-      p.phase="work";
-      var h=dt*0.5/60;                           // game hours in this step
-      var mood=(p.hunger+p.energy+p.fun)/300;
-      var sk=JOBSKILL[p.job];if(sk)addXp(p,sk,h);
-      p.money+=p.wage*(0.8+0.3*mood)*(hasTrait(p,"WORKAHOLIC")?1.1:1)*(sk?1+0.03*skillLevel(p,sk):1)*(isRemote(p.job)&&p.deskBonus?1.08:1)*h;
-      p.workHrs+=h;
+    var d=tg.d,there=walkTo(p,dt,d.lng,d.lat,"t"+tg.it.k+tg.it.s+(tg.it.b||""));
+    p.cname=d.name;p.cwho=d.who||"";
+    if(there&&tg.phase==="at"){
+      var h=dt*0.5/60;
+      if(tg.it.k==="WORK"){
+        p.phase="work";
+        var mood=(p.hunger+p.energy+p.fun)/300;
+        var sk=JOBSKILL[p.job];if(sk)addXp(p,sk,h);
+        p.money+=p.wage*(0.8+0.3*mood)*(hasTrait(p,"WORKAHOLIC")?1.1:1)*(sk?1+0.03*skillLevel(p,sk):1)*(isRemote(p.job)&&p.deskBonus?1.08:1)*h;
+        p.workHrs+=h;
+      }else{
+        p.phase=tg.it.k==="VISIT"?"visit":"visithome";
+        var t=d.type&&BT[d.type];
+        if(t){
+          if(t[2]>0&&p.money>0&&p.hunger<100){p.hunger=Math.min(100,p.hunger+80*h);p.money-=25*t[2]*0.8*h}
+          if(t[3]>=0&&p.fun<100&&(t[3]===0||p.money>0)){
+            p.fun=Math.min(100,p.fun+50*h);p.money-=15*t[3]*0.5*h;
+            if(d.type==="GYM"){p.health=Math.min(100,(p.health==null?100:p.health)+10*h);p.energy=Math.max(0,p.energy-10*h)}
+            if(d.type==="PARK")p.health=Math.min(100,(p.health==null?100:p.health)+5*h);
+            if(hasTrait(p,"ACTIVE")&&(d.type==="GYM"||d.type==="PARK"))p.fun=Math.min(100,p.fun+20*h);
+          }
+        }
+      }
     }else p.phase="commute";
     return;
   }
   if(p.hobby&&p.home&&!p.errand&&!p.doing&&homeDist(p)<15)addXp(p,p.hobby,0.8*dt*0.5/60);
   if(errandTick(p,dt))return;
-  if(p.home&&roadsReady){                     // stay in the neighborhood: too far from home means walk back
-    var hd=homeDist(p);
-    if(!p.leash&&hd>800){p.leash=true;p.route=null;p.to=null;p.prev=null}
-    if(p.leash){
-      if(hd<200||walkHome(p,dt)){p.leash=false;p.route=null;p.to=null;p.prev=null}
-      else return;
-    }
+  if(p.home&&roadsReady){                     // free time at home: stay in or around the house, same as Android's "Relaxing at home"
+    if(homeDist(p)<15){p.route=null;p.to=null;p.prev=null;return}
+    p.leash=true;
+    if(walkHome(p,dt)){p.leash=false;p.route=null;p.to=null;p.prev=null}
+    return;
   }
   walkPerson(p,dt);
 }
@@ -1367,7 +1447,7 @@ function renderSettings(){
   }else if(tab==="Saves"){
     b+='<h4>Saves</h4><p>Everything saves by itself on this device, in this browser.</p><button class="wide red" id="s_reset">Erase everyone and start over</button>';
   }else{
-    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Long-press the map to import more real places or place your own.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v20</p>';
+    b+='<h4>Tips</h4><p>Tap + Person to make someone. Tap a person to see how they are doing.</p><p>Tap Set home, then tap the map. At night they walk home and sleep.</p><p>Hungry or bored people walk to real places nearby. Long-press the map to import more real places or place your own.</p><p>Use Favorite on a person&rsquo;s card to pin their name at the top.</p><p style="margin-top:22px">LifeSim web test v21</p>';
   }
   var body=document.getElementById("setbody");body.innerHTML=b;
   Array.prototype.forEach.call(document.querySelectorAll("#settabs .tab"),function(x){x.onclick=function(){tab=x.getAttribute("data-t");renderSettings()}});
