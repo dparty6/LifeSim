@@ -13,26 +13,26 @@ body.th-light{--card:#ece6f0;--chip:#ddd6e4;--bg:#f6f6f8;--fg:#111;--row:#e6e6ea
 body.th-black{--card:#1a1a1a;--chip:#000;--bg:#000;--fg:#fff;--row:#141414;--btn:#222;--mut:#999;--line:#444}
 html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;-webkit-user-select:none;user-select:none}
 #map{position:absolute;inset:0}
-#top{position:absolute;top:env(safe-area-inset-top,0);left:0;right:0;padding:10px 12px 0;z-index:5}
-#stat{display:flex;align-items:center;gap:8px;background:rgba(28,28,28,.92);color:#fff;border-radius:6px;padding:9px 12px;font-size:15px;white-space:nowrap;overflow:hidden}
+#top{position:absolute;top:env(safe-area-inset-top,0);left:0;right:0;padding:12px 12px 0;z-index:5}
+#stat{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.8);color:#fff;border-radius:3px;padding:6px 12px;font-size:16px;line-height:24px;align-self:flex-start;width:fit-content;max-width:100%;white-space:nowrap;overflow:hidden}
 #stat svg{flex:none;display:block}
 #stat span{display:inline-flex;align-items:center;line-height:1}
 #wx{gap:6px}
-#sico{width:26px;height:26px;justify-content:center}
+#sico{width:20px;height:20px;justify-content:center}
 #stat .dot{color:#aaa}
 #msg{transition:opacity .4s}
-.rowb{display:flex;gap:8px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+.rowb{display:flex;gap:6px;margin-top:6px;overflow-x:auto;scrollbar-width:none}
 .rowb::-webkit-scrollbar{display:none}
-.pill{flex:none;background:rgba(32,32,32,.92);color:#8ab4ff;border:0;border-radius:22px;padding:10px 16px;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;min-height:42px;box-sizing:border-box}
-.pill.on{background:#8ab4ff;color:#14325f}
-.pill.big{background:#8ab4ff;color:#14325f;padding:10px 20px}
-.pill.ic{width:46px;padding:0}
-.chip{flex:none;background:rgba(32,32,32,.92);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+#stat+.rowb{margin-top:8px}.pill{flex:none;background:rgba(32,32,32,.88);color:#8ab4ff;border:1px solid #5a5a5a;border-radius:20px;padding:4px 12px;font-size:14px;font-weight:500;letter-spacing:.1px;display:flex;align-items:center;justify-content:center;min-height:40px;min-width:58px;box-sizing:border-box}
+.pill.on{background:#8ab4ff;color:#14325f;border-color:transparent}
+.pill.big{background:#8ab4ff;color:#14325f;border-color:transparent;padding:4px 12px}
+.pill.ic{padding:2px 12px}
+.chip{flex:none;background:rgba(32,32,32,.88);color:#e6e6e6;border:1px solid #5a5a5a;border-radius:8px;height:32px;padding:0 8px;font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px;box-sizing:border-box}
 .chip.on{outline:2px solid #8ab4ff}
-.pin{z-index:2}.pin canvas{display:block;filter:drop-shadow(0 2px 3px #0009)}
-.person{z-index:5}.person.sel{z-index:6}.npc{z-index:4}.npc canvas{width:36px;height:36px;opacity:.95}.npc.drv .carimg{width:48px;height:48px}.person canvas{display:block;filter:drop-shadow(0 1px 3px #0009);cursor:pointer}
+.pin{z-index:2}.pin canvas{display:block}
+.person{z-index:5}.person.sel{z-index:6}.npc{z-index:4}.npc canvas{width:25px;height:25px;opacity:.95}.npc.drv .carimg{width:32px;height:32px}.person canvas{width:27px;height:27px;display:block;filter:drop-shadow(0 1px 3px #0009);cursor:pointer}
 .person.sel canvas{outline:3px solid #fff;border-radius:50%}
-.person .carimg{display:none;width:66px;height:66px;cursor:pointer;will-change:transform}
+.person .carimg{display:none;width:32px;height:32px;cursor:pointer;will-change:transform}
 .person.drv canvas{display:none}.person.drv .carimg{display:block}
 .person.drv.sel .carimg{filter:drop-shadow(0 0 4px #fff)}
 #msg{display:none!important;position:absolute;bottom:18px;left:12px;right:12px;text-align:center;color:#fff;background:rgba(30,30,30,.88);border-radius:14px;padding:10px;font-size:14px;z-index:5}
@@ -172,13 +172,14 @@ html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;
   <div class="rowb">
     <button class="pill big" id="add">+ Person</button>
     <button class="pill ic" id="srchb" aria-label="Search"></button>
-    <button class="pill ic" id="sirenb" aria-label="Alerts" style="display:none"></button>
+    <button class="pill ic" id="sirenb" aria-label="Emergency calls" style="padding:2px 10px"></button>
     <button class="pill ic" id="statb" aria-label="Stats"></button>
     <button class="pill ic" id="gear" aria-label="Settings"></button>
+    <button class="pill ic" id="govb" aria-label="Government"></button>
     <span style="display:none"><button id="imp"></button><button id="reset"></button></span>
   </div>
   <div class="rowb" id="chips"></div>
-  <span id="vtag" style="display:none">v48</span>
+  <span id="vtag" style="display:none">v53</span>
 </div>
 <div id="card"></div>
 <div id="msg">Loading the map…</div>
@@ -545,7 +546,7 @@ function spreadBase(n,i,m){
   return [Math.cos(ang)*r,Math.sin(ang)*r];
 }
 function layoutPeople(){
-  var M=56,groups={},pins=[];
+  var M=27.4,groups={},pins=[];
   state.people.forEach(function(p){if(p.home)pins.push(p.home);if(p.work&&!isRemote(p.job))pins.push(p.work)});
   markers.forEach(function(o){if(o.drv)return;var p=o.p,k=Math.round(p.lat*20000)+","+Math.round(p.lng*20000);(groups[k]||(groups[k]=[])).push(o)});
   markers.forEach(function(o){
@@ -672,7 +673,7 @@ function targetOf(p){                       // where the schedule wants them: th
   return null;
 }
 function dailyTick(){
-  var day=state.day;ensureCity();dispDay();autoRelDay();dramaDay();growthDay();disasterDay();recapDay();marketDay(day);petDay(day);
+  var day=state.day;ensureCity();try{govDay(Math.floor(state.minutes/1440))}catch(e){console.error(e)}dispDay();autoRelDay();dramaDay();growthDay();disasterDay();recapDay();marketDay(day);petDay(day);
   state.people.forEach(function(p){
     ensureEcon(p);
     var sharing=state.people.filter(function(o){return p.home&&o.home&&Math.abs(o.home.lat-p.home.lat)<0.00003&&Math.abs(o.home.lng-p.home.lng)<0.00003}).length||1;
@@ -1428,6 +1429,7 @@ function showPlace(id){
   card.style.display="block";
   card.innerHTML='<div class="t"><span class="ico">'+(q.type&&BTICON[q.type]?typeIcon(q.type,28):"")+'</span><span id="pt"></span></div><div class="s">'+escapeHtml(typ)+(String(q.id).indexOf("my-")===0?" (yours)":" (from OpenStreetMap)")+'</div>'+(q.type?'<div class="s">'+shopStatus(q)+'</div>':'')+'<div class="r"><button class="obtn" id="pren">Rename</button><button class="obtn" id="prem" style="color:#ff6b6b">Remove</button><button class="obtn" id="pcl">Close</button></div>';
   document.getElementById("pt").textContent=q.name;
+  if(["FIRE","POLICE","EMS"].indexOf(q.type)>=0){var rr=card.querySelector(".r");if(rr){var mb=document.createElement("button");mb.className="obtn";mb.textContent="Manage station";mb.onclick=function(){DISP.st=q.id;DLG.kind="station";DLG.tab="Garage";renderDlg();dlgShow(true)};rr.insertBefore(mb,rr.firstChild)}}
   document.getElementById("pcl").onclick=function(){card.style.display="none"};
   document.getElementById("prem").onclick=function(){state.places=state.places.filter(function(p){return p!==q});save();refreshPlaces();drawAirfields();card.style.display="none"};
   document.getElementById("pren").onclick=function(){
@@ -1445,13 +1447,23 @@ map.on("click",function(e){
 
 // ---- homes and a daily routine ----
 var homeMarkers=[],picking=null,pickKind="home";
-function houseCanvas(col){
-  var c=document.createElement("canvas");c.width=44;c.height=56;c.style.width="30px";c.style.height="38px";var g=c.getContext("2d");
-  var o=hex(Palette.outfit[col]);
-  g.fillStyle="#fff";g.beginPath();g.arc(22,21,21,Math.PI*0.82,Math.PI*0.18);g.lineTo(22,55);g.closePath();g.fill();
-  g.fillStyle=shadeC(Palette.outfit[col],0.7);g.beginPath();g.arc(22,21,18,Math.PI*0.82,Math.PI*0.18);g.lineTo(22,50);g.closePath();g.fill();
-  g.fillStyle="#fff";g.beginPath();g.moveTo(22,10);g.lineTo(34,21);g.lineTo(30,21);g.lineTo(30,31);g.lineTo(14,31);g.lineTo(14,21);g.lineTo(10,21);g.closePath();g.fill();
-  g.fillStyle=shadeC(Palette.outfit[col],0.7);g.fillRect(19,23,6,8);
+function houseCanvas(col,isWork){          // exact port of Android's PlaceRenderer (96 x 120 badge pin), shown at iconSize 0.6
+  var c=document.createElement("canvas");c.width=96;c.height=120;c.style.width="23.5px";c.style.height="29.4px";var g=c.getContext("2d");
+  var ring=hex(Palette.outfit[col]),INK="rgb(38,50,56)";
+  g.fillStyle="rgba(0,0,0,.47)";g.beginPath();g.moveTo(23,76);g.lineTo(48,119);g.lineTo(73,76);g.closePath();g.fill();
+  g.beginPath();g.arc(48,48,47.5,0,Math.PI*2);g.fill();
+  g.fillStyle=ring;g.beginPath();g.moveTo(27,78);g.lineTo(48,116);g.lineTo(69,78);g.closePath();g.fill();
+  g.beginPath();g.arc(48,48,45,0,Math.PI*2);g.fill();
+  g.fillStyle="#fff";g.beginPath();g.arc(48,48,36,0,Math.PI*2);g.fill();
+  g.fillStyle=INK;
+  if(!isWork){
+    g.beginPath();g.moveTo(22,50);g.lineTo(48,25);g.lineTo(74,50);g.closePath();g.fill();
+    g.fillRect(31,48,34,24);g.fillStyle="#fff";g.fillRect(43,56,10,16);
+  }else{
+    g.beginPath();if(g.roundRect)g.roundRect(24,38,48,32,6);else g.rect(24,38,48,32);g.fill();
+    g.strokeStyle=INK;g.lineWidth=5;g.beginPath();if(g.roundRect)g.roundRect(37,26,22,14,4);else g.rect(37,26,22,14);g.stroke();
+    g.strokeStyle="#fff";g.lineWidth=3;g.beginPath();g.moveTo(24,52);g.lineTo(72,52);g.stroke();
+  }
   return c;
 }
 function placeHomeMarker(p){
@@ -1478,7 +1490,7 @@ map.on("click",function(e){
 function placeWorkMarker(p){
   if(p.workMk){p.workMk.remove();p.workMk=null}
   if(!p.work||isRemote(p.job))return;
-  var el=document.createElement("div");el.className="home pin";el.innerHTML=iconSvg("work",38);
+  var el=document.createElement("div");el.className="home pin";el.appendChild(houseCanvas(p.look.outfit,true));
   el.addEventListener("click",function(e){e.stopPropagation();select(p)});
   p.workMk=new maplibregl.Marker({element:el,anchor:"bottom"}).setLngLat([p.work.lng,p.work.lat]).addTo(map);
 }
@@ -2007,6 +2019,7 @@ function walkTo(p,dt,tx,ty,key){       // walks the road route to a point; true 
 }
 function walkHome(p,dt){return walkTo(p,dt,p.home.lng,p.home.lat,"home")}
 function personTick(p,dt,el){
+  if(p.resp){p.phase="RESPOND";return}
   if(p.trip){if(state.minutes>=p.trip.until){p.lng=p.trip.lng;p.lat=p.trip.lat;if(p.trip.home){p.fun=100}toast(p.name+" "+p.trip.msg);p.trip=null;p.route=null;p.errand=null;p.doing=null;if(el)el.style.visibility="";save()}else{if(el)el.style.visibility="hidden";p.phase="TRAVEL";return}}
   var blk=blockOf(p),sleepy=blk.k==="SLEEP";
   p.phase="";p.leash=false;
@@ -2029,7 +2042,7 @@ function personTick(p,dt,el){
         p.phase="work";
         var mood=(p.hunger+p.energy+p.fun)/300;
         var sk=JOBSKILL[p.job];if(sk)addXp(p,sk,h);
-        p.money+=p.wage*(0.8+0.3*mood)*(hasTrait(p,"WORKAHOLIC")?1.1:1)*(sk?1+0.03*skillLevel(p,sk):1)*(isRemote(p.job)&&p.deskBonus?1.08:1)*h;
+        p.money+=govPay(p,p.wage*(0.8+0.3*mood)*(hasTrait(p,"WORKAHOLIC")?1.1:1)*(sk?1+0.03*skillLevel(p,sk):1)*(isRemote(p.job)&&p.deskBonus?1.08:1)*h);
         p.workHrs+=h;
       }else{
         p.phase=tg.it.k==="VISIT"?"visit":"visithome";
@@ -2105,7 +2118,7 @@ var ICO={
  gear:'<svg width="26" height="26" viewBox="0 0 26 26"><path fill="#cfd4da" d="M11 2h4l.6 3 2 .9 2.6-1.7 2.8 2.8-1.7 2.6.9 2 3 .6v4l-3 .6-.9 2 1.7 2.6-2.8 2.8-2.6-1.7-2 .9-.6 3h-4l-.6-3-2-.9-2.6 1.7-2.8-2.8 1.7-2.6-.9-2-3-.6v-4l3-.6.9-2-1.7-2.6 2.8-2.8 2.6 1.7 2-.9z"/><circle cx="13" cy="13" r="4" fill="#2b2b2b"/></svg>',
  person:'<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5" fill="#ffb199"/><path d="M3 22a9 9 0 0 1 18 0z" fill="#4d8dff"/></svg>'
 };
-document.getElementById("gear").innerHTML=iconSvg("gear",26);
+document.getElementById("gear").innerHTML=iconSvg("gear",22);
 function pad2(n){return n<10?"0"+n:""+n}
 if(!state.start){var d0=new Date();state.start=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()).getTime()}
 if(state.speed==null)state.speed=1;
@@ -2192,7 +2205,7 @@ function renderSettings(){
     b+='<h4>Roads</h4><p>'+Object.keys(TREADY).length+' road area'+(Object.keys(TREADY).length===1?'':'s')+' saved, '+TQ.length+' waiting to download.'+(TERR?' Last problem: '+escapeHtml(TERR):'')+'</p>'+(selected?'<p>'+escapeHtml(selected.name)+': '+(selected.route&&selected.route.length>0?'following a road route ('+selected.route.length+' points).':(selected.route&&selected.route.length===0?'NO road route, so a straight line is used: '+escapeHtml(selected.routeWhy||'?')+'. Road points loaded: '+NODECOUNT+'.':'not on a trip right now.'))+(selected.routeWhy&&selected.routeWhy!=='ok'?' Last route problem: '+escapeHtml(selected.routeWhy)+'.':'')+'</p>':'');
     b+='<h4>Save slot</h4><p>Three separate towns. Each saves by itself on this device, in this browser.</p><div class="seg">'+[1,2,3].map(function(n){var has=false;try{has=!!localStorage.getItem(n===1?"lifesim-web-test-v1":"lifesim-web-test-v1-s"+n)}catch(e){}return '<button data-slot="'+n+'"'+(n===SLOT?' class="on"':'')+'>'+n+(has?'':' (new)')+'</button>'}).join('')+'</div><h4>Saves</h4><p>Resets only the slot you are in.</p><button class="wide red" id="s_reset">Reset this slot</button>';
   }else{
-    b+='<h4>Helpful tips</h4>'+'<p><b class="ico-l">'+iconSvg("calendar",18)+' Calendar</b></p><p>On a character\'s Schedule tab, tap Calendar. Tap a day to see her whole day, tap a time to pick it, then add work shifts, hangouts, activities, reminders or a vacation. Work shifts can be set to the exact minute, can run overnight, and can repeat every week or every other week.</p>'+'<p><b class="ico-l">'+iconSvg("map",18)+' Saved roads</b></p><p>Settings → Saves shows the street map areas saved around your characters so walks, bike rides and drives follow real streets, even offline. They download by themselves around everyone, give it a few minutes.</p>'+'<p><b class="ico-l">'+iconSvg("work",18)+' Careers</b></p><p>Jobs have ranks, a boss and coworkers (other characters at the same workplace). Reviews come every four weeks; good work earns raises and bonuses, poor work can mean demotion or firing.</p>'+'<p><b class="ico-l">'+iconSvg("hammer",18)+' Something broke?</b></p><p>Take a screenshot of what you saw and tell us what you were doing.</p>'+'<p>Questions, ideas or bugs? Come hang out with us.</p><a href="https://discord.gg/ct4gDaAPjt" target="_blank" rel="noopener" style="display:flex;justify-content:center;background:#000;border-radius:16px;padding:14px 20px;margin-top:8px"><img src="data:image/png;base64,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" style="height:30px" alt="Join our Discord"></a><p style="margin-top:22px">LifeSim web test v48</p>';
+    b+='<h4>Helpful tips</h4>'+'<p><b class="ico-l">'+iconSvg("calendar",18)+' Calendar</b></p><p>On a character\'s Schedule tab, tap Calendar. Tap a day to see her whole day, tap a time to pick it, then add work shifts, hangouts, activities, reminders or a vacation. Work shifts can be set to the exact minute, can run overnight, and can repeat every week or every other week.</p>'+'<p><b class="ico-l">'+iconSvg("map",18)+' Saved roads</b></p><p>Settings → Saves shows the street map areas saved around your characters so walks, bike rides and drives follow real streets, even offline. They download by themselves around everyone, give it a few minutes.</p>'+'<p><b class="ico-l">'+iconSvg("work",18)+' Careers</b></p><p>Jobs have ranks, a boss and coworkers (other characters at the same workplace). Reviews come every four weeks; good work earns raises and bonuses, poor work can mean demotion or firing.</p>'+'<p><b class="ico-l">'+iconSvg("hammer",18)+' Something broke?</b></p><p>Take a screenshot of what you saw and tell us what you were doing.</p>'+'<p>Questions, ideas or bugs? Come hang out with us.</p><a href="https://discord.gg/ct4gDaAPjt" target="_blank" rel="noopener" style="display:flex;justify-content:center;background:#000;border-radius:16px;padding:14px 20px;margin-top:8px"><img src="data:image/png;base64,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" style="height:30px" alt="Join our Discord"></a><p style="margin-top:22px">LifeSim web test v53</p>';
   }
   var body=document.getElementById("setbody");body.innerHTML=b;
   Array.prototype.forEach.call(document.querySelectorAll("#settabs .tab"),function(x){x.onclick=function(){tab=x.getAttribute("data-t");renderSettings()}});
@@ -2226,12 +2239,12 @@ function goCity(){
 var DLG={kind:"",tab:"People",q:""};
 function dlgShow(on){document.getElementById("dlgwrap").style.display=on?"block":"none"}
 function renderDlg(){
-  var tabs=DLG.kind==="search"?["Find and jump"]:DLG.kind==="icons"?["Map icons"]:DLG.kind==="dispatch"?["Calls","Units","Fleet","History"]:["People","Town","Recap","News","Inbox","Budget","Feed","Album","Progress"],h="";
+  var tabs=DLG.kind==="search"?["Find and jump"]:DLG.kind==="icons"?["Map icons"]:DLG.kind==="dispatch"?["Calls","Units","Fleet","History"]:DLG.kind==="gov"?GOVTABS:DLG.kind==="station"?["Garage","Crew","Calls","Station"]:["People","Town","Recap","News","Inbox","Budget","Feed","Album","Progress"],h="";
   tabs.forEach(function(t){h+='<button class="tab'+(t===DLG.tab?' on':'')+'" data-t="'+t+'">'+t+'</button>'});
   h+='<button id="dlgx" aria-label="Close">&times;</button>';
   document.getElementById("dlgtabs").innerHTML=h;
   var b=document.getElementById("dlgbody");
-  if(DLG.kind==="dispatch"){DISP.tab=DLG.tab;renderDispatch(b)}else if(DLG.kind==="icons")renderIcons(b);else if(DLG.kind==="search")renderSearch(b);else if(DLG.tab==="People")renderStatPeople(b);else if(DLG.tab==="Town")renderStatTown(b);else if(DLG.tab==="Recap")renderRecap(b);else if(DLG.tab==="News")renderNews(b);else if(DLG.tab==="Inbox")renderInbox(b);else if(DLG.tab==="Budget")renderBudget(b);else if(DLG.tab==="Feed")renderFeed(b);else if(DLG.tab==="Album")renderAlbum(b);else renderProgress(b);
+  if(DLG.kind==="station"){renderStation(b)}else if(DLG.kind==="gov"){GOV.tab=DLG.tab;renderGov(b)}else if(DLG.kind==="dispatch"){DISP.tab=DLG.tab;renderDispatch(b)}else if(DLG.kind==="icons")renderIcons(b);else if(DLG.kind==="search")renderSearch(b);else if(DLG.tab==="People")renderStatPeople(b);else if(DLG.tab==="Town")renderStatTown(b);else if(DLG.tab==="Recap")renderRecap(b);else if(DLG.tab==="News")renderNews(b);else if(DLG.tab==="Inbox")renderInbox(b);else if(DLG.tab==="Budget")renderBudget(b);else if(DLG.tab==="Feed")renderFeed(b);else if(DLG.tab==="Album")renderAlbum(b);else renderProgress(b);
   Array.prototype.forEach.call(document.querySelectorAll("#dlgtabs .tab"),function(x){x.onclick=function(){DLG.tab=x.getAttribute("data-t");renderDlg()}});
   document.getElementById("dlgx").onclick=function(){dlgShow(false)};
 }
@@ -2289,11 +2302,11 @@ function renderStatTown(b){
   var hol=holidayOn(dateOfDay(Math.floor(centerLocal()/1440))),h='<h4>Town</h4><p>'+escapeHtml(clockText(centerLocal()))+'</p>'+(hol?'<p>Today is '+hol+(holidayOffOn(Math.floor(centerLocal()/1440))?' (work and school are off)':'')+'</p>':'')+'<p>Economy: '+econLabel(Math.floor(state.minutes/1440))+'</p><p>Housing: rents x'+state.rentIdx.toFixed(2)+', home prices x'+state.homeIdx.toFixed(2)+'</p><p>'+escapeHtml(wx)+'</p><p>'+state.people.length+' character'+(state.people.length===1?'':'s')+' &bull; '+state.places.length+' places</p>';
   b.innerHTML=h;
 }
-document.getElementById("srchb").innerHTML=iconSvg("search",26);
-document.getElementById("statb").innerHTML=iconSvg("chart",26);
+document.getElementById("srchb").innerHTML=iconSvg("search",22);
+sirenBadge();
 document.getElementById("srchb").onclick=function(){DLG.kind="search";DLG.tab="Find and jump";DLG.q="";renderDlg();dlgShow(true)};
-document.getElementById("sirenb").onclick=function(){if(!state.disp||!openCalls().length){if(state.pend.length){DLG.kind="stats";DLG.tab="Inbox"}else{DLG.kind="dispatch";DLG.tab="Calls"}}else{DLG.kind="dispatch";DLG.tab="Calls"}renderDlg();dlgShow(true)};
-document.getElementById("statb").onclick=function(){DLG.kind="stats";DLG.tab="People";renderDlg();dlgShow(true)};
+document.getElementById("sirenb").onclick=function(){DLG.kind="dispatch";DLG.tab="Calls";renderDlg();dlgShow(true)};
+document.getElementById("statb").onclick=function(){DLG.kind="stats";DLG.tab=(state.pend&&state.pend.length)?"Inbox":"People";renderDlg();dlgShow(true)};
 
 function renderIcons(b){
   var h='<div class="seg"><button id="i_all"'+(SET.iall?' class="on"':'')+'>'+(SET.iall?"Place icons hidden":"Hide every place icon")+'</button></div>';
@@ -3182,7 +3195,7 @@ function tripDlg(p){
 // ---- settings extras: airports, friends/dating on their own, drama, town growth, disasters ----
 function airSettingsHtml(){
   var a=state.airfields||[],rw=0,tw=0,gt=0;a.forEach(function(x){rw+=x.rw.length;tw+=x.tw.length;gt+=x.gt.length});
-  return '<h4>Airports (real runways, taxiways and gates around the map center)</h4><div class="seg"><button id="air_imp" class="ico-l">'+iconSvg("plane",18)+' Import here</button><button id="air_rm">Remove all</button></div><p id="air_msg">'+(a.length?a.length+" airport(s): "+a.map(function(x){return escapeHtml(x.iata||x.name)}).join(", ")+". "+rw+" runway(s), "+tw+" taxiway(s), "+gt+" gate(s).":"No airports imported yet.")+'</p>';
+  return '<h4>Airports (real runways, taxiways and gates around the map center)</h4><div class="seg"><button id="air_imp" class="ico-l">'+iconSvg("plane",18)+' Import here</button><button id="air_rm">Remove all</button></div><p id="air_msg">'+(a.length?a.length+" airport(s): "+a.map(function(x){return escapeHtml((x.iata||x.name)+" ("+(+x.y).toFixed(2)+", "+(+x.x).toFixed(2)+")")}).join("; ")+". "+rw+" runway(s), "+tw+" taxiway(s), "+gt+" gate(s).":"No airports imported yet.")+'</p>';
 }
 function airSettingsBind(body){
   var i=document.getElementById("air_imp"),r=document.getElementById("air_rm"),m=document.getElementById("air_msg");
@@ -3296,10 +3309,9 @@ function disBar(){
   el.style.display="block";el.textContent=k.name+" • "+left+" day"+(left>1?"s":"")+" left";
 }
 function sirenBadge(){
-  var b=document.getElementById("sirenb");if(!b)return;
-  var n=(state.disp?openCalls().length:0)+state.pend.length+(state.dis?1:0);
-  if(b._n===n)return;b._n=n;
-  b.style.display=n?"inline-flex":"none";b.innerHTML=iconSvg("siren",26)+'<span style="font-size:20px;font-weight:700;margin-left:2px">'+n+'</span>';
+  var b=document.getElementById("sirenb"),sb=document.getElementById("statb");
+  if(b){var n=state.disp?openCalls().length:0;if(b._n!==n||!b._i){b._n=n;b._i=1;b.innerHTML=iconSvg("siren",22)+(n?'<span style="font-size:20px;font-weight:400;margin-left:4px">'+n+'</span>':'')}}
+  if(sb){var m=(state.pend?state.pend.length:0)+(state.dis?1:0);if(sb._n!==m||!sb._i){sb._n=m;sb._i=1;sb.innerHTML=iconSvg("chart",22)+(m?'<span style="font-size:20px;font-weight:400;margin-left:4px">'+m+'</span>':'')}}
 }
 function pendHtml(){
   if(!state.pend.length)return"";
@@ -3705,11 +3717,12 @@ function addTrip(home,dest,nowAbs,backAbs){
   AIRFL.push({from:dest,to:arrv,start:s2,end:s2+dur});
 }
 function planePoses(t){
-  var out=[],ap=(state.airfields||[]).filter(function(a){return a.rw&&a.rw.length||a.iata}),n=0;
+  var out=[],ap=(state.airfields||[]).filter(function(a){return isFinite(a.x)&&isFinite(a.y)&&Math.abs(a.y)<=85&&a.rw&&(a.rw.length||a.iata)}),n=0;
   if(ap.length>=2){
     loop:for(var i=0;i<ap.length;i++)for(var j=i+1;j<ap.length;j++){
       if(n>=12)break loop;
       var a=ap[i],b=ap[j];
+      if(aDist([a.x,a.y],[b.x,b.y])>250000)continue;
       for(var dir=0;dir<2;dir++){
         var plan=shuttlePlan(dir===0?a:b,dir===0?b:a,n,dir);if(!plan)continue;
         var period=plan.total+100,shifted=t-((n*.61803398875+.17)%1)*period-dir*period*(.5+.11*(n%3)),cycle=Math.floor(shifted/period),ph=shifted-cycle*period;
@@ -3727,7 +3740,7 @@ function planePoses(t){
   return out;
 }
 function planesTick(){
-  var t=state.minutes,poses=planePoses(t),seen={},sc=(SET.vs&&SET.vs.plane!=null?SET.vs.plane:40)/100,px=118,bearing=map.getBearing?map.getBearing():0;
+  var t=state.minutes,poses=planePoses(t),seen={},sc=(SET.vs&&SET.vs.plane!=null?SET.vs.plane:40)/100,px=57,bearing=map.getBearing?map.getBearing():0;
   poses.forEach(function(pp){
     seen[pp.key]=1;var o=PLM[pp.key];
     if(!o){
@@ -3822,7 +3835,24 @@ function refreshRoads(){
 }
 
 // ---- dispatch center (Android Incidents.kt / Dispatch.kt, simplified): calls, crews in vehicles, funds, auto or manual ----
-var DSV={FIRE:{label:"Fire",ic:"fire_truck",seats:3,cost:4000,veh:"Engine"},POLICE:{label:"Police",ic:"police_car",seats:2,cost:1800,veh:"Patrol car"},EMS:{label:"EMS",ic:"ambulance",seats:2,cost:2500,veh:"Ambulance"}};
+var SVC={FIRE:{label:"Fire",seats:3,veh:"engine",vk:"fire_truck",cost:4000},POLICE:{label:"Police",seats:2,veh:"patrol car",vk:"police_car",cost:1800},EMS:{label:"EMS",seats:2,veh:"ambulance",vk:"ambulance",cost:2500}};
+var DSV=SVC;
+var JOBSVC={FIREFIGHTER:"FIRE",POLICE:"POLICE",DOCTOR:"EMS",PARAMEDIC:"EMS",EMT:"EMS"};
+var VT={
+ ENGINE:{svc:"FIRE",label:"Engine",cost:4000,seats:3,speed:1,blurb:"All-round fire engine.",bonus:0,kinds:[],all:false},
+ LADDER:{svc:"FIRE",label:"Ladder truck",cost:6500,seats:3,speed:.9,blurb:"Slower, but 30% faster at building fires.",bonus:.3,kinds:["STRUCTURE_FIRE","WAREHOUSE_FIRE","STORM_DAMAGE"],all:false},
+ RESCUE:{svc:"FIRE",label:"Rescue squad",cost:5500,seats:3,speed:1,blurb:"30% faster at rescues, crashes and gas leaks.",bonus:.3,kinds:["PILEUP","CRASH","FLOOD_RESCUE","GAS_LEAK"],all:false},
+ BRUSH:{svc:"FIRE",label:"Brush truck",cost:2800,seats:2,speed:1.2,blurb:"Small and quick. 30% faster at small calls.",bonus:.3,kinds:["CAT_TREE","ALARM","DOWNED_LINE"],all:false},
+ PATROL:{svc:"POLICE",label:"Patrol car",cost:1800,seats:2,speed:1,blurb:"Standard patrol car.",bonus:0,kinds:[],all:false},
+ SUV:{svc:"POLICE",label:"Patrol SUV",cost:2400,seats:2,speed:1.15,blurb:"Drives 15% faster than a patrol car.",bonus:0,kinds:[],all:false},
+ K9:{svc:"POLICE",label:"K-9 unit",cost:3000,seats:2,speed:1,blurb:"30% faster at robberies, fights, standoffs and lost dogs.",bonus:.3,kinds:["ROBBERY","FIGHT","STANDOFF","LOST_DOG"],all:false},
+ SUPERVISOR:{svc:"POLICE",label:"Supervisor car",cost:2200,seats:1,speed:1.1,blurb:"One officer. Speeds up the work on any call by 15%.",bonus:.15,kinds:[],all:true},
+ AMBULANCE:{svc:"EMS",label:"Ambulance",cost:2500,seats:2,speed:1,blurb:"Standard ambulance.",bonus:0,kinds:[],all:false},
+ ALS:{svc:"EMS",label:"ALS unit",cost:4200,seats:2,speed:.95,blurb:"30% faster at medical calls and crashes.",bonus:.3,kinds:["MEDICAL","STRANDED","HEAT_STROKE","CRASH","SNOW_CRASH","PILEUP"],all:false},
+ FLY:{svc:"EMS",label:"Fly car",cost:1800,seats:1,speed:1.3,blurb:"One medic in a fast car. Arrives 30% sooner.",bonus:0,kinds:[],all:false}
+};
+var BASEVT={FIRE:"ENGINE",POLICE:"PATROL",EMS:"AMBULANCE"},MAXEQ=3,MAXTRAIN=3,MAXST=3,MAXRESP=40000;
+var SHIFTS=["24/7","Day shift","Night shift"];
 function S1(svc,n,m){var o={};o[svc]=n;return [{t:"",needs:o,m:m}]}
 var DK={
  CAT_TREE:{label:"Cat stuck in a tree",w:4,st:S1("FIRE",1,20)},
@@ -3846,44 +3876,114 @@ var DK={
  STORM_DAMAGE:{label:"Tree on a house",w:0,dis:"storm",st:S1("FIRE",2,25)},
  HEAT_STROKE:{label:"Heat stroke",w:0,dis:"heat",st:S1("EMS",1,25)}
 };
-var CALLMK={},DISP={tab:"Calls",pick:null},DNEXT=0;
+var CALLMK={},DISP={tab:"Calls",pick:null,st:null,stab:"Garage"};
 function ensureDisp(){
   if(!state.disp)state.disp={rigs:[],calls:[],auto:true,handled:0,missed:0,resp:0,hist:[],ledger:[],eq:{FIRE:0,POLICE:0,EMS:0},nid:1};
-  var d=state.disp;if(!d.eq)d.eq={FIRE:0,POLICE:0,EMS:0};ensureCity();return d;
+  var d=state.disp;if(!d.eq)d.eq={FIRE:0,POLICE:0,EMS:0};if(!d.stlv)d.stlv={};if(!d.scalls)d.scalls={};if(!d.slog)d.slog={};if(d.spawnT==null)d.spawnT=90+Math.random()*150;
+  ensureCity();
+  if(d.rigs.some(function(r){return !r.type})){       // older web saves: one plain vehicle per old crew entry
+    d.rigs=d.rigs.map(function(r){return {id:r.id,type:BASEVT[r.svc],st:r.st}});
+  }
+  return d;
 }
 function svcStations(svc){
-  var types=svc==="FIRE"?["FIRE"]:svc==="POLICE"?["POLICE"]:["EMS","URGENT"];
+  var types=svc==="FIRE"?["FIRE"]:svc==="POLICE"?["POLICE"]:["EMS"];
   var st=state.places.filter(function(q){return types.indexOf(q.type)>=0});
   if(svc==="EMS"&&!st.length)st=state.places.filter(function(q){return q.type==="FIRE"});
   return st;
 }
-function syncRigs(){
-  var d=ensureDisp(),ids={};
-  ["FIRE","POLICE","EMS"].forEach(function(svc){
-    svcStations(svc).forEach(function(q){
-      ids[q.id+"|"+svc]=1;
-      if(!d.rigs.some(function(r){return r.svc===svc&&r.st===q.id}))d.rigs.push({id:d.nid++,svc:svc,st:q.id,seats:DSV[svc].seats,out:false,name:DSV[svc].veh+" "+(d.rigs.filter(function(r){return r.svc===svc}).length+1)});
-    });
-  });
-  d.rigs=d.rigs.filter(function(r){return r.out||ids[r.st+"|"+r.svc]});
+var stationsOf=svcStations;
+function stationLevel(b){return ensureDisp().stlv[b.id]||0}
+function bayCount(b){return 2+stationLevel(b)}
+function ensureRigs(){
+  var d=ensureDisp();if(d.rigsReady)return;d.rigsReady=true;if(d.rigs.length)return;
+  ["FIRE","POLICE","EMS"].forEach(function(svc){var st=stationsOf(svc);for(var k=0;k<2;k++)d.rigs.push({id:d.nid++,type:BASEVT[svc],st:st.length?st[k%st.length].id:""})});
 }
-function rigStation(r){return state.places.filter(function(q){return q.id===r.st})[0]}
+function syncRigs(){ensureRigs()}
+function rigSvc(r){return VT[r.type].svc}
+function rigsOf(svc){ensureRigs();return ensureDisp().rigs.filter(function(r){return rigSvc(r)===svc})}
+function rigStation(r){
+  var st=stationsOf(rigSvc(r));if(!st.length)return null;
+  var m=st.filter(function(q){return q.id===r.st})[0];if(m)return m;
+  return st.slice().sort(function(a,b){return a.id<b.id?-1:1})[r.id%st.length];
+}
+function rigsAt(b){ensureRigs();return ensureDisp().rigs.filter(function(r){var s=rigStation(r);return s&&s.id===b.id})}
+function activeResp(){var o=[];ensureDisp().calls.forEach(function(c){c.resp.forEach(function(r){if(r.stage>=1&&r.stage<=3)o.push({c:c,r:r})})});return o}
+function rigSeatsUsed(r){var n=0;ensureDisp().calls.forEach(function(c){c.resp.forEach(function(x){if(x.rigId===r.id&&x.stage>=1&&x.stage<=3)n++})});return n}
+function rigOut(r){return rigSeatsUsed(r)>0}
+function stationServices(b){return ["FIRE","POLICE","EMS"].filter(function(s){return stationsOf(s).some(function(q){return q.id===b.id})})}
+function dEq(svc){return ensureDisp().eq[svc]||0}
+function capacity(svc){return rigsOf(svc).reduce(function(n,r){return n+VT[r.type].seats},0)}
+function unitsOut(svc){var n=0;ensureDisp().calls.forEach(function(c){c.resp.forEach(function(r){if(r.svc===svc&&r.stage>=1&&r.stage<=3)n++})});return n}
+function driveSpeed(svc){return 840*(1+.1*dEq(svc))}
+function rigSpeed(r){var t=r.vt?VT[r.vt]:null;if(!t)return 1;var rg=ensureDisp().rigs.filter(function(x){return x.id===r.rigId})[0],st=rg?rigStation(rg):null;return t.speed*(1+.05*(st?stationLevel(st):0))}
+function rigWorkBonus(r,c){var t=r.vt?VT[r.vt]:null;if(!t)return 0;return t.kinds.indexOf(c.kind)>=0?t.bonus:t.all?t.bonus:0}
+function workRate(r,c){var p=pById(r.pid);return (1+.25*((p&&p.trainLevel)||0)+.15*dEq(r.svc))*(1+rigWorkBonus(r,c))}
+function pById(id){return state.people.filter(function(p){return p.id===id})[0]}
+function equipmentCost(l){return 3000*(l+1)}
+function trainingCost(l){return 500*(l+1)}
+function stationUpgradeCost(l){return 2500*(l+1)}
+function stationUpkeep(b){return 25*stationLevel(b)}
+function dailyUpkeep(){
+  var d=ensureDisp();ensureRigs();var seen={},used=[];
+  ["FIRE","POLICE","EMS"].forEach(function(s){stationsOf(s).forEach(function(q){if(!seen[q.id]&&rigsAt(q).length){seen[q.id]=1;used.push(q)}})});
+  return d.rigs.reduce(function(n,r){return n+20+VT[r.type].cost/200},0)+["FIRE","POLICE","EMS"].reduce(function(n,s){return n+dEq(s)*40},0)+used.reduce(function(n,q){return n+stationUpkeep(q)},0);
+}
+function dispLog(t){var d=ensureDisp();d.hist.push(t);while(d.hist.length>60)d.hist.shift()}
+function ledger(text,amt){
+  var d=ensureDisp();state.treasury+=amt;if(state.treasury<-2000)state.treasury=-2000;
+  d.ledger.push((amt>=0?"+":"-")+money(Math.abs(amt)).replace("-","")+"  "+text);while(d.ledger.length>60)d.ledger.shift();
+}
+var dispLedger=function(t){ensureDisp().ledger.push(t)};
+function hourNow(){return (state.minutes%1440)/60}
+function onShift(p){var h=hourNow(),s=p.shift||0;return s===1?(h>=6&&h<18):s===2?(h>=18||h<6):true}
+function isBusy(p){return !!p.resp}
+function svcOf(p){return JOBSVC[p.job]||null}
+function isAvailable(p){
+  var s=svcOf(p);if(!s)return false;
+  if(p.onCall===false||p.age<18||p.age>64||p.retired||isBusy(p)||p.trip)return false;
+  if(p.trainUntil>state.minutes)return false;
+  return onShift(p)&&unitsOut(s)<capacity(s);
+}
+function crewStation(p){var s=svcOf(p);if(!s)return null;return stationsOf(s).filter(function(q){return q.id===p.workBiz})[0]||null}
+function trainingLeft(p){var m=Math.max(0,p.trainUntil-state.minutes);return m>=60?"about "+Math.ceil(m/60)+"h left":Math.ceil(m)+" min left"}
+function etaMinutes(p,c){return Math.max(1,Math.floor(distM(p.lng,p.lat,c.x,c.y)*1.3/driveSpeed(svcOf(p)||"POLICE")))}
 function openCalls(){return ensureDisp().calls.filter(function(c){return c.state<2})}
 function callNeeds(c){return DK[c.kind].st[c.stage].needs}
-function callAssigned(c,svc){var n=0;c.resp.forEach(function(r){if(r.svc===svc&&(r.ph==="go"||r.ph==="scene"))n+=r.seats});return n}
+function callAssigned(c,svc){var n=0;c.resp.forEach(function(r){if(r.svc===svc&&(r.stage===1||r.stage===2))n++});return n}
+function callPresent(c,svc){var n=0;c.resp.forEach(function(r){if(r.svc===svc&&r.stage===2)n++});return n}
 function callUnmet(c){var out={},nd=callNeeds(c);Object.keys(nd).forEach(function(s){var u=nd[s]-callAssigned(c,s);if(u>0)out[s]=u});return out}
-function dEq(svc){return ensureDisp().eq[svc]||0}
+function callWorkNeeded(c){var st=DK[c.kind].st[c.stage],t=0;Object.keys(st.needs).forEach(function(k){t+=st.needs[k]});return st.m*t}
+function vehicleLabel(r){
+  var act=activeResp().filter(function(o){return o.r.svc===r.svc}).sort(function(a,b){return a.r.disp-b.r.disp}).map(function(o){return o.r}),idx=Math.max(0,act.indexOf(r));
+  return (r.vt?VT[r.vt].label:SVC[r.svc].veh.charAt(0).toUpperCase()+SVC[r.svc].veh.slice(1))+" "+(Math.floor(idx/SVC[r.svc].seats)+1);
+}
+function rigScore(t,kind){return t.kinds.indexOf(kind)>=0?2:t.all?1:0}
+function pickRig(c,svc,from){
+  var mine=rigsOf(svc);
+  var sh=mine.filter(function(r){return c.resp.some(function(x){return x.rigId===r.id&&x.stage>=1&&x.stage<=3})&&rigSeatsUsed(r)<VT[r.type].seats})[0];if(sh)return sh;
+  var free=mine.filter(function(r){return !rigOut(r)});
+  free.sort(function(a,b){
+    var fa=from&&rigStation(a)&&rigStation(a).id===from.id?1:0,fb=from&&rigStation(b)&&rigStation(b).id===from.id?1:0;if(fa!==fb)return fb-fa;
+    var sa=rigScore(VT[a.type],c.kind),sb=rigScore(VT[b.type],c.kind);if(sa!==sb)return sb-sa;
+    var da=rigStation(a)?distM(rigStation(a).x,rigStation(a).y,c.x,c.y):0,db=rigStation(b)?distM(rigStation(b).x,rigStation(b).y,c.x,c.y):0;return da-db;
+  });
+  return free[0]||null;
+}
+function aidOrder(c,svc){
+  var all=stationsOf(svc),pr=null,bd=1e18;all.forEach(function(q){var d=distM(q.x,q.y,c.x,c.y);if(d<bd){bd=d;pr=q}});
+  if(!pr||bd>MAXRESP)return [];
+  return [pr].concat(all.filter(function(q){return q.id!==pr.id&&distM(q.x,q.y,c.x,c.y)<MAXRESP}).sort(function(a,b){return distM(a.x,a.y,pr.x,pr.y)-distM(b.x,b.y,pr.x,pr.y)}));
+}
+function stationHasRoom(b,svc,c){
+  return rigsAt(b).some(function(r){return rigSvc(r)===svc&&(!rigOut(r)||(c.resp.some(function(x){return x.rigId===r.id&&x.stage>=1&&x.stage<=3})&&rigSeatsUsed(r)<VT[r.type].seats))});
+}
 function spawnCall(kind,x,y,quiet){
   var d=ensureDisp(),k=DK[kind];if(!k)return null;
-  var c={id:d.nid++,kind:kind,x:x,y:y,start:state.minutes,state:0,stage:0,work:0,resp:[]};
+  var c={id:d.nid++,kind:kind,x:x,y:y,start:state.minutes,state:0,stage:0,work:0,resp:[],firstArrival:-1,aid:{}};
   d.calls.push(c);callMarker(c);
-  if(!quiet)toast(k.label+"! A call came in.");
+  if(!quiet)toast(k.label+"!"+(d.auto?"":" Open Dispatch"));
   sirenBadge();return c;
-}
-function randomCallKind(){
-  var disK=state.dis?state.dis.kind:null,tot=0,list=[];
-  Object.keys(DK).forEach(function(k){var w=DK[k].w;if(DK[k].dis)w=(DK[k].dis===disK)?6:0;if(w>0){list.push([k,w]);tot+=w}});
-  var r=Math.random()*tot;for(var i=0;i<list.length;i++){r-=list[i][1];if(r<=0)return list[i][0]}return list[0][0];
 }
 function callMarker(c){
   try{
@@ -3893,160 +3993,283 @@ function callMarker(c){
   }catch(e){}
 }
 function callMarkerOff(c){try{if(CALLMK[c.id]){CALLMK[c.id].remove();delete CALLMK[c.id]}}catch(e){}}
-function dispTrain(){return 1}
-function assignRig(c,rig){
-  var st=rigStation(rig);if(!st||rig.out)return false;
-  var pts=vehRoute(st.x,st.y,c.x,c.y,900);if(!pts)return false;     // the road point closest to the call
-  pts.unshift([st.x,st.y]);
-  var cum=polyLen(pts),v=vehMake("emerg",DSV[rig.svc].ic,32);v.ext=true;v.m.setLngLat(pts[0]);VEH.push(v);
-  rig.out=true;c.resp.push({rig:rig.id,svc:rig.svc,seats:rig.seats,ph:"go",pts:pts,cum:cum,d:0,tot:cum[cum.length-1],veh:v,t0:state.minutes});
-  if(c.state===0)c.state=1;
+function assign(c,p){
+  var svc=svcOf(p);if(!svc)return false;
+  var home=crewStation(p),rig=pickRig(c,svc,home),first=aidOrder(c,svc)[0];
+  var r={pid:p.id,svc:svc,stage:1,disp:state.minutes,rigId:rig?rig.id:-1,vt:rig?rig.type:null,aid:false,sx:p.lng,sy:p.lat,leg:0,d:0,tries:0,pts:null,cum:null,tot:0,veh:null,cx:p.lng,cy:p.lat};
+  if(home&&first&&home.id!==first.id){r.aid=true;if(!c.aid[home.id]){c.aid[home.id]=1;toast("Mutual aid: "+home.name+" is helping with "+DK[c.kind].label)}}
+  c.resp.push(r);p.resp={c:c.id,r:r};if(c.state===0)c.state=1;
+  dispLog(SVC[svc].label+": "+p.name+" was sent to "+DK[c.kind].label+(rig?" ("+VT[rig.type].label+")":""));
   return true;
 }
-function idleRigs(svc,x,y){
-  return ensureDisp().rigs.filter(function(r){return r.svc===svc&&!r.out}).map(function(r){var st=rigStation(r);return {r:r,d:st?distM(st.x,st.y,x,y):1e9}}).filter(function(o){return o.d<40000}).sort(function(a,b){return a.d-b.d});
-}
 function autoAssign(c){
-  var n=0,um=callUnmet(c);
+  var sent=0,um=callUnmet(c);
   Object.keys(um).forEach(function(svc){
-    var need=um[svc],list=idleRigs(svc,c.x,c.y);
-    for(var i=0;i<list.length&&need>0;i++){if(assignRig(c,list[i].r)){need-=list[i].r.seats;n++}else break}
+    for(var k=0;k<um[svc];k++){
+      var done=false;
+      aidOrder(c,svc).some(function(st){
+        if(!stationHasRoom(st,svc,c))return false;
+        var m=state.people.filter(function(p){return svcOf(p)===svc&&isAvailable(p)&&crewStation(p)&&crewStation(p).id===st.id}).sort(function(a,b){return distM(a.lng,a.lat,c.x,c.y)-distM(b.lng,b.lat,c.x,c.y)})[0];
+        if(m){assign(c,m);sent++;done=true;return true}return false;
+      });
+      if(done)continue;
+      var who=state.people.filter(function(p){return svcOf(p)===svc&&isAvailable(p)&&distM(p.lng,p.lat,c.x,c.y)<MAXRESP}).sort(function(a,b){return distM(a.lng,a.lat,c.x,c.y)-distM(b.lng,b.lat,c.x,c.y)})[0];
+      if(who){assign(c,who);sent++}
+    }
   });
-  return n;
+  return sent;
 }
-function dispSpeed(svc){return 420*(1+.1*dEq(svc))}     // meters per sim-second (840 per game minute)
-function dispRelease(c){c.resp.forEach(function(r){if(r.ph==="go"||r.ph==="scene")r.ph="back"})}
-function dispLog(t){var d=ensureDisp();d.hist.push(t);if(d.hist.length>60)d.hist.shift()}
-function dispLedger(t){var d=ensureDisp();d.ledger.push(t);if(d.ledger.length>60)d.ledger.shift()}
-var dispAcc=0,dispAuto=0;
+function respEnd(c,r){var p=pById(r.pid);if(p&&p.resp&&p.resp.r===r){p.resp=null;p.route=null;p.lng=r.sx;p.lat=r.sy}if(r.veh){vehKill(function(v){return v===r.veh});r.veh=null}r.stage=4}
+function startBack(c,r){
+  if(r.stage===2){r.stage=3;r.leg=0;r.cx=c.x;r.cy=c.y}
+  else if(r.stage===1){r.stage=3;if(r.pts)r.leg=(r.leg===0?2:0);else r.leg=3}
+}
+function recallAll(c){c.resp.forEach(function(r){startBack(c,r)})}
+function ignoreCall(c){c.state=3;c.endAt=state.minutes;recallAll(c);callMarkerOff(c);ledger("Ignored: "+DK[c.kind].label,-50);dispLog(DK[c.kind].label+": ignored")}
+function recallUnit(c,r){if(r.stage===1)startBack(c,r)}
+function advanceStage(c){
+  c.stage++;c.work=0;var nx=DK[c.kind].st[c.stage];
+  toast(DK[c.kind].label+": stage "+(c.stage+1)+" of "+DK[c.kind].st.length+", "+nx.t.toLowerCase()+(ensureDisp().auto?"":" (open Dispatch)"));
+  c.resp.filter(function(r){return r.stage===2&&!nx.needs[r.svc]}).forEach(function(r){startBack(c,r)});
+}
+var DONEMSG={CAT_TREE:"rescued the cat from the tree",STRUCTURE_FIRE:"and crew put out the fire",ALARM:"checked the fire alarm: all clear",ROBBERY:"stopped a robbery",NOISE:"handled a noise complaint",FIGHT:"broke up a fight",TRAFFIC:"finished a traffic stop",LOST_DOG:"returned a lost dog to its owner",CRASH:"cleared a car crash",MEDICAL:"treated a patient at the scene",SNOW_CRASH:"cleared an icy-road crash",STRANDED:"rescued a stranded resident",FLOOD_RESCUE:"and crew rescued people from the flood",DOWNED_LINE:"made a downed power line safe",STORM_DAMAGE:"and crew cleared a tree off a house",HEAT_STROKE:"treated a heat stroke patient",WAREHOUSE_FIRE:"and crew brought the warehouse fire under control",PILEUP:"and crews cleared the highway pile-up",GAS_LEAK:"and crew sealed the gas leak",STANDOFF:"and team ended the standoff safely"};
+function completeCall(c){
+  var d=ensureDisp();c.state=2;c.endAt=state.minutes;
+  var on=c.resp.filter(function(r){return r.stage===2}).map(function(r){return pById(r.pid)}).filter(function(p){return p});
+  var lead=on[0];recallAll(c);callMarkerOff(c);if(!lead)return;
+  on.forEach(function(p){p.money+=40;p.fun=Math.min(100,p.fun+10)});
+  var extra=on.length>1?" (with "+(on.length-1)+" more)":"";
+  toast(lead.name+" "+(DONEMSG[c.kind]||"handled the call")+extra);
+  var resp=c.firstArrival>=0?Math.floor(c.firstArrival-c.start):0,rew=0;
+  DK[c.kind].st.forEach(function(s2){var n=0;Object.keys(s2.needs).forEach(function(k){n+=s2.needs[k]});rew+=s2.m*n});rew*=1.5;
+  var bonus=resp<=12?1.25:1;ledger(DK[c.kind].label+(bonus>1?" (fast response bonus)":""),Math.round(rew*bonus));
+  d.handled++;d.resp+=resp;
+  dispLog(DK[c.kind].label+": handled by "+on.map(function(p){return p.name}).join(", ")+", first unit arrived in "+resp+" min");
+}
+function failCall(c){
+  var d=ensureDisp(),never=c.firstArrival<0;c.state=3;c.endAt=state.minutes;recallAll(c);callMarkerOff(c);
+  d.missed++;ledger(DK[c.kind].label+" went unanswered",-150);
+  if(c.kind==="STRUCTURE_FIRE"&&never){
+    var v=null,bd=1e18;state.people.forEach(function(p){if(p.home){var dd=distM(p.home.lng,p.home.lat,c.x,c.y);if(dd<bd){bd=dd;v=p}}});
+    if(v&&bd<900){v.money-=600;toast("Nobody put out the fire near "+v.name+"'s home. Damage $600.")}else toast("The fire burned itself out");
+  }else toast(DK[c.kind].label+" ended unresolved");
+  dispLog(DK[c.kind].label+": "+(never?"missed, no unit arrived":"ended unresolved"));
+}
+function stationArrived(r,c){
+  var d=ensureDisp(),rg=d.rigs.filter(function(x){return x.id===r.rigId})[0],st=rg?rigStation(rg):null;
+  if(!st){var l=stationsOf(r.svc),bd=1e18;l.forEach(function(q){var dd=distM(q.x,q.y,c.x,c.y);if(dd<bd){bd=dd;st=q}})}
+  if(!st)return;var mins=Math.max(0,Math.floor(state.minutes-r.disp)),a=d.scalls[st.id]||(d.scalls[st.id]=[0,0]);a[0]++;a[1]+=mins;
+  var lg=d.slog[st.id]||(d.slog[st.id]=[]);lg.push(DK[c.kind].label+": "+(rg?VT[rg.type].label:SVC[r.svc].veh)+" arrived in "+mins+" min"+(r.aid?" (mutual aid)":""));while(lg.length>20)lg.shift();
+}
+function respStep(c,r,gm){
+  var p=pById(r.pid);if(!p){r.stage=4;return}
+  var step;
+  function toward(tx,ty,st){var dd=distM(r.cx,r.cy,tx,ty);if(dd<=Math.max(st,3)){r.cx=tx;r.cy=ty;return true}var f=st/dd;r.cx+=(tx-r.cx)*f;r.cy+=(ty-r.cy)*f;return false}
+  var driving=false;
+  if(r.stage===1){
+    if(!r.pts&&!r.failed){
+      var pts=vehRoute(r.sx,r.sy,c.x,c.y,900);
+      if(pts){pts.unshift([r.sx,r.sy]);r.pts=pts;r.cum=polyLen(pts);r.tot=r.cum[r.cum.length-1]}
+      else if(++r.tries>60)r.failed=true;
+      if(!r.pts&&!r.failed){p.doing=null;return}
+    }
+    var arrived=false;
+    if(!r.pts){driving=true;arrived=toward(c.x,c.y,400*gm)}
+    else if(r.leg===0){driving=true;r.d+=driveSpeed(r.svc)*rigSpeed(r)*gm;if(r.tot<1||r.d>=r.tot){r.leg=1;r.d=r.tot;r.cx=r.pts[r.pts.length-1][0];r.cy=r.pts[r.pts.length-1][1]}else{var q=polyAt(r.pts,r.cum,r.d);r.cx=q[0];r.cy=q[1]}}
+    else arrived=toward(c.x,c.y,120*gm);
+    if(arrived){r.stage=2;stationArrived(r,c);if(c.firstArrival<0)c.firstArrival=state.minutes}
+  }else if(r.stage===3){
+    if(!r.pts){driving=true;if(toward(r.sx,r.sy,400*gm))respEnd(c,r)}
+    else if(r.leg===0){if(toward(r.pts[r.pts.length-1][0],r.pts[r.pts.length-1][1],120*gm)){r.leg=2}}
+    else if(r.leg===2){driving=true;r.d-=driveSpeed(r.svc)*rigSpeed(r)*gm;if(r.d<=0){r.d=0;r.leg=3;r.cx=r.pts[0][0];r.cy=r.pts[0][1]}else{var q2=polyAt(r.pts,r.cum,r.d);r.cx=q2[0];r.cy=q2[1]}}
+    else{driving=true;if(toward(r.sx,r.sy,driveSpeed(r.svc)*rigSpeed(r)*gm))respEnd(c,r)}
+  }
+  if(r.stage===4)return;
+  if(r.stage===2){p.lng=c.x;p.lat=c.y}else{p.lng=r.cx;p.lat=r.cy}
+  p.phase="RESPOND";
+  if(driving){
+    if(!r.veh){var v=vehMake("emerg",SVC[r.svc].vk,32);v.ext=true;VEH.push(v);r.veh=v}
+    r.veh.m.setLngLat([r.cx,r.cy]);
+  }else if(r.veh){vehKill(function(v){return v===r.veh});r.veh=null}
+  markers.forEach(function(o){if(o.p===p){o.m.setLngLat([p.lng,p.lat]);o.el.style.visibility=driving?"hidden":""}});
+}
+function dispFlush(){          // after a load nobody is out
+  var d=ensureDisp();d.calls.forEach(function(c){c.state=3;c.gone=true;callMarkerOff(c)});d.calls=[];state.people.forEach(function(p){p.resp=null});
+}
+function randomCallKind2(crews){
+  var disK=state.dis?state.dis.kind:null,list=[],tot=0;
+  Object.keys(DK).forEach(function(k){var kd=DK[k],w=kd.w;if(kd.dis||w<=0)return;
+    var svs=[];kd.st.forEach(function(s2){Object.keys(s2.needs).forEach(function(x){if(svs.indexOf(x)<0)svs.push(x)})});
+    if(!svs.every(function(x){return crews[x]}))return;list.push([k,w]);tot+=w});
+  if(disK&&Math.random()<.6){var pool=Object.keys(DK).filter(function(k){var kd=DK[k];if(kd.dis!==disK)return false;var svs=[];kd.st.forEach(function(s2){Object.keys(s2.needs).forEach(function(x){if(svs.indexOf(x)<0)svs.push(x)})});return svs.every(function(x){return crews[x]})});if(pool.length)return pool[Math.floor(Math.random()*pool.length)]}
+  if(!list.length)return null;
+  var r=Math.random()*tot;for(var i=0;i<list.length;i++){r-=list[i][1];if(r<0)return list[i][0]}return list[0][0];
+}
 function dispTick(sim){
-  var d=ensureDisp();if(sim<=0)return;
-  var gm=sim*0.5;
-  // new calls: about one every four game hours while any crew exists (more in a disaster)
-  if(d._pc!==state.places.length){d._pc=state.places.length;syncRigs()}
-  var any=d.rigs.length>0;
-  if(any&&state.people.length&&Math.random()<gm*(state.dis?2:1)/240&&openCalls().length<6){
-    var p=state.people[Math.floor(Math.random()*state.people.length)],hm=p.home||p,a=Math.random()*6.283,r=200+Math.random()*900,mx=MPD_Y*Math.cos(hm.lat*Math.PI/180);
-    spawnCall(randomCallKind(),hm.lng+Math.cos(a)*r/mx,hm.lat+Math.sin(a)*r/MPD_Y);
+  var d=ensureDisp();if(sim<=0)return;try{sirenBadge()}catch(e){}
+  var gm=sim*0.5;ensureRigs();
+  // training finishes on time
+  state.people.forEach(function(p){if(p.trainUntil>0&&p.trainUntil<=state.minutes){p.trainUntil=0;p.trainLevel=(p.trainLevel||0)+1;toast(p.name+" finished training (level "+p.trainLevel+")")}});
+  // new calls: Android's timer, anchored near crews and the people they could reach
+  d.spawnT-=gm;
+  if(d.spawnT<=0){
+    d.spawnT=(90+Math.random()*150)/(1+(state.dis&&state.dis.boost||0));
+    var crews={};state.people.forEach(function(p){var s=svcOf(p);if(s&&p.age>=18&&p.age<=64&&!p.retired&&p.onCall!==false)crews[s]=1});
+    var kind=randomCallKind2(crews);
+    if(kind&&openCalls().length<(state.dis?10:6)){
+      var crewPos=state.people.filter(function(p){return svcOf(p)&&p.onCall!==false&&p.home}).map(function(p){return p.home});
+      var near=state.people.filter(function(ch){return ch.home&&(!crewPos.length||crewPos.some(function(h){return distM(h.lng,h.lat,ch.home.lng,ch.home.lat)<25000}))});
+      if(!near.length)near=state.people.filter(function(ch){return ch.home});
+      if(near.length){
+        var an=near[Math.floor(Math.random()*near.length)],base=(Math.random()<.5&&an.work&&distM(an.work.lng,an.work.lat,an.home.lng,an.home.lat)<15000)?an.work:an.home;
+        spawnCall(kind,base.lng+(Math.random()-.5)*.01,base.lat+(Math.random()-.5)*.01);
+      }
+    }
   }
   dispAuto+=sim;
   d.calls.forEach(function(c){
-    if(c.state>=2){if(c.endAt!=null&&state.minutes>=c.endAt+8&&c.resp.every(function(r){return r.ph==="done"})){c.gone=true}return}
-    var age=state.minutes-c.start;
+    if(c.state>=2){if(c.endAt!=null&&state.minutes>=c.endAt+8&&c.resp.every(function(r){return r.stage===4})){c.gone=true}else c.resp.forEach(function(r){if(r.stage===3)respStep(c,r,gm)});return}
     if(d.auto&&dispAuto>1&&Object.keys(callUnmet(c)).length)autoAssign(c);
-    var needs=callNeeds(c),crew=0;
-    c.resp.forEach(function(r){
-      if(r.ph==="go"){r.d+=dispSpeed(r.svc)*sim;if(r.d>=r.tot){r.d=r.tot;r.ph="scene";if(c.firstAt==null){c.firstAt=state.minutes;d.resp+=state.minutes-c.start}}}
-      else if(r.ph==="scene"&&needs[r.svc])crew+=r.seats;
-    });
-    if(crew>0){
-      var st=DK[c.kind].st[c.stage],tot=0;Object.keys(needs).forEach(function(s){tot+=needs[s]});
-      var rate=1+.15*(dEq("FIRE")+dEq("POLICE")+dEq("EMS"))/3;
-      c.work+=gm*Math.min(crew,tot*1.6)*rate;
-      if(c.work>=st.m*tot){
-        c.work=0;
-        if(c.stage<DK[c.kind].st.length-1){c.stage++;toast(DK[c.kind].label+": "+DK[c.kind].st[c.stage].t)}
-        else{
-          c.state=2;c.endAt=state.minutes;d.handled++;
-          var rew=0;DK[c.kind].st.forEach(function(s2){var n=0;Object.keys(s2.needs).forEach(function(k){n+=s2.needs[k]});rew+=s2.m*n*1.5});
-          rew=Math.round(rew*(age<45?1.25:1));state.treasury+=rew;
-          dispLog("✓ "+DK[c.kind].label+" handled in "+Math.round(c.firstAt!=null?c.firstAt-c.start:age)+" min (+"+money(rew)+")");dispLedger("+"+money(rew)+" "+DK[c.kind].label);
-          toast(DK[c.kind].label+" handled. The department earned "+money(rew)+".");
-          dispRelease(c);callMarkerOff(c);
-        }
-      }
-    }else if(c.state===1&&!c.resp.some(function(r){return r.ph==="go"}))c.state=0;
-    if(c.state<2&&age>240&&!c.resp.some(function(r){return r.ph==="scene"})){        // nobody came
-      c.state=3;c.endAt=state.minutes;d.missed++;dispRelease(c);callMarkerOff(c);
-      var best=null,bd=1e12;state.people.forEach(function(p){var dd=distM(c.x,c.y,p.lng,p.lat);if(dd<bd){bd=dd;best=p}});
-      var loss=Math.round(200+Math.random()*300);if(best&&best.age>=18)best.money-=loss;
-      dispLog("✗ "+DK[c.kind].label+" went unanswered");dispLedger("-"+money(loss)+" damage from a missed call");
-      toast(DK[c.kind].label+" went unanswered. Damage cost a resident "+money(loss)+".");
-    }
+    c.resp.forEach(function(r){if(r.stage>=1&&r.stage<=3)respStep(c,r,gm)});
+    var here=c.resp.filter(function(r){return r.stage===2});
+    if(here.length){
+      var rate=0;here.forEach(function(r){rate+=workRate(r,c)});c.work+=gm*rate;
+      var nd=callNeeds(c),met=Object.keys(nd).every(function(s){return callPresent(c,s)>=nd[s]});
+      if(met&&c.work>=callWorkNeeded(c)){if(c.stage>=DK[c.kind].st.length-1)completeCall(c);else advanceStage(c)}
+    }else if(c.state===1&&!c.resp.some(function(r){return r.stage===1||r.stage===2}))c.state=0;
+    if(c.state<2){var age=state.minutes-c.start;if((c.state===0&&age>180)||age>420+240*(DK[c.kind].st.length-1))failCall(c)}
   });
   if(dispAuto>1)dispAuto=0;
-  // vehicles driving back; clean up
-  d.calls.forEach(function(c){
-    c.resp.forEach(function(r){
-      if(r.ph==="back"){r.d-=dispSpeed(r.svc)*sim;if(r.d<=0){r.d=0;r.ph="done";var rg=d.rigs.filter(function(x){return x.id===r.rig})[0];if(rg)rg.out=false;vehKill(function(v){return v===r.veh});r.veh=null}}
-      if(r.veh)r.veh.m.setLngLat(polyAt(r.pts,r.cum,r.d));
-    });
-  });
   d.calls=d.calls.filter(function(c){if(c.gone){c.resp.forEach(function(r){if(r.veh)vehKill(function(v){return v===r.veh})});return false}return true});
   sirenBadge();
 }
+var dispAcc=0,dispAuto=0;
 function dispDay(){
-  var d=ensureDisp();syncRigs();
-  var up=d.rigs.length*25;if(up){state.treasury-=up;dispLedger("-"+money(up)+" vehicle upkeep")}
+  var d=ensureDisp();ensureRigs();
+  if(state.people.some(function(p){var s=svcOf(p);return s})){var up=dailyUpkeep();ledger("Upkeep for vehicles and equipment",-Math.round(up))}
 }
-function dispFlush(){          // after a load: nobody is out
-  var d=ensureDisp();d.calls.forEach(function(c){c.state=3;c.gone=true});d.calls=[];d.rigs.forEach(function(r){r.out=false});
-}
-function dispPickHtml(c){
-  var um=callNeeds(c),h='<div style="margin-top:6px">';
-  Object.keys(um).forEach(function(svc){
-    var list=idleRigs(svc,c.x,c.y);
-    h+='<div><b>'+DSV[svc].label+'</b>: '+callAssigned(c,svc)+' of '+um[svc]+' sent</div>';
-    if(!list.length)h+='<div style="color:var(--mut)">No free '+DSV[svc].label.toLowerCase()+' vehicle right now.</div>';
-    list.forEach(function(o){var st=rigStation(o.r);h+='<button class="obtn" data-send="'+c.id+'|'+o.r.id+'" style="display:block;width:100%;text-align:left;margin:3px 0">'+escapeHtml(o.r.name)+' • '+escapeHtml(st?st.name:"")+' • '+(o.d>=1000?(o.d/1000).toFixed(1)+" km":Math.round(o.d)+" m")+' ('+o.r.seats+' crew)</button>'});
-  });
-  return h+'</div>';
-}
+function dispTrain(){return 1}
+function dispDist(m){return m>=1000?(m/1000).toFixed(1)+" km":Math.round(m)+" m"}
+function pillb(label,attr,on,dis){return '<button class="obtn'+(on?' on':'')+'" style="height:32px;padding:0 10px;font-size:12px'+(dis?';opacity:.4':'')+'" '+attr+'>'+label+'</button>'}
 function renderDispatch(b){
-  var d=ensureDisp();syncRigs();
+  var d=ensureDisp();ensureRigs();
   var h='<p><b>Department funds: '+money(state.treasury)+'</b></p>';
   if(DISP.tab==="Calls"){
-    var avg=d.handled?Math.round(d.resp/d.handled):0;
-    h+='<div class="seg"><button data-da="1"'+(d.auto?' class="on"':'')+'>Auto</button><button data-da="0"'+(!d.auto?' class="on"':'')+'>Manual</button></div>';
-    h+='<p>'+(d.auto?"Nearest free crews are sent automatically. ":"You choose who goes. ")+'Handled '+d.handled+' • Missed '+d.missed+' • Avg first response '+avg+' min</p>';
+    var avg=d.handled?Math.floor(d.resp/d.handled):0;
+    h+='<div class="chips" style="align-items:center"><b style="font-size:14px">Dispatch:</b>'+pillb("Auto",'data-da="1"',d.auto)+pillb("Manual",'data-da="0"',!d.auto)+'</div>';
+    h+='<p style="font-size:13px">'+(d.auto?"Nearest free crews are sent automatically. ":"You choose who goes. ")+'Handled '+d.handled+' &bull; Missed '+d.missed+' &bull; Avg first response '+avg+' min</p>';
     var calls=openCalls();
-    if(!calls.length)h+='<p>'+(d.rigs.length?'No open calls. They come in every few game hours.':'No fire, police or EMS stations on the map yet. Long-press the map to add some, and calls will start.')+'</p>';
+    if(!calls.length)h+='<p>No open calls. They come in every few game hours while crews are on call for fire, police or EMS.</p>';
     calls.forEach(function(c){
-      var k=DK[c.kind],age=Math.round(state.minutes-c.start),nd=callNeeds(c),tot=0;Object.keys(nd).forEach(function(s){tot+=nd[s]});
-      var pct=Math.min(100,Math.round(c.work/(k.st[c.stage].m*tot)*100));
-      h+='<div class="rowx"><div><b>'+escapeHtml(k.label)+'</b> • '+age+' min</div>';
-      if(k.st.length>1)h+='<div style="color:var(--mut)">Stage '+(c.stage+1)+'/'+k.st.length+': '+escapeHtml(k.st[c.stage].t)+'</div>';
-      h+='<div>Needs: '+Object.keys(nd).map(function(s){return DSV[s].label+' '+callAssigned(c,s)+'/'+nd[s]}).join("   ")+'</div>';
-      h+='<div style="height:6px;border-radius:3px;background:var(--line);margin:4px 0"><div style="height:6px;border-radius:3px;background:#43a047;width:'+pct+'%"></div></div>';
-      c.resp.filter(function(r){return r.ph==="go"||r.ph==="scene"}).forEach(function(r){var rg=d.rigs.filter(function(x){return x.id===r.rig})[0];h+='<div style="font-size:12px;color:var(--mut)">'+escapeHtml(rg?rg.name:"")+': '+(r.ph==="scene"?"on scene":"on the way")+'</div>'});
-      h+='<div class="seg" style="margin-top:6px"><button data-dsend="'+c.id+'">Send…</button><button data-dnear="'+c.id+'">Nearest</button><button data-dshow="'+c.id+'">Show</button><button data-dign="'+c.id+'">Ignore</button></div>';
+      var k=DK[c.kind],age=Math.floor(state.minutes-c.start),nd=callNeeds(c),pct=Math.min(100,Math.round(c.work/callWorkNeeded(c)*100));
+      h+='<div class="rowx"><div><b>'+escapeHtml(k.label)+'</b> &nbsp;&bull;&nbsp; '+age+' min</div>';
+      if(k.st.length>1)h+='<div style="font-size:13px;color:#8ab4ff">Stage '+(c.stage+1)+'/'+k.st.length+': '+escapeHtml(k.st[c.stage].t)+'</div>';
+      h+='<div>Needs: '+Object.keys(nd).map(function(s){return SVC[s].label+' '+callAssigned(c,s)+'/'+nd[s]}).join("&nbsp;&nbsp;&nbsp;")+'</div>';
+      h+='<div style="height:5px;border-radius:3px;background:var(--line);margin:4px 0"><div style="height:5px;border-radius:3px;background:#8ab4ff;width:'+pct+'%"></div></div>';
+      c.resp.filter(function(r){return r.stage===1||r.stage===2}).forEach(function(r){var p=pById(r.pid);if(p)h+='<div style="font-size:12px;color:var(--mut)">'+escapeHtml(vehicleLabel(r))+' &bull; '+escapeHtml(p.name)+': '+(r.stage===2?"on scene":"on the way")+'</div>'});
+      h+='<div class="chips" style="margin-top:6px">'+pillb("Send&hellip;",'data-dsend="'+c.id+'"',true)+pillb("Nearest",'data-dnear="'+c.id+'"')+pillb(iconSvg("pin",16),'data-dshow="'+c.id+'"')+pillb("Ignore",'data-dign="'+c.id+'"')+'</div>';
       if(DISP.pick===c.id)h+=dispPickHtml(c);
       h+='</div>';
     });
   }else if(DISP.tab==="Units"){
-    if(!d.rigs.length)h+='<p>No crews yet. Add a fire, police or EMS station from the long-press menu (First responders).</p>';
-    ["FIRE","POLICE","EMS"].forEach(function(svc){
-      d.rigs.filter(function(r){return r.svc===svc}).forEach(function(r){var st=rigStation(r);h+='<div class="rowx"><b>'+escapeHtml(r.name)+'</b> • '+(r.out?"Out on a call":"Ready")+'<br><small style="color:var(--mut)">'+escapeHtml(st?st.name:"")+' • '+r.seats+' crew</small></div>'});
+    var staff=state.people.filter(function(p){return svcOf(p)&&["FIRE","POLICE","EMS"].indexOf(svcOf(p))>=0});
+    if(!staff.length)h+='<p>Nobody works in emergency services yet. Give someone a Police, Fire dept or EMS career (Work at a business, at a station).</p>';
+    staff.sort(function(a,b){return JOBS.map(function(j){return j[0]}).indexOf(a.job)-JOBS.map(function(j){return j[0]}).indexOf(b.job)}).forEach(function(p){
+      var tr=p.trainUntil>state.minutes?"In training ("+trainingLeft(p)+")":(p.trainLevel>0?"Training "+new Array(p.trainLevel+1).join("★"):"Untrained");
+      var st=p.trainUntil>state.minutes?"In training":isBusy(p)?statusText(p):p.onCall===false?"Off duty":(p.retired||p.age<18||p.age>64)?"Not able to serve":"Available";
+      h+='<div class="rowx"><b>'+escapeHtml(p.name)+' &bull; '+escapeHtml(jobTitle(p.job,p.jobLevel))+'</b><div style="font-size:12px;color:var(--mut)">'+escapeHtml(st)+' &bull; '+tr+'</div><div class="chips" style="margin-top:4px">'+pillb(p.onCall===false?"Off duty":"On call",'data-uoc="'+p.id+'"',p.onCall!==false)+pillb(SHIFTS[p.shift||0],'data-ush="'+p.id+'"')+((p.trainLevel||0)<MAXTRAIN&&!(p.trainUntil>state.minutes)?pillb("Train "+money(trainingCost(p.trainLevel||0)),'data-utr="'+p.id+'"'):'')+'</div></div>';
     });
-    h+='<p style="color:var(--mut)">Crews come with the vehicles. Buy more vehicles in the Fleet tab so bigger calls get answered faster.</p>';
+    if(staff.length)h+='<p style="font-size:12px;color:var(--mut)">On call crews answer any time inside their shift, even from home or asleep. Training takes a day and speeds up their work at the scene.</p>';
   }else if(DISP.tab==="Fleet"){
-    var up=d.rigs.length*25;
-    h+='<p>Upkeep: '+money(up)+' a day. Finished calls pay more when you respond fast. The treasury also fills from taxes (Stats → Budget).</p>';
+    var tr=0;state.people.forEach(function(p){if(p.age>=18&&p.job&&p.job!=="STUDENT"&&!p.retired)tr+=(p.wage||12)*8*state.tax/100});
+    var al=state.alloc||{};
+    h+='<p style="font-size:13px">Each day: +'+money(tr*((al.POLICE||0)+(al.FIRE||0)+(al.EMS||0))/100)+' from the town budget, -'+money(dailyUpkeep())+' upkeep. Finished calls pay more when you respond fast. Change the split in Stats &rarr; Budget.</p>';
+    if(state.dis)h+='<p style="font-size:13px;color:#ff8a80">'+escapeHtml(state.dis.label||"A disaster")+' in progress: roads are slow and calls are up.</p>';
     ["FIRE","POLICE","EMS"].forEach(function(svc){
-      var mine=d.rigs.filter(function(r){return r.svc===svc}),sts=svcStations(svc),eq=dEq(svc);
-      h+='<div class="rowx"><b>'+DSV[svc].label+'</b><br>'+mine.length+' vehicle'+(mine.length===1?'':'s')+', '+mine.reduce(function(n,r){return n+r.seats},0)+' crew, '+mine.filter(function(r){return r.out}).length+' out now<br>Equipment level '+eq+'/3 (faster driving and scene work)';
-      if(eq<3)h+='<div class="seg" style="margin-top:6px"><button data-deq="'+svc+'">Upgrade equipment '+money(3000*(eq+1))+'</button></div>';
-      if(!sts.length)h+='<div style="color:var(--mut)">No '+DSV[svc].label.toLowerCase()+' station on the map. Long-press the map to add one.</div>';
-      sts.forEach(function(q){var n=mine.filter(function(r){return r.st===q.id}).length;h+='<div style="margin-top:6px">'+escapeHtml(q.name)+' • '+n+'/3 bays <button class="obtn" data-dbuy="'+svc+'|'+q.id+'"'+(n>=3?' disabled style="opacity:.4"':'')+'>Buy '+DSV[svc].veh.toLowerCase()+' '+money(DSV[svc].cost)+'</button></div>'});
+      var mine=rigsOf(svc),sts=stationsOf(svc),eq=dEq(svc),groups={};mine.forEach(function(r){groups[VT[r.type].label]=(groups[VT[r.type].label]||0)+1});
+      h+='<div class="rowx"><b>'+SVC[svc].label+'</b><div style="font-size:12px">'+mine.length+' vehicle'+(mine.length===1?'':'s')+' ('+Object.keys(groups).map(function(k){return groups[k]+"× "+k}).join(", ")+') &nbsp;&bull;&nbsp; room for '+capacity(svc)+' crew &nbsp;&bull;&nbsp; '+unitsOut(svc)+' out now</div><div style="font-size:12px">Equipment level '+eq+'/'+MAXEQ+' (faster driving and scene work)</div>';
+      if(eq<MAXEQ)h+='<div class="chips" style="margin-top:4px">'+pillb("Upgrade equipment "+money(equipmentCost(eq)),'data-deq="'+svc+'"')+'</div>';
+      if(!sts.length)h+='<div style="font-size:12px">No '+SVC[svc].label.toLowerCase()+' station on the map. Long-press the map to add one.</div>';
+      sts.forEach(function(q){h+='<div style="display:flex;align-items:center;gap:6px;margin-top:6px"><span style="flex:1;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">'+escapeHtml(q.name)+' &nbsp;Lv '+stationLevel(q)+' &nbsp;&bull;&nbsp; '+rigsAt(q).length+'/'+bayCount(q)+' bays</span>'+pillb(iconSvg("pin",16),'data-dpin="'+q.id+'"')+pillb("Manage",'data-dman="'+q.id+'"',true)+'</div>'});
       h+='</div>';
     });
+    h+='<p style="font-size:12px">Tap a station (here, or on the map) to buy vehicles, see its crew and call history, and upgrade it.</p>';
   }else{
-    h+='<h4>Calls</h4>';if(!d.hist.length)h+='<p>No finished calls yet.</p>';
-    d.hist.slice().reverse().slice(0,25).forEach(function(t){h+='<div class="rowx">'+escapeHtml(t)+'</div>'});
-    h+='<h4>Budget</h4>';if(!d.ledger.length)h+='<p>No money moved yet.</p>';
-    d.ledger.slice().reverse().slice(0,25).forEach(function(t){h+='<div class="rowx">'+escapeHtml(t)+'</div>'});
+    h+='<h4>Calls</h4>';if(!d.hist.length)h+='<p style="font-size:13px">No finished calls yet.</p>';
+    d.hist.slice(-25).reverse().forEach(function(t){h+='<div style="font-size:12px;margin:2px 0">'+escapeHtml(t)+'</div>'});
+    h+='<h4>Budget</h4>';if(!d.ledger.length)h+='<p style="font-size:13px">No money moved yet.</p>';
+    d.ledger.slice(-25).reverse().forEach(function(t){h+='<div style="font-size:12px;margin:2px 0">'+escapeHtml(t)+'</div>'});
   }
   b.innerHTML=h;
   function again(){renderDispatch(b);save()}
   function callBy(id){return d.calls.filter(function(c){return String(c.id)===String(id)})[0]}
-  Array.prototype.forEach.call(b.querySelectorAll("[data-da]"),function(x){x.onclick=function(){d.auto=x.getAttribute("data-da")==="1";again()}});
-  Array.prototype.forEach.call(b.querySelectorAll("[data-dsend]"),function(x){x.onclick=function(){var id=+x.getAttribute("data-dsend");DISP.pick=DISP.pick===id?null:id;again()}});
-  Array.prototype.forEach.call(b.querySelectorAll("[data-dnear]"),function(x){x.onclick=function(){var c=callBy(x.getAttribute("data-dnear"));if(c&&autoAssign(c)===0)toast("No free crews for that call (or the roads are still loading).");again()}});
-  Array.prototype.forEach.call(b.querySelectorAll("[data-dshow]"),function(x){x.onclick=function(){var c=callBy(x.getAttribute("data-dshow"));if(c){dlgShow(false);map.flyTo({center:[c.x,c.y],zoom:16.5})}}});
-  Array.prototype.forEach.call(b.querySelectorAll("[data-dign]"),function(x){x.onclick=function(){var c=callBy(x.getAttribute("data-dign"));if(c){c.state=3;c.endAt=state.minutes;dispRelease(c);callMarkerOff(c);dispLog("✗ "+DK[c.kind].label+" ignored")}again()}});
-  Array.prototype.forEach.call(b.querySelectorAll("[data-send]"),function(x){x.onclick=function(){var p=x.getAttribute("data-send").split("|"),c=callBy(p[0]),rg=d.rigs.filter(function(r){return String(r.id)===p[1]})[0];if(c&&rg&&!assignRig(c,rg))toast("The roads are still loading. Try again in a moment.");again()}});
-  Array.prototype.forEach.call(b.querySelectorAll("[data-deq]"),function(x){x.onclick=function(){var svc=x.getAttribute("data-deq"),cost=3000*(dEq(svc)+1);if(state.treasury<cost){toast("Not enough department funds.");return}state.treasury-=cost;d.eq[svc]++;dispLedger("-"+money(cost)+" "+DSV[svc].label+" equipment");again()}});
-  Array.prototype.forEach.call(b.querySelectorAll("[data-dbuy]"),function(x){x.onclick=function(){var p=x.getAttribute("data-dbuy").split("|"),svc=p[0],cost=DSV[svc].cost;if(state.treasury<cost){toast("Not enough department funds.");return}state.treasury-=cost;d.rigs.push({id:d.nid++,svc:svc,st:p[1],seats:DSV[svc].seats,out:false,name:DSV[svc].veh+" "+(d.rigs.filter(function(r){return r.svc===svc}).length+1)});dispLedger("-"+money(cost)+" new "+DSV[svc].veh.toLowerCase());again()}});
+  function on(sel,fn){Array.prototype.forEach.call(b.querySelectorAll(sel),function(x){x.onclick=function(){fn(x)}})}
+  on("[data-da]",function(x){d.auto=x.getAttribute("data-da")==="1";again()});
+  on("[data-dsend]",function(x){var id=+x.getAttribute("data-dsend");DISP.pick=DISP.pick===id?null:id;again()});
+  on("[data-dnear]",function(x){var c=callBy(x.getAttribute("data-dnear"));if(c&&autoAssign(c)===0)toast("No free crews for that call");again()});
+  on("[data-dshow]",function(x){var c=callBy(x.getAttribute("data-dshow"));if(c){dlgShow(false);map.flyTo({center:[c.x,c.y],zoom:16.5})}});
+  on("[data-dign]",function(x){var c=callBy(x.getAttribute("data-dign"));if(c)ignoreCall(c);again()});
+  on("[data-send]",function(x){var q=x.getAttribute("data-send").split("|"),c=callBy(q[0]),p=pById(+q[1]);if(c&&p)assign(c,p);again()});
+  on("[data-recall]",function(x){var q=x.getAttribute("data-recall").split("|"),c=callBy(q[0]),r=c&&c.resp.filter(function(y){return y.pid===+q[1]&&y.stage===1})[0];if(r)recallUnit(c,r);again()});
+  on("[data-uoc]",function(x){var p=pById(+x.getAttribute("data-uoc"));p.onCall=p.onCall===false;again()});
+  on("[data-ush]",function(x){var p=pById(+x.getAttribute("data-ush"));p.shift=((p.shift||0)+1)%3;again()});
+  on("[data-utr]",function(x){var p=pById(+x.getAttribute("data-utr")),cost=trainingCost(p.trainLevel||0);if(isBusy(p)){again();return}if(state.treasury<cost){toast("Not enough department funds for training");return}ledger("Training for "+p.name,-cost);p.trainUntil=state.minutes+1440;again()});
+  on("[data-deq]",function(x){var svc=x.getAttribute("data-deq"),cost=equipmentCost(dEq(svc));if(state.treasury<cost){toast("Not enough department funds");return}ledger(SVC[svc].label+" equipment upgrade",-cost);d.eq[svc]++;again()});
+  on("[data-dpin]",function(x){var q=state.places.filter(function(z){return z.id===x.getAttribute("data-dpin")})[0];if(q){dlgShow(false);map.flyTo({center:[q.x,q.y],zoom:16.5})}});
+  on("[data-dman]",function(x){DISP.st=x.getAttribute("data-dman");DISP.stab="Garage";DLG.kind="station";DLG.tab="Garage";renderDlg()});
+}
+function dispPickHtml(c){
+  var um=callNeeds(c),h='<div style="margin-top:6px"><b>'+escapeHtml(DK[c.kind].label)+'</b>';
+  Object.keys(um).forEach(function(svc){
+    var free=state.people.filter(function(p){return svcOf(p)===svc&&isAvailable(p)&&distM(p.lng,p.lat,c.x,c.y)<MAXRESP}).sort(function(a,b){return distM(a.lng,a.lat,c.x,c.y)-distM(b.lng,b.lat,c.x,c.y)});
+    h+='<div style="margin-top:4px"><b>'+SVC[svc].label+': '+callAssigned(c,svc)+' of '+um[svc]+' sent</b></div>';
+    if(!free.length)h+='<div style="color:var(--mut);font-size:12px">'+(unitsOut(svc)>=capacity(svc)?"All vehicles are out. Buy more at a station.":"No "+SVC[svc].label.toLowerCase()+" crew free right now.")+'</div>';
+    free.forEach(function(p){h+='<button class="obtn" data-send="'+c.id+'|'+p.id+'" style="display:block;width:100%;text-align:left;margin:3px 0">'+escapeHtml(p.name)+' &bull; '+dispDist(distM(p.lng,p.lat,c.x,c.y))+' &bull; ~'+etaMinutes(p,c)+' min</button>'});
+    c.resp.filter(function(r){return r.svc===svc&&r.stage===1}).forEach(function(r){var p=pById(r.pid);if(p)h+='<button class="obtn" data-recall="'+c.id+'|'+p.id+'" style="display:block;margin:3px 0">Recall '+escapeHtml(p.name)+'</button>'});
+  });
+  return h+'<div style="font-size:12px;color:var(--mut)">Extra crews finish the job faster.</div></div>';
+}
+function renderStation(b){
+  var d=ensureDisp(),q=state.places.filter(function(z){return z.id===DISP.st})[0];
+  if(!q){b.innerHTML="<p>That station is gone.</p>";return}
+  var here=rigsAt(q),bays=bayCount(q),lvl=stationLevel(q),h='';
+  h+='<h3 style="margin:4px 0">'+escapeHtml(q.name)+'</h3><p style="font-size:13px">Department funds: '+money(state.treasury)+' &nbsp;&bull;&nbsp; Level '+lvl+' &nbsp;&bull;&nbsp; '+here.length+' of '+bays+' bays used</p>';
+  var tab=DLG.tab;
+  if(tab==="Garage"){
+    if(!here.length)h+='<p>No vehicles here yet. Buy one below.</p>';
+    here.forEach(function(r){var t=VT[r.type],u=rigSeatsUsed(r);h+='<div style="display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--line)"><div style="flex:1"><b>'+t.label+'</b><div style="font-size:12px;color:var(--mut)">'+(u>0?"Out on a call ("+u+" of "+t.seats+" seats)":"Ready &nbsp;&bull;&nbsp; "+t.seats+" seat"+(t.seats===1?"":"s"))+'</div></div>'+pillb("Sell "+money(t.cost*.5),'data-sell="'+r.id+'"')+'</div>'});
+    h+='<p style="margin-top:8px"><b>Buy a vehicle</b></p>';
+    if(here.length>=bays)h+='<p style="font-size:12px;color:#ff8a80">All bays are full. Upgrade the station (Station tab) for another bay.</p>';
+    stationServices(q).forEach(function(s){
+      h+='<p style="margin:6px 0 2px"><b>'+SVC[s].label+'</b></p>';
+      Object.keys(VT).filter(function(k){return VT[k].svc===s}).forEach(function(k){var t=VT[k];h+='<div style="display:flex;align-items:center;gap:6px;padding:3px 0"><div style="flex:1"><div style="font-size:14px">'+t.label+' &nbsp;&bull;&nbsp; '+t.seats+' crew</div><div style="font-size:12px;color:var(--mut)">'+t.blurb+'</div></div>'+pillb("Buy "+money(t.cost),'data-buy="'+k+'"',state.treasury>=t.cost&&here.length<bays)+'</div>'});
+    });
+  }else if(tab==="Crew"){
+    var chars=state.people.filter(function(p){return svcOf(p)&&p.workBiz===q.id});
+    if(!chars.length)h+='<p>Nobody is assigned to this station. Use "Work at a business" on a person and pick this station.</p>';
+    chars.forEach(function(p){
+      var st=isBusy(p)?"On a call":p.onCall===false?"Off duty":p.trainUntil>state.minutes?"In training ("+trainingLeft(p)+")":!onShift(p)?"Off shift":"Ready";
+      h+='<div style="padding:4px 0;border-bottom:1px solid var(--line)"><b>'+escapeHtml(p.name)+' &bull; '+escapeHtml(jobTitle(p.job,p.jobLevel))+'</b><div style="font-size:12px;color:var(--mut)">'+st+(p.trainLevel>0?" &nbsp;&bull;&nbsp; Training "+new Array(p.trainLevel+1).join("★"):"")+'</div></div>';
+    });
+  }else if(tab==="Calls"){
+    var sc=d.scalls[q.id];
+    if(!sc||!sc[0])h+='<p>This station hasn\'t answered any calls yet.</p>';
+    else{h+='<p><b>Calls answered: '+sc[0]+' &nbsp;&bull;&nbsp; average arrival '+Math.floor(sc[1]/sc[0])+' min</b></p>';(d.slog[q.id]||[]).slice().reverse().forEach(function(t){h+='<div style="font-size:12px;margin:2px 0">'+escapeHtml(t)+'</div>'})}
+  }else{
+    h+='<p><input id="stname" value="'+escapeHtml(q.name)+'" maxlength="40" style="width:100%"></p><div class="chips">'+pillb("Save name",'id="stsave"')+'</div>';
+    h+='<p style="margin-top:10px"><b>Level '+lvl+' of '+MAXST+'</b></p><p style="font-size:12px">Each level adds a bay and makes this station\'s vehicles 5% faster to turn out. Upkeep '+money(stationUpkeep(q))+'/day.</p>';
+    if(lvl<MAXST)h+='<div class="chips">'+pillb("Upgrade "+money(stationUpgradeCost(lvl)),'id="stup"',state.treasury>=stationUpgradeCost(lvl))+'</div>';
+    var rad=3000+1000*lvl,homes=state.people.filter(function(p){return p.home&&distM(p.home.lng,p.home.lat,q.x,q.y)<rad}).length;
+    h+='<p style="margin-top:10px"><b>Area covered</b></p><p style="font-size:12px">About '+dispDist(rad)+' around the station: '+homes+' '+(homes===1?"resident lives":"residents live")+' here.</p><p style="font-size:12px">This station answers the calls nearest to it first. If it has no free crew or vehicle, the stations closest to it send help (mutual aid).</p><div class="chips">'+pillb(iconSvg("pin",16)+" Show on map",'id="stshow"')+'</div>';
+  }
+  b.innerHTML=h;
+  function again(){renderStation(b);save()}
+  function on(sel,fn){Array.prototype.forEach.call(b.querySelectorAll(sel),function(x){x.onclick=function(){fn(x)}})}
+  on("[data-sell]",function(x){var r=d.rigs.filter(function(y){return String(y.id)===x.getAttribute("data-sell")})[0];if(!r)return;if(rigOut(r)){toast("That vehicle is out on a call");return}if(rigsOf(rigSvc(r)).length<=1){toast("Keep at least one "+SVC[rigSvc(r)].label.toLowerCase()+" vehicle");return}d.rigs=d.rigs.filter(function(y){return y!==r});ledger("Sold a "+VT[r.type].label.toLowerCase(),VT[r.type].cost*.5);again()});
+  on("[data-buy]",function(x){var k=x.getAttribute("data-buy"),t=VT[k];if(here.length>=bays){toast(q.name+" has no free bay. Upgrade the station for more room.");return}if(state.treasury<t.cost){toast("Not enough department funds for a "+t.label.toLowerCase());return}ledger("Bought a "+t.label.toLowerCase()+" for "+q.name,-t.cost);d.rigs.push({id:d.nid++,type:k,st:q.id});again()});
+  var sv=document.getElementById("stsave");if(sv)sv.onclick=function(){var n=document.getElementById("stname").value.trim();if(n){q.name=n;try{refreshPlaces()}catch(e){}}again()};
+  var su=document.getElementById("stup");if(su)su.onclick=function(){var c2=stationUpgradeCost(lvl);if(state.treasury<c2){toast("Not enough department funds to upgrade "+q.name);return}ledger("Upgraded "+q.name,-c2);d.stlv[q.id]=lvl+1;again()};
+  var ss=document.getElementById("stshow");if(ss)ss.onclick=function(){dlgShow(false);map.flyTo({center:[q.x,q.y],zoom:16.5})};
 }
 function testCall(svc){
   var c=map.getCenter(),list=Object.keys(DK).filter(function(k){return DK[k].w>0&&Object.keys(DK[k].st[0].needs)[0]===svc});
@@ -4231,7 +4454,7 @@ function renderForecast(body){
   });
   body.innerHTML=h;
 }
-document.getElementById("calb").innerHTML=iconSvg("calendar",26);
+document.getElementById("calb").innerHTML=iconSvg("calendar",22);
 document.getElementById("calb").onclick=function(){CAL.sel=Math.floor(state.minutes/1440);CAL.off=0;CAL.adding=false;CAL.tab="Calendar";renderCal();document.getElementById("calwrap").style.display="block"};
 
 function clockText(m){if(SET.h24){var hh=Math.floor(m/60)%24,mn=Math.floor(m%60);return (hh<10?"0":"")+hh+":"+(mn<10?"0":"")+mn}
