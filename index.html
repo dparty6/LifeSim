@@ -7287,6 +7287,7 @@ function npcTick(n,dt){
     break;
   case "work":
     n.doing="At work";if(hr>=end||hr<leave-1){n.phase="toHome";n.route=null}
+    else if(n.work&&distM(n.lng,n.lat,n.work.lng,n.work.lat)>15){n.phase="toWork";n.route=null;n.doing="Heading to work at "+(n.workName||"their job")}    // not actually at the workplace (new job, or moved): walk there
     break;
   case "toHome":
     n.doing="Heading home";if(walkTo(n,dt,n.home.lng,n.home.lat,"home")){n.phase="home";n.route=null;n.doing="At home"}
@@ -7322,7 +7323,7 @@ function showNpc(n){
   document.getElementById("nsa").onclick=function(){npcRemove(n);if(following===n)following=null;card.style.display="none"};
   var mh=document.getElementById("nmh");if(mh)mh.onclick=function(){picking=n;pickKind="home";card.style.display="none";toast("Tap the map to choose "+n.name+"'s new home.")};
   var wk=document.getElementById("nwk");if(wk)wk.onclick=function(){card.style.display="none";openWorkAt(n,function(q){
-    n.work={lng:q.x,lat:q.y};n.workBiz=q.id;n.workName=q.name;n.jobTitle=npcJobFor(q);n.svc=undefined;n.route=null;if(n.phase==="toWork"||n.phase==="toHome")n.phase="free";save();showNpc(n)})};
+    n.work={lng:q.x,lat:q.y};n.workBiz=q.id;n.workName=q.name;n.jobTitle=npcJobFor(q);n.svc=undefined;n.route=null;if(n.phase==="work")n.phase="toWork";else if(n.phase==="toWork"||n.phase==="toHome")n.phase="free";save();showNpc(n)})};
 }
 function npcRemove(n){
   state.npcs=state.npcs.filter(function(x){return x!==n});
