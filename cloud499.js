@@ -1,0 +1,195 @@
+window.lifeFirebase={"projectId":"lifesim-b0d36","appId":"1:476525637554:web:2698db8499a732a7897eab","authDomain":"lifesim-b0d36.firebaseapp.com","apiKey":"AIzaSyCUBVSeujZRupzk2qS6XiIsW9z_L7qV_EE"};
+// Android slots are read-only. Web snapshots have their own Firestore IDs.
+const CloudMenu=(()=>{
+ "use strict";
+ const {page,btn,el}=Life;
+ const decode=v=>typeof v==="string"?JSON.parse(v):v;
+ const num=(x,d=0)=>Number.isFinite(x)?x:d;
+ const meter=x=>Math.max(0,Math.min(100,100*num(x,.9)));
+ const point=(lat,lng)=>Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=85.05&&Math.abs(lng)<=180?{lat,lng}:null;
+ function convert(o){
+  if(!o||o.app!=="lifesim")throw Error("Select a LifeSim backup.");
+  const a=decode(o.state);
+  if(o.web===1){
+   if(!a||!Array.isArray(a.people)||!Number.isFinite(a.minutes)||a.people.some(p=>!p||!point(p.lat,p.lng)))throw Error("Invalid web town.");
+   return a;
+  }
+  if(!Array.isArray(a?.characters)||!a.characters.length)throw Error("This Android save has no playable characters.");
+  const ids=new Set(),people=[],threads=[],homes={},places=[],pets=[],rels=[],messages=new Set();
+  const town={people,homes,places,threads,pets,rels,minutes:num(a.gameMinutes,480),speed:0,funds:num(a.funds),clockOff:num(a.clockOff,-5),clockSet:!!a.clockSet};
+  const layouts=decode(o.homes||"{}");
+  for(const c of a.characters){
+   const home=point(c.homeLat,c.homeLng);
+   if(!home||!Number.isSafeInteger(c.id)||ids.has(c.id))throw Error("Invalid Android character or home.");
+   ids.add(c.id);
+   const gender=({MALE:"M",FEMALE:"F"})[c.gender]||"A",look=randomLook(gender);
+   for(const k of Object.keys(look)){
+    if(k==="glasses")look[k]=!!c[k];
+    else if(Number.isInteger(c[k])&&c[k]>=0&&c[k]<(Palette[k]?.length||24))look[k]=c[k];
+   }
+   const p={id:c.id,name:String(c.name||"Resident"),...home,home,look,gender,age:num(c.age,25),
+    orient:({STRAIGHT:"Straight",GAY:"Gay / lesbian",BISEXUAL:"Bisexual",PANSEXUAL:"Pansexual",ASEXUAL:"Asexual"})[c.orient]||"",
+    homeName:c.homeName||"Home",homeAddr:c.homeAddress||"",work:point(c.workLat,c.workLng),workName:c.workName||"",workAddr:c.workAddress||"",
+    money:num(c.money),wage:num(c.wage),job:Object.hasOwn(JOBMAP,c.job)?c.job:"OFFICE",jobLevel:num(c.jobLevel),daysWorked:num(c.daysWorked),
+    health:meter(c.health),energy:meter(c.energy),hunger:meter(c.hunger),fun:meter(c.fun),fuel:num(c.fuel,1),fav:!!c.fav,
+    mode:MODES.find(m=>m.toUpperCase()===c.mode)||"Walk",traits:String(c.traits||"").split(",").filter(k=>TRAITS.some(t=>t[0]===k)),coffee:!!c.coffee};
+   if(c.workBiz)p.workBiz=String(c.workBiz);
+   if(c.schedule?.length)p.sched=c.schedule.filter(x=>Number.isFinite(x.start)&&x.days).map(x=>({s:x.start,k:x.kind,b:x.biz||undefined,d:x.days}));
+   people.push(p);
+   for(const h of c.connected473?.cottages491||[]){
+    const loc=point(h.lat,h.lon);
+    if(!loc||!h.id)continue;
+    const id=crypto.randomUUID(),key="vac-"+id;
+    (town.retreats??=[]).push({id,key,owner:p.id,...loc,name:String(h.name||"Vacation home")});
+    if(h.plan){
+     const plan=decode(h.plan);
+     if(plan&&hbFromJson(plan))homes[key]=plan;
+    }
+   }
+   const coord=hbKey(p),key=c.unit492||coord;
+   if(Object.hasOwn(layouts,key)){const raw=decode(layouts[key]);if(raw&&hbFromJson(raw))homes[coord]=raw}
+  }
+  const first=people[0];town.cam={lng:first.lng,lat:first.lat,z:16};town.mainId=first.id;
+  for(const q of a.businesses||[]){
+   if(!point(q.lat,q.lng)||!q.id||!Object.hasOwn(BT,q.type))continue;
+   places.push({id:String(q.id),name:String(q.name||q.type),x:q.lng,y:q.lat,type:q.type,kind:kindOfType(q.type),owner:q.owner});
+  }
+  for(const q of a.pets||[])if(ids.has(q.owner)&&PETKINDS.some(k=>k[0]===q.kind))
+   pets.push({id:q.id,owner:q.owner,name:String(q.name),kind:q.kind,hunger:num(q.hunger,.9),happy:num(q.happy,.8),born:num(q.born)});
+  for(const r of a.relations||[])if(ids.has(r.a)&&ids.has(r.b)){
+   const k=r.married?"SPOUSE":r.kind;
+   rels.push({a:r.a,b:r.b,k:RELK.some(row=>row[0]===k)?k:"RELATIVE",bond:num(r.bond,50)});
+  }
+  for(const c of a.characters)for(const m of c.connected473?.texts||[]){
+   if(!ids.has(m.by)||!m.mid||messages.has(m.mid))continue;
+   const members=[...new Set(String(m.ids).split(",").map(Number))].sort((a,b)=>a-b);
+   if(members.length<2||!members.includes(m.by)||!members.every(id=>ids.has(id)))continue;
+   messages.add(m.mid);
+   const key=members.join(",");let t=threads.find(t=>t.key===key);
+   if(!t){t={ids:members,key,kind:members.length>2?"Group":"",log:[],pins:[],mute:[],unread:[]};threads.push(t)}
+   t.log.push({by:m.by,text:String(m.text||""),at:num(m.t),react:{}});
+  }
+  threads.forEach(t=>{t.log.sort((m,n)=>m.at-n.at);t.log=t.log.slice(-150)});
+  return town;
+ }
+ const slotKey=n=>"lifesim-web-test-v1"+(n===1?"":"-s"+n);
+ function preview(o){
+  const town=convert(o),body=page("Import a copy",open);
+  body.append(el("h3","",town.people.length+" people · "+(town.places||[]).length+" places · "+(town.pets||[]).length+" pets · "+(town.retreats||[]).length+" vacation homes"),
+    el("p","",town.people.slice(0,5).map(p=>p.name).join(", ")));
+  if(!o.web)body.append(el("p","","Android import starts people at home, paused. Only compatible homes, schedules, pets, businesses, relationships and messages transfer. Transit, active trips, specialized property data, NPCs and some progress stay on Android."));
+  const raw=JSON.stringify(town);
+  body.append(el("small","","Choose an empty local slot. Your original save stays intact."));
+  let count=0;
+  for(const n of [1,2,3])if(n!==SLOT&&!localStorage.getItem(slotKey(n))){
+   count++;btn(body,"Import into web slot "+n,()=>{
+    try{
+     if(localStorage.getItem(slotKey(n)))throw Error("Slot is now occupied.");
+     save();localStorage.setItem(slotKey(n),raw);localStorage.setItem("lifesim-slot",String(n));
+     resetting=true;location.reload();
+    }catch(e){resetting=false;body.append(el("p","","Could not import. Check that the slot is empty and there is enough browser storage."))}
+   },true)
+  }
+  if(!count)body.append(el("p","","No empty slot. Export a backup before resetting a spare slot in Settings."));
+ }
+ let auth,lib,starting,user;
+ async function ready(){
+  if(!starting)starting=(async()=>{
+   const base="https://www.gstatic.com/firebasejs/11.10.0/";
+   const [core,authLib]=await Promise.all([import(base+"firebase-app.js"),import(base+"firebase-auth.js")]);
+   lib=authLib;
+   const app=core.initializeApp(window.lifeFirebase);
+   auth=lib.initializeAuth(app,{persistence:lib.inMemoryPersistence,popupRedirectResolver:lib.browserPopupRedirectResolver});
+  })();
+  return starting;
+ }
+ const docs="https://firestore.googleapis.com/v1/projects/lifesim-b0d36/databases/(default)/documents";
+ async function api(suffix,uid,body){
+  if(!user||user.uid!==uid)throw Error("Please sign in again.");
+  const token=await user.getIdToken();
+  const response=await fetch(docs+suffix,{method:body?"POST":"GET",cache:"no-store",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  if(response.status===404&&!body)return null;
+  if(!response.ok)throw Error("Cloud request failed ("+response.status+"). Local saves are unchanged.");
+  return response.json();
+ }
+ const path=(uid,key)=>"/saves/"+encodeURIComponent(uid)+"/slots/"+key;
+ async function read(uid,key){
+  if(!/^[sw][1-3]$/.test(key))throw Error("Unknown slot");
+  const url=path(uid,key),meta=await api(url,uid);
+  if(!meta)throw Error("This cloud slot is empty.");
+  const n=Number(meta.fields.n.integerValue);
+  if(!Number.isInteger(n)||n<1||n>20)throw Error("Unsupported cloud save size.");
+  const chunks=[];
+  for(let i=0;i<n;i++){
+   const part=(await api(url+"c"+i,uid))?.fields?.d?.stringValue;
+   if(!part)throw Error("Incomplete cloud save.");
+   chunks.push(part);
+  }
+  if((await api(url,uid))?.updateTime!==meta.updateTime)throw Error("Save changed during download. Please retry.");
+  const bytes=Uint8Array.from(atob(chunks.join("")),c=>c.charCodeAt(0));
+  return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
+ }
+ async function upload(uid,key,old){
+  if(!/^w[1-3]$/.test(key))throw Error("Android slots are read-only.");
+  const stateText=JSON.stringify(state,saveRep);
+  const blob=new Blob([JSON.stringify({app:"lifesim",v:1,web:1,state:stateText})]);
+  const bytes=new Uint8Array(await new Response(blob.stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+  if(bytes.length>6000000)throw Error("This town is too large for cloud upload. Use a file backup.");
+  const chunks=[];
+  for(let i=0;i<bytes.length;i+=450000){
+   let s="";for(let j=i;j<Math.min(i+450000,bytes.length);j+=12000)s+=String.fromCharCode(...bytes.subarray(j,Math.min(j+12000,i+450000)));
+   chunks.push(btoa(s));
+  }
+  const name=docs.slice(docs.indexOf("projects/"))+path(uid,key);
+  const writes=chunks.map((s,i)=>({update:{name:name+"c"+i,fields:{d:{stringValue:s}}}}));
+  writes.push({currentDocument:old?{updateTime:old.updateTime}:{exists:false},update:{name,fields:{
+    updatedAt:{integerValue:String(Date.now())},n:{integerValue:String(chunks.length)},device:{stringValue:"Web"},
+    preview:{stringValue:state.people.length+" people · "+dateText(state.minutes)}
+  }}});
+  await api(":commit",uid,{writes});
+ }
+ function open(){
+  const b=page("Cloud saves"),status=el("small"),actions=el("div","life-row");
+  b.append(el("p","","Import an Android town or back up this web slot. Manual web backups store a copy of your town in Firebase under your Google account. Google sign-in lasts until you sign out or reload."),actions,status);
+  const file=el("input");file.type="file";file.accept=".json,application/json";file.hidden=true;
+  file.onchange=async()=>{try{if(file.files[0])preview(JSON.parse(await file.files[0].text()))}catch(e){status.textContent="Couldn’t import. "+e.message}file.value=""};
+  btn(actions,"Import backup file",()=>file.click());b.append(file);
+  if(!window.lifeFirebase){status.textContent="Google sign-in is awaiting web configuration. You can import an Android or web backup file now.";return}
+  async function run(action){
+   status.textContent="Working…";
+   for(const x of b.querySelectorAll("button"))x.disabled=true;
+   try{await action()}catch(e){status.textContent=e.code||e.message}
+   finally{for(const x of b.querySelectorAll("button"))x.disabled=false}
+  }
+  if(!user){
+   const sign=btn(actions,"Sign in with Google",()=>run(async()=>{
+    const credential=await lib.signInWithPopup(auth,new lib.GoogleAuthProvider());
+    user=credential.user;if(b.isConnected)open();
+   }),true);
+   sign.disabled=true;ready().then(()=>sign.disabled=false).catch(()=>{starting=null;status.textContent="Sign-in could not load. Check your internet connection."});
+   return;
+  }
+  const uid=user.uid;
+  btn(actions,"Sign out",()=>run(async()=>{await lib.signOut(auth);user=null;open()}));
+  status.textContent=user.email;
+  for(const kind of ["s","w"]){
+   b.append(el("h3","",kind==="s"?"Android · import only":"Web · manual backups"));
+   for(let i=1;i<=3;i++){
+    const key=kind+i,row=el("div","life-row");b.append(row);
+    const detail=el("small","","Checking…");b.append(detail);
+    api(path(uid,key),uid).then(meta=>detail.textContent=meta?"Saved "+new Date(meta.updateTime).toLocaleString():"Empty").catch(()=>detail.textContent="Could not check this slot.");
+    btn(row,"Import slot "+i,()=>run(async()=>{const o=await read(uid,key);if(b.isConnected)preview(o)}));
+    if(kind==="w")btn(row,"Back up here",()=>run(async()=>{
+     const meta=await api(path(uid,key),uid);
+     if(!b.isConnected)return;
+     if(meta||i!==SLOT){
+      const label=meta?"Replace web cloud slot "+i+" from "+new Date(meta.updateTime).toLocaleString():"Use web cloud slot "+i;
+      if(!confirm(label+" with your current local slot "+SLOT+"?")){status.textContent="Cancelled";return}
+     }
+     await upload(uid,key,meta);detail.textContent="Saved just now";status.textContent="Web slot "+i+" backed up.";
+    }));
+   }
+  }
+ }
+ return {open,convert,preview};
+})();
