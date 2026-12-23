@@ -179,11 +179,11 @@ input,select,textarea{background:var(--row);color:var(--fg);border:1px solid var
 #buildp{background:var(--bg)!important;left:8px!important;right:8px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;border-radius:16px!important;padding:12px!important;font-size:14px!important;box-shadow:0 4px 18px rgba(0,0,0,.45)}.brow{display:flex;gap:6px;align-items:center;margin-bottom:6px}.bscroll{overflow-x:auto;scrollbar-width:none}.bttl{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:500}.bdone{background:none;border:0;color:var(--acc);font-size:16px;font-weight:600;padding:8px 10px}.bchip{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:15px}.bchip.on{background:var(--card)}.bbt{flex:none;height:40px;padding:0 22px;border-radius:20px;border:0;background:var(--acc);color:var(--onacc);font-size:15px;font-weight:600}.bbt:disabled{background:color-mix(in srgb,var(--fg) 12%,transparent);color:color-mix(in srgb,var(--fg) 38%,transparent)}.bbo{flex:none;height:40px;padding:0 20px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--acc);font-size:15px}.bbo:disabled{opacity:.4}.bhint{font-size:13px;margin-top:4px;line-height:1.35}
 #buildb{position:absolute;left:10px;bottom:92px;z-index:7;width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center}#sigp,#buildp{position:absolute;left:10px;right:10px;bottom:160px;z-index:9;background:var(--card);color:var(--fg);border-radius:14px;padding:10px;font-size:13px;display:none}.veh{will-change:transform}
 .callmk{position:relative;width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid #e53935;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}.callpulse{position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(229,57,53,.6);animation:cpulse 1.2s infinite}@keyframes cpulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.4);opacity:0}}
-</style><link rel="stylesheet" href="./web499.css">
+</style><link rel="stylesheet" href="./web499.css?rev=2">
 </head><body>
 <div id="map"></div>
 <div id="top">
-  <div id="stat"><span id="zone"></span><span id="dt" style="gap:8px"><span id="sico"></span><span id="clock">--</span></span><span id="wx"></span><span id="dis"></span></div>
+  <div class="map-head"><div id="stat"><span id="zone"></span><span id="dt" style="gap:8px"><span id="sico"></span><span id="clock">--</span></span><span id="wx"></span><span id="dis"></span></div><button type="button" class="pill" id="cloudOpen">Cloud saves</button></div>
   <div class="rowb" id="spd">
     <button class="pill" data-s="0">Pause</button><button class="pill" data-s="0.25">Slow</button><button class="pill on" data-s="1">1x</button><button class="pill" data-s="3">3x</button><button class="pill" data-s="10">10x</button><button class="pill" data-s="30">30x</button><button class="pill ic" id="calb" aria-label="Calendar"></button>
   </div>
@@ -986,7 +986,7 @@ function hbCurSize(f){var t=HB.byId[f.type];if(!t)return [1,1];return [f.sw>0?f.
 function hbSizeFactor(f){var t=HB.byId[f.type];if(!t)return 1;var s=hbCurSize(f);return s[0]*s[1]/(t.w*t.h)}
 function hbWorth(f){var t=HB.byId[f.type];return t?t.price*hbSizeFactor(f):0}
 function hbFloorColor(r){return (r.color>=0&&r.color<HB.palette.length)?HB.palette[r.color]:HB.floors[r.floor].color}
-function hbKey(p){return p.retreatKey||Math.round(p.home.lat*20000)+","+Math.round(p.home.lng*20000)}
+function hbKey(p){return p.retreatKey||p.unitKey||Math.round(p.home.lat*20000)+","+Math.round(p.home.lng*20000)}
 function hbOverlaps(ax,ay,aw,ah,bx,by,bw,bh){return ax<bx+bw&&bx<ax+aw&&ay<by+bh&&by<ay+ah}
 function hbInside(ax,ay,aw,ah,bx,by,bw,bh){return ax>=bx&&ay>=by&&ax+aw<=bx+bw&&ay+ah<=by+bh}
 function hbFree(){return !!(state.set&&state.set.freeBuild)}
@@ -6936,7 +6936,7 @@ function seg(label,key,opts,after,note){
   return h+'</div>';
 }
 function renderSettings(){
-  var tabs=["Display","Sound","Game","Saves","Tips"],h="";
+  var tabs=["Saves","Display","Sound","Game","Tips"],h="";
   tabs.forEach(function(t){h+='<button class="tab'+(t===tab?' on':'')+'" data-t="'+t+'">'+t+'</button>'});
   h+='<button id="setx" aria-label="Close">&times;</button>';
   document.getElementById("settabs").innerHTML=h;
@@ -10420,6 +10420,7 @@ document.addEventListener("visibilitychange",function(){if(document.hidden)save(
 new MutationObserver(function(){var s=m.textContent;if(!s){m.style.display="none";return}
 if(typeof SET!=="undefined"&&SET.pop===false){m.style.display="none";return}
 m.style.display="block";clearTimeout(t);t=setTimeout(function(){m.style.display="none"},Math.min(12000,3500+s.length*45))}).observe(m,{childList:true,characterData:true,subtree:true});
-m.onclick=function(){m.style.display="none"}})();</script><script src="./web499.js"></script>
-<script src="./cloud499.js"></script>
+m.onclick=function(){m.style.display="none"}})();</script><script src="./web499.js?rev=2"></script>
+<script src="./town499.js?rev=2"></script>
+<script src="./cloud499.js?rev=2"></script>
 </body></html>

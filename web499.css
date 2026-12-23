@@ -48,3 +48,10 @@ body button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .life-box form input{flex:1}
 @media(max-width:470px){#card .tab{padding:0 8px;font-size:13px}#top #spd+.rowb button{font-size:11px}.life-box{font-size:15px}#card .st{font-size:12px}}
 @media(max-height:520px){#card{bottom:8px;max-height:75dvh}#mainHUD{display:none}#cbody{max-height:35dvh}}
+.map-head{display:flex;align-items:center;gap:6px;max-width:520px}
+.map-head #stat{min-width:0;flex:0 1 auto;box-sizing:border-box}
+#top #cloudOpen{flex:none;font-size:13px;padding:5px 11px;background:var(--acc);color:var(--onacc);border:0;white-space:nowrap}
+#settabs{flex-wrap:wrap;gap:4px}
+#settabs .tab{font-size:14px;padding:7px 10px}
+#setx{margin-left:auto}
+@media(max-width:460px){#settabs .tab{font-size:13px;padding:6px 7px}#setx{padding:0 3px}#top #cloudOpen{padding:5px 8px;font-size:12px}}

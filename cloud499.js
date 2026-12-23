@@ -27,14 +27,15 @@ const CloudMenu=(()=>{
     if(k==="glasses")look[k]=!!c[k];
     else if(Number.isInteger(c[k])&&c[k]>=0&&c[k]<(Palette[k]?.length||24))look[k]=c[k];
    }
-   const p={id:c.id,name:String(c.name||"Resident"),...home,home,look,gender,age:num(c.age,25),
-    orient:({STRAIGHT:"Straight",GAY:"Gay / lesbian",BISEXUAL:"Bisexual",PANSEXUAL:"Pansexual",ASEXUAL:"Asexual"})[c.orient]||"",
+   const p={id:c.id,name:String(c.name||"Resident"),...home,home,look,gender:GENDERS.find(row=>row[1]===gender)[0],age:num(c.age,25),
+    orient:({STRAIGHT:"Straight",GAY:"Gay / lesbian",BI:"Bisexual",PAN:"Pansexual",BISEXUAL:"Bisexual",PANSEXUAL:"Pansexual",ASEXUAL:"Asexual"})[c.orient]||"",
     homeName:c.homeName||"Home",homeAddr:c.homeAddress||"",work:point(c.workLat,c.workLng),workName:c.workName||"",workAddr:c.workAddress||"",
     money:num(c.money),wage:num(c.wage),job:Object.hasOwn(JOBMAP,c.job)?c.job:"OFFICE",jobLevel:num(c.jobLevel),daysWorked:num(c.daysWorked),
     health:meter(c.health),energy:meter(c.energy),hunger:meter(c.hunger),fun:meter(c.fun),fuel:num(c.fuel,1),fav:!!c.fav,
     mode:MODES.find(m=>m.toUpperCase()===c.mode)||"Walk",traits:String(c.traits||"").split(",").filter(k=>TRAITS.some(t=>t[0]===k)),coffee:!!c.coffee};
    if(c.workBiz)p.workBiz=String(c.workBiz);
    if(c.schedule?.length)p.sched=c.schedule.filter(x=>Number.isFinite(x.start)&&x.days).map(x=>({s:x.start,k:x.kind,b:x.biz||undefined,d:x.days}));
+   if(Array.isArray(c.dayPlans))p.dayPlans=Object.fromEntries(c.dayPlans.filter(d=>Number.isInteger(d.day)&&Array.isArray(d.items)).map(d=>[d.day,d.items.map(x=>({s:x.start,k:x.kind,b:x.biz||undefined,d:127}))]));
    people.push(p);
    for(const h of c.connected473?.cottages491||[]){
     const loc=point(h.lat,h.lon);
@@ -47,7 +48,7 @@ const CloudMenu=(()=>{
     }
    }
    const coord=hbKey(p),key=c.unit492||coord;
-   if(Object.hasOwn(layouts,key)){const raw=decode(layouts[key]);if(raw&&hbFromJson(raw))homes[coord]=raw}
+   if(Object.hasOwn(layouts,key)){const raw=decode(layouts[key]);if(raw&&hbFromJson(raw))homes[c.unit492?"unit-"+c.unit492:coord]=raw}
   }
   const first=people[0];town.cam={lng:first.lng,lat:first.lat,z:16};town.mainId=first.id;
   for(const q of a.businesses||[]){
@@ -61,15 +62,16 @@ const CloudMenu=(()=>{
    rels.push({a:r.a,b:r.b,k:RELK.some(row=>row[0]===k)?k:"RELATIVE",bond:num(r.bond,50)});
   }
   for(const c of a.characters)for(const m of c.connected473?.texts||[]){
-   if(!ids.has(m.by)||!m.mid||messages.has(m.mid))continue;
+   const mid=m.mid||JSON.stringify([m.by,m.ids,m.t,m.text]);if(!ids.has(m.by)||messages.has(mid))continue;
    const members=[...new Set(String(m.ids).split(",").map(Number))].sort((a,b)=>a-b);
    if(members.length<2||!members.includes(m.by)||!members.every(id=>ids.has(id)))continue;
-   messages.add(m.mid);
+   messages.add(mid);
    const key=members.join(",");let t=threads.find(t=>t.key===key);
    if(!t){t={ids:members,key,kind:members.length>2?"Group":"",log:[],pins:[],mute:[],unread:[]};threads.push(t)}
-   t.log.push({by:m.by,text:String(m.text||""),at:num(m.t),react:{}});
+   t.log.push({by:m.by,text:String(m.text||""),at:num(m.t),quote:String(m.quote||""),photo:!!m.selfie,react:Object.fromEntries(Object.entries(m.reactions||{}).filter(([id,v])=>members.includes(+id)&&typeof v==="string"))});
   }
   threads.forEach(t=>{t.log.sort((m,n)=>m.at-n.at);t.log=t.log.slice(-150)});
+  importDistrict(o,a,town,decode,point,num);
   return town;
  }
  const slotKey=n=>"lifesim-web-test-v1"+(n===1?"":"-s"+n);
@@ -77,7 +79,7 @@ const CloudMenu=(()=>{
   const town=convert(o),body=page("Import a copy",open);
   body.append(el("h3","",town.people.length+" people · "+(town.places||[]).length+" places · "+(town.pets||[]).length+" pets · "+(town.retreats||[]).length+" vacation homes"),
     el("p","",town.people.slice(0,5).map(p=>p.name).join(", ")));
-  if(!o.web)body.append(el("p","","Android import starts people at home, paused. Only compatible homes, schedules, pets, businesses, relationships and messages transfer. Transit, active trips, specialized property data, NPCs and some progress stay on Android."));
+  if(!o.web)body.append(el("small","",town.npcs.length+" townspeople · "+town.rail.lines.length+" rail lines · "+town.busLines.length+" bus routes · "+town.ferry.routes.length+" ferry routes · "+town.airfields.length+" airports"),el("p","","Your copy starts paused at home. Active trips, incidents, custom maps, some property details and unsupported progress stay on Android."));
   const raw=JSON.stringify(town);
   body.append(el("small","","Choose an empty local slot. Your original save stays intact."));
   let count=0;
@@ -190,6 +192,11 @@ const CloudMenu=(()=>{
     }));
    }
   }
+ }
+ document.getElementById("cloudOpen").onclick=open;
+ if(new URLSearchParams(location.search).get("cloud")==="1"){
+  const url=new URL(location.href);url.searchParams.delete("cloud");history.replaceState(null,"",url);
+  open();
  }
  return {open,convert,preview};
 })();
