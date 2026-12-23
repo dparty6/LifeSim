@@ -72,6 +72,7 @@ const CloudMenu=(()=>{
   }
   threads.forEach(t=>{t.log.sort((m,n)=>m.at-n.at);t.log=t.log.slice(-150)});
   importDistrict(o,a,town,decode,point,num);
+  importCivic(o,a,town,decode,point,num);
   return town;
  }
  const slotKey=TownSlots.key;
@@ -79,7 +80,7 @@ const CloudMenu=(()=>{
   const town=convert(o),body=page("Import a copy",open);
   body.append(el("h3","",town.people.length+" people · "+(town.places||[]).length+" places · "+(town.pets||[]).length+" pets · "+(town.retreats||[]).length+" vacation homes"),
     el("p","",town.people.slice(0,5).map(p=>p.name).join(", ")));
-  if(!o.web)body.append(el("small","",town.npcs.length+" townspeople · "+town.rail.lines.length+" rail lines · "+town.busLines.length+" bus routes · "+town.ferry.routes.length+" ferry routes · "+town.airfields.length+" airports"),el("p","","Your copy starts paused at home. Active trips, incidents, custom maps, some property details and unsupported progress stay on Android."));
+  if(!o.web)body.append(el("small","",town.npcs.length+" townspeople · "+town.rail.lines.length+" rail lines · "+town.busLines.length+" bus routes · "+town.ferry.routes.length+" ferry routes · "+town.airfields.length+" airports · "+town.sigs.list.length+" traffic lights · "+town.landmarks.length+" landmarks · "+town.rides.length+" rides"),el("p","","Your copy starts paused at home. Active trips, incidents, custom maps, some property details and unsupported progress stay on Android."));
   town.set={palette:SET.palette,theme:SET.theme,h24:SET.h24,...town.set};
   const raw=JSON.stringify(town);
   body.append(el("small","","Choose a web slot below to finish importing and open this town. Your current slot stays intact."));

@@ -86,6 +86,52 @@ function importDistrict(o,a,town,decode,point,num){
   if(GOALS.some(v=>v[0]===c.goal))p.goal=c.goal;
   const xp=String(c.xp||"").split(",").map(Number);
   p.xp=Object.fromEntries(SKILLS.map(([key],j)=>[key,num(xp[j])]));
+  if(Array.isArray(c.connected473?.bank))p.account={last:p.money,entries:c.connected473.bank.filter(e=>Number.isFinite(e.net)&&Number.isFinite(e.t)).slice(-100).map(e=>({net:e.net,t:e.t,label:String(e.label||"Balance change")}))};
   if(c.unit492)p.unitKey="unit-"+String(c.unit492);
  });
+}
+
+// Android stores paths as alternating latitude and longitude values, while
+// MapLibre uses [longitude, latitude] pairs.
+function importCivic(o,a,town,decode,point,num){
+ function path(arr=[]){
+  const pts=[];
+  for(let i=1;i<arr.length;i+=2)if(point(arr[i-1],arr[i]))pts.push([arr[i],arr[i-1]]);
+  return pts;
+ }
+ const landmarks=decode(o.landmarks||{}),parks=decode(o.rides||{}),walks=decode(o.paths||{}),signals=decode(o.signals||{});
+ town.landmarks=(landmarks.landmarks||[]).filter(q=>point(q.la,q.lo)).map(q=>({id:String(q.id),name:String(q.n),x:q.lo,y:q.la,kind:q.k,visits:num(q.v)}));
+ town.pathWays=(walks.w||[]).map((row,i)=>({p:path(row),s:Math.floor(num(walks.k?.[i])/2),d:!(walks.k?.[i]%2)})).filter(w=>w.p.length>=2);
+ town.rideGates={en:{},ex:{}};
+ for(const [id,g] of Object.entries(parks.gates||{})){
+  if(point(g.ela,g.elo))town.rideGates.en[id]=[g.elo,g.ela];
+  if(point(g.xla,g.xlo))town.rideGates.ex[id]=[g.xlo,g.xla];
+ }
+ const color=v=>/^#[0-9A-Fa-f]{6}$/.test(v)?v:"";
+ town.rides=(parks.rides||[]).filter(q=>point(q.la,q.lo)).map(q=>rideNorm({
+  id:String(q.id),name:String(q.n),kind:q.k,x:q.lo,y:q.la,park:q.p,track:path(q.t),speed:q.s,open:q.op,rides:q.rd,cars:q.nc,wood:q.wd,scale:q.sz,tc:color(q.tc),sc:color(q.sc),tr:color(q.tr)
+ }));
+ town.sigs={list:(signals.lights||[]).filter(s=>point(s.lat,s.lon)).map(s=>({id:String(s.id),x:s.lon,y:s.lat,m:!!s.m})),removed:signals.removed||[],cells:signals.cells||[]};
+ town.set.tl=true;
+ town.treasury=num(a.funds,3000);town.tax=num(a.taxRate,10);
+ if(a.alloc?.length===6)town.alloc=a.alloc;
+ town.hist=(a.history||[]).map(([d,pop,funds,happy,wealth])=>({d,pop,funds,happy,wealth}));
+ town.recaps=Object.fromEntries((a.recaps||[]).map(e=>[e.id,Array.isArray(e.t)?e.t:[String(e.t)]]));
+ town.govTaxes=a.govTaxes!==false;
+ town.govs=Object.fromEntries((a.govs||[]).map(g=>[g.k,{key:g.k,level:g.l,name:g.n,kind:g.kind,code:g.c,leader:g.ld,title:g.t,party:g.p,incomeTax:g.tax,minWage:g.mw,termEndDay:g.end,
+   leaderCharId:g.lc>=0?g.lc:null,treasury:num(g.tr),curfew:num(g.cf),police:num(g.po,50),fire:num(g.fi,50),schools:num(g.sc,50),sentencing:num(g.sn,1),playerControl:!!g.pc}]));
+ town.runners=[];town.runnerParty={};
+ for(const v of a.runners||[]){
+  const i=v.lastIndexOf("|");if(i<1)continue;
+  town.runners.push(v.slice(0,i));town.runnerParty[v.slice(0,i)]=v.slice(i+1);
+ }
+ const entries=Object.entries(a.stationStats||{});
+ const rigs=(a.rigs||[]).filter(r=>Object.hasOwn(VT,r.t)).map(r=>({id:r.id,type:r.t,st:r.st}));
+ town.disp={rigs,calls:[],auto:a.autoDispatch!==false,handled:num(a.handled),missed:num(a.missed),resp:num(a.respTotal),
+  hist:a.callLog||[],ledger:a.ledger||[],eq:{FIRE:0,POLICE:0,EMS:0,...a.equip},nid:Math.max(num(a.rigSeq,1),...rigs.map(r=>num(r.id)+1)),
+  stlv:a.stationLvl||{},scalls:Object.fromEntries(entries.map(([k,v])=>[k,[v.n,v.m]])),slog:Object.fromEntries(entries.map(([k,v])=>[k,v.log||[]]))};
+ town.campusCenters=a.collegeCenters||[];
+ const known=id=>town.people.some(p=>p.id===id);
+ town.weds=(a.weddings||[]).filter(w=>w.s>=town.minutes&&known(w.a)&&known(w.b)).map(w=>({a:w.a,b:w.b,start:w.s}));
+ town.online=(a.online||[]).filter(v=>v.s>=town.minutes&&v.i?.every(known)).map((v,i)=>({id:Date.now()+i,ids:v.i,startAbs:v.s,minutes:v.m}));
 }

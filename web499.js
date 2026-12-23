@@ -153,7 +153,7 @@ function quick(p,key){
 }
 function task(p,name){
  if(!p.home||p.trip||p.tour||p.resp||p.getaway||p.stay)return toast("A home and a free character are needed.");
- if(name==="Eat"&&p.money<5)return toast("A meal costs $5.");
+ if(name==="Eat"&&!(p.meals>0)&&p.money<5)return toast("A meal costs $5.");
  p.homeTask={name};p.route=null;save();toast("Heading home · "+name);
 }
 function move(p,dt){
@@ -164,7 +164,7 @@ function move(p,dt){
  if(!t.end){
   if(!walkHome(p,dt))return true;
   if(t.name==="Go home"){delete p.homeTask;return true}
-  if(t.name==="Eat"){if(p.money<5){delete p.homeTask;return false}p.money-=5}
+  if(t.name==="Eat"&&p.meals>0)p.meals--;else if(t.name==="Eat"){if(p.money<5){delete p.homeTask;return false}p.money-=5}
   t.end=state.minutes+({Eat:20,Rest:60,Play:30}[t.name]||20);
  }
  if(state.minutes>=t.end){
@@ -185,9 +185,242 @@ function phone(p){
  btn(grid,"Quick actions",()=>quick(p));
  btn(grid,"Vacation homes",()=>retreats(p));
  btn(grid,"Plan trip",()=>{close();tripDlg(p)});
- btn(grid,"Cloud saves",()=>CloudMenu.open());
+ btn(grid,"Cloud saves",()=>CloudMenu.open());apps(p,grid);
  body.append(el("h3","","On my mind"),el("p","",thought(p)));
 }
+function apps(p,grid){
+ const back=()=>phone(p),open=fn=>()=>{close();fn(p)},screen=name=>page(name,back);
+ const when=t=>dateText(t)+" · "+clockText(t);
+ function line(b,title,text){
+  const box=el("section","life-entry");box.append(el("strong","",title),el("small","",text));b.append(box);return box;
+ }
+ function meet(q){
+  close();const h=hangState(p.id);
+  openDlg("Plan with "+q.name,"",(box,done)=>hangPlanner(box,p,[q],h,done,()=>renderCard()));
+ }
+ function directory(call=false){
+  const all=state.people.filter(q=>q!==p).sort((a,b)=>bondOf(p.id,b.id)-bondOf(p.id,a.id)||a.name.localeCompare(b.name));
+  list(call?"Calls":"Contacts",all,(box,q)=>{
+   const r=relBetween(p,q),label=r?relTitle(r,q)+" · "+r.bond+"/100":p.workBiz&&p.workBiz===q.workBiz?"Coworker":"";
+   const item=btn(box,q.name+(label?" · "+label:""),()=>{
+    const b=page(q.name,()=>directory(call));
+    b.append(portrait(q),el("small","",statusText(q)));
+    btn(b,"Message",()=>chat(p,thread([p.id,q.id])));
+    btn(b,"Plan together",()=>meet(q));
+    if(r)btn(b,"Relationship",()=>{close();relDialog(p,q.id)});
+    btn(b,"Locate",()=>focus(q));
+    const unavailable=q.asleep||q.phase==="work"||q.phase==="school";
+    if(unavailable){
+     const input=el("input");input.maxLength=160;input.placeholder="Leave a voicemail";b.append(input);
+     btn(b,"Send voicemail",()=>{if(!input.value.trim())return;const t=thread([p.id,q.id]);post(p,t,"Voicemail · "+input.value.trim());save();chat(p,t)});
+    }else btn(b,"Call "+q.name,()=>{
+     if((p.nextCall||0)>state.minutes){b.append(el("small","","Wait a few game minutes before another call."));return}
+     p.nextCall=state.minutes+15;
+     const record={t:state.minutes,other:q.id};
+     (p.recentCalls??=[]).unshift(record);p.recentCalls.length=Math.min(p.recentCalls.length,24);
+     (q.recentCalls??=[]).unshift({...record,other:p.id});q.recentCalls.length=Math.min(q.recentCalls.length,24);
+     if(r)addBond(p.id,q.id,2);
+     for(const c of [p,q])c.fun=Math.min(100,c.fun+4);
+     post(q,thread([p.id,q.id]),"We caught up on the phone.");save();
+     line(screen("Calls"),"Call completed",p.name+" and "+q.name+" caught up.");
+    },true)
+   });
+   item.prepend(portrait(q));
+  },back);
+ }
+ function calls(){
+  const b=screen("Calls");btn(b,"Call someone",()=>directory(true),true);
+  for(const c of p.recentCalls||[])line(b,personById(c.other)?.name||"Former resident",when(c.t));
+ }
+ function bank(){
+  const b=screen("Bank");balance(p);
+  b.append(el("h3","",money(p.money)),el("small","","Balance changes are grouped every ten game minutes."));
+  const entries=p.account.entries;
+  const total=entries.filter(e=>Math.floor(e.t/1440)===Math.floor(state.minutes/1440)).reduce((s,e)=>s+e.net,0);
+  line(b,"Today’s net change",money(total));
+  if(p.homeLoan>0)line(b,"Mortgage remaining",money(p.homeLoan));
+  for(const e of entries.slice().reverse())line(b,e.label+" · "+money(e.net),when(e.t));
+ }
+ function order(){
+  const b=screen("Order"),d=p.parcel;
+  if(!p.home){b.append(el("p","","A delivery address is needed."));return}
+  if(d){
+   line(b,d.name+" · "+money(d.cost),d.store+" · "+(state.minutes>=d.eta?"At the door":"Due "+when(d.eta)));
+   btn(b,"Refresh",order);
+   if(state.minutes>=d.eta)btn(b,homeDist(p)<35?"Collect at door":"Return home to collect",()=>{
+    if(homeDist(p)>=35){close();task(p,"Go home");return}
+    p.hunger=Math.min(100,p.hunger+55);
+    if(d.name==="Groceries")p.meals=(p.meals||0)+3;
+    else for(const q of state.people)if(q!==p&&distM(q.lng,q.lat,p.lng,p.lat)<15)q.hunger=Math.min(100,q.hunger+35);
+    delete p.parcel;save();order()
+   },true);
+   return;
+  }
+  b.append(el("p","","Delivery within 12 km · $4 fee. Groceries include three extra meals."),el("small","","Tip"));
+  const row=el("div","life-row");b.append(row);
+  for(const tip of [0,3,5,10])btn(row,money(tip),()=>{p.tip=tip;save();order()},tip===(p.tip??3));
+  for(const [name,price,types] of [["Party pizza",24,["RESTAURANT","FAST_FOOD","PIZZA"]],["Groceries",42,["FOOD","CONVENIENCE"]]]){
+   let store,dist=12000;
+   for(const q of state.places)if(types.includes(q.type)&&isOpenPlace(q)){
+    const m=distM(q.x,q.y,p.home.lng,p.home.lat);if(m<dist){store=q;dist=m}
+   }
+   const cost=price+4+(p.tip??3);
+   btn(b,name+" · "+(store?money(cost)+" · "+store.name:"No open store nearby"),()=>{
+    if(!store||p.parcel||p.money<cost)return;
+    p.money-=cost;p.parcel={name,cost,store:store.name,eta:state.minutes+20+Math.ceil(dist/400)};
+    balance(p,name);save();order()
+   }).disabled=!store||p.money<cost;
+  }
+ }
+ function planner(){
+  const b=screen("Planner");
+  btn(b,"Open calendar",open(openCharCal));btn(b,"Plan an activity",open(soloDlg));
+  btn(b,"Invite someone",()=>list("Plan with",state.people.filter(q=>q!==p),(box,q)=>btn(box,q.name,()=>meet(q)),planner));
+  for(const pt of hangoutsOf(p)){
+   const box=line(b,pt.title||partyWhere(pt),when(pt.startAbs)+" · "+pt.guests.map(id=>personById(id)?.name).filter(Boolean).join(", "));
+   if(pt.startAbs>state.minutes)btn(box,"Cancel plan",()=>{cancelParty(pt);save();planner()})
+  }
+  for(const e of charEvents(p))line(b,e.title,when(e.start));
+ }
+ function romance(){
+  const b=screen("Romance"),r=partnerRel(p);
+  if(!r){b.append(el("p","","No current partner."));btn(b,"Contacts",()=>directory());return}
+  const q=relOther(r,p);
+  line(b,q.name,relTitle(r,q)+" · Bond "+r.bond);
+  btn(b,"Plan a date",()=>meet(q),true);
+  btn(b,"Message",()=>chat(p,thread([p.id,q.id])));
+  btn(b,"Relationship",()=>{close();relDialog(p,q.id)});
+  btn(b,"Family",open(familyDlg));
+ }
+ function pets(){
+  const b=screen("Pets");
+  btn(b,"Adopt a pet",open(adoptDlg));
+  for(const pet of petsOf(p)){
+   const box=line(b,pet.name,"Fed "+Math.round(100*pet.hunger)+"% · Happy "+Math.round(100*pet.happy)+"%");
+   if(homeDist(p)<30&&!p.getaway){
+    btn(box,"Feed · $3",()=>{if(p.money<3||pet.hunger>=1)return;p.money-=3;pet.hunger=1;save();pets()}).disabled=p.money<3||pet.hunger>=1;
+    btn(box,"Play",()=>{pet.happy=1;p.fun=Math.min(100,p.fun+5);save();pets()}).disabled=pet.happy>=1;
+   }
+  }
+ }
+ function feed(){
+  const b=screen("Feed"),input=el("input");input.placeholder="Share an update";input.maxLength=180;b.append(input);
+  btn(b,"Post",()=>{if(input.value.trim()){postFor(p,input.value.trim());save();feed()}},true);
+  for(const item of (state.posts||[]).slice(-60).reverse()){
+   const box=line(b,item.name+" · "+when(item.m),item.text);
+   const likes=item.likedBy??=[];
+   btn(box,"Like · "+item.likes,()=>{
+    const i=likes.indexOf(p.id);if(i<0){likes.push(p.id);item.likes++}else{likes.splice(i,1);item.likes=Math.max(0,item.likes-1)}
+    save();feed()
+   },likes.includes(p.id));
+  }
+ }
+ function journal(album=false){
+  const b=screen(album?"Gallery":"Journal");
+  if(album)for(const t of state.threads||[])if(t.ids.includes(p.id))for(const m of t.log)if(m.photo&&personById(m.by)){
+   const box=line(b,personById(m.by).name,when(m.at));box.prepend(portrait(personById(m.by)));
+  }
+  for(const e of (state.log||[]).filter(e=>album?e.album:String(e.t).includes(p.name)).slice(-80).reverse()){
+   const box=line(b,e.t,when(e.m));
+   if(album&&typeof e.photo==="string"&&/^data:image\/(png|jpeg|webp);base64,/.test(e.photo)){
+    const image=el("img");image.src=e.photo;image.alt="Postcard";image.style.width="100%";box.append(image)
+   }
+  }
+  if(!b.childElementCount)b.append(el("p","",album?"Selfies and postcards will appear here.":"Personal news will appear here."));
+ }
+ function transit(){
+  const b=screen("Transit");
+  function locate(x,y){close();following=null;map.flyTo({center:[x,y],zoom:16})}
+  const stops=state.places.filter(q=>["BUS_STOP","TRAIN_STATION","AIRPORT"].includes(q.type)).concat(state.ferry?.piers||[]);
+  const near=stops.map(q=>({q,d:distM(q.x,q.y,p.lng,p.lat)})).sort((a,b)=>a.d-b.d).slice(0,6);
+  b.append(el("h3","","Nearest stops"));
+  for(const {q,d} of near)btn(b,q.name+" · "+(d>1000?(d/1000).toFixed(1)+" km":Math.round(d)+" m"),()=>locate(q.x,q.y));
+  if(!near.length)b.append(el("p","","Add stops using the map builder."));
+  for(const [kind,lines] of [["Train",railLines()],["Bus",state.busLines||[]],["Ferry",state.ferry?.routes||[]]]){
+   if(!lines.length)continue;b.append(el("h3","",kind));
+   lines.forEach((l,i)=>btn(b,(l.name||kind+" "+(i+1))+" · "+(l.stops||l.piers).length+" stops",()=>{
+    const box=page(l.name||kind,transit);
+    for(const idx of l.stopIdx||l.stops){
+     const [x,y]=l.pts[idx]||[];if(!Number.isFinite(x))continue;
+     const q=stops.find(q=>distM(x,y,q.x,q.y)<35);
+     btn(box,q?.name||"Station",()=>locate(x,y));
+    }
+   }));
+  }
+ }
+ function life(){
+  const b=screen("Life");line(b,p.name,thought(p));
+  btn(b,"Family tree",open(treeDlg));btn(b,"Daily routine",open(openRoutine));
+  for(const [key,name,icon,desc] of SKILLS)line(b,name+" · Level "+skillLevel(p,key),desc);
+ }
+ function homes(){
+  const b=screen("Homes");line(b,p.homeName||"Home",p.homeAddr||"");
+  if(p.home){btn(b,"Open home",open(openHomeDlg));btn(b,"Rent and ownership",open(housingDlg))}
+  btn(b,"Vacation homes",()=>retreats(p));
+ }
+ function autonomy(){
+  const b=screen("Autonomy");
+  b.append(el("small","","Choose what "+p.name+" can start independently. Manual plans stay available. Town-wide settings still apply."));
+  const options=p.autoChoices??={};
+  for(const [id,name] of Object.entries({friends:"Make new friends",dating:"Start dating and plan dates",family:"Suggest marriage or a baby",posts:"Post on the feed",hobbies:"Start a hobby at home"})){
+   const on=options[id]!==false;
+   const toggle=btn(b,name+" · "+(on?"On":"Off"),()=>{options[id]=!on;save();autonomy()},on);
+   toggle.setAttribute("aria-pressed",String(on));
+  }
+ }
+ function music(){
+  const b=screen("Music"),songs=p.tracks??=[];
+  const draft=p.studio??={tempo:110,notes:[1,3,5,0,4,3,2,0],drums:[1,0,2,0,1,1,2,0]};
+  const names=["Rest","C","D","E","F","G","A","B","C5"],hz=[0,262,294,330,349,392,440,494,523];
+  function listen(song){
+   sndInit();
+   if(!SND.ctx||SET.snd===false){toast("Enable sound in Settings first.");return}
+   SND.ctx.resume();
+   const start=SND.ctx.currentTime+.05,step=30/song.tempo;
+   for(let i=0;i<8;i++){
+    const t=start+i*step,n=song.notes[i],d=song.drums[i];
+    if(n)sndNote(hz[n],t,step*.96,.16,"triangle");
+    if(d)sndNote(d===1?82:640,t,.11,.09,d===1?"sine":"square");
+   }
+  }
+  const title=el("input");title.placeholder="Track name";title.maxLength=42;title.value=draft.title||"";title.oninput=()=>draft.title=title.value;
+  b.append(el("h3","","Studio"),title);
+  const tempo=el("div","life-row");b.append(tempo);
+  for(const bpm of [75,95,110,125,150])btn(tempo,bpm+" BPM",()=>{draft.tempo=bpm;save();music()},draft.tempo===bpm);
+  for(const [key,label,choices] of [["notes","Melody",names],["drums","Drums",["Rest","Kick","Snap"]]]){
+   const row=el("div","sequence");b.append(el("small","",label+" · tap each beat to change it"),row);
+   draft[key].forEach((v,i)=>{
+    const beat=btn(row,choices[v],()=>{const next=(draft[key][i]+1)%choices.length;draft[key][i]=next;beat.textContent=choices[next];beat.classList.toggle("primary",!!next)},!!v);
+    beat.title=label+" · Beat "+(i+1);
+   })
+  }
+  btn(b,"Play preview",()=>listen(draft));
+  btn(b,"Save recording",()=>{
+   if(!title.value.trim()||!draft.notes.some(Boolean)&&!draft.drums.some(Boolean)){title.placeholder="Add a title and a beat";title.focus();return}
+   songs.unshift({...draft,title:title.value.trim(),recorded:state.minutes});
+   delete p.studio;save();music();
+  },true).disabled=songs.length>=24;
+  b.append(el("h3","","Library · "+songs.length+"/24"));
+  for(const song of songs){
+   const box=line(b,song.title,when(song.recorded)+" · "+song.tempo+" BPM");
+   btn(box,"Play",()=>listen(song));
+   btn(box,"Remove",()=>{if(confirm("Remove this recording?")){songs.splice(songs.indexOf(song),1);save();music()}});
+  }
+ }
+
+ for(const [name,action] of Object.entries({Music:music,Autonomy:autonomy,Contacts:()=>directory(),Calls:calls,Planner:planner,Romance:romance,Bank:bank,Order:order,Pets:pets,Homes:homes,Life:life,Feed:feed,Journal:()=>journal(),Gallery:()=>journal(true),Transit:transit,Town:()=>{close();$("statb").click()}}))btn(grid,name,action);
+}
+function balance(p,label="Balance change"){
+ const ledger=p.account??={last:p.money,entries:[]};
+ const change=p.money-ledger.last;
+ if(!Number.isFinite(change)||Math.abs(change)<0.001)return;
+ ledger.last=p.money;
+ const last=ledger.entries.at(-1);
+ if(last&&last.label===label&&Math.floor(last.t/10)===Math.floor(state.minutes/10))last.net+=change;
+ else ledger.entries.push({label,net:change,t:state.minutes});
+ if(ledger.entries.length>100)ledger.entries.shift();
+}
+
 function contacts(p){return state.people.filter(q=>q!==p&&relBetween(p,q))}
 
 function inbox(p){
@@ -310,6 +543,12 @@ function tick(){
   delete t.pending;const p=personById(m.by),q=personById(m.to);if(!p||!q)continue;
   post(q,t,respond(q,p,m.text,t));if(!t.mute.includes(p.id)&&live?.t!==t)toast("New message from "+q.name);save()
  }
+ for(const p of state.people){
+  balance(p);
+  if(p.parcel&&!p.parcel.notified&&p.parcel.eta<=state.minutes){
+   p.parcel.notified=true;toast(p.name+" · "+p.parcel.name+" delivered. Collect from Phone → Order.");
+  }
+ }
  departures();
 }
 
@@ -407,6 +646,7 @@ function travel(p,dt){
  return true
 }
 function init(){
+ state.people.forEach(p=>balance(p));
  const stat=$("stat"),box=el("div");box.id="mainHUD";$("top").append(box);
  const toggle=()=>{$("top").classList.toggle("minimal",!!SET.collapse);stat.title=SET.collapse?"Expand toolbar":"Collapse toolbar"};
  stat.tabIndex=0;stat.setAttribute("role","button");stat.onclick=()=>{SET.collapse=!SET.collapse;toggle();save()};

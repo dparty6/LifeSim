@@ -179,7 +179,7 @@ input,select,textarea{background:var(--row);color:var(--fg);border:1px solid var
 #buildp{background:var(--bg)!important;left:8px!important;right:8px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;border-radius:16px!important;padding:12px!important;font-size:14px!important;box-shadow:0 4px 18px rgba(0,0,0,.45)}.brow{display:flex;gap:6px;align-items:center;margin-bottom:6px}.bscroll{overflow-x:auto;scrollbar-width:none}.bttl{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:500}.bdone{background:none;border:0;color:var(--acc);font-size:16px;font-weight:600;padding:8px 10px}.bchip{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:15px}.bchip.on{background:var(--card)}.bbt{flex:none;height:40px;padding:0 22px;border-radius:20px;border:0;background:var(--acc);color:var(--onacc);font-size:15px;font-weight:600}.bbt:disabled{background:color-mix(in srgb,var(--fg) 12%,transparent);color:color-mix(in srgb,var(--fg) 38%,transparent)}.bbo{flex:none;height:40px;padding:0 20px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--acc);font-size:15px}.bbo:disabled{opacity:.4}.bhint{font-size:13px;margin-top:4px;line-height:1.35}
 #buildb{position:absolute;left:10px;bottom:92px;z-index:7;width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center}#sigp,#buildp{position:absolute;left:10px;right:10px;bottom:160px;z-index:9;background:var(--card);color:var(--fg);border-radius:14px;padding:10px;font-size:13px;display:none}.veh{will-change:transform}
 .callmk{position:relative;width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid #e53935;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}.callpulse{position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(229,57,53,.6);animation:cpulse 1.2s infinite}@keyframes cpulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.4);opacity:0}}
-</style><link rel="stylesheet" href="./web499.css?rev=3">
+</style><link rel="stylesheet" href="./web499.css?rev=4">
 </head><body>
 <div id="map"></div>
 <div id="top">
@@ -726,7 +726,7 @@ function hobbyTick(p,dt){          // true while out on a loop (so nothing else 
     sessionTick(p,h,dt*0.5/60);return false;
   }
   var today=Math.floor(now/1440);
-  if(!atHome||p.hobbyDay===today||p.sickUntil>now)return false;
+  if(p.autoChoices?.hobbies===false||!atHome||p.hobbyDay===today||p.sickUntil>now)return false;
   var hr=homeHour(p),weekend=weekdayOf(now)>=5;
   if(h==="VIDEOGAMES"){if((hr>=19&&hr<22.5)||(weekend&&hr>=13&&hr<22.5))startSession(p,h,90,today)}
   else if(h==="ART"){if(hr>=10&&hr<20)startSession(p,h,100,today)}
@@ -2372,7 +2372,7 @@ function socialDay(day){
   var ppl=state.people.slice();if(ppl.length<2)return;
   // new friendships between people who live near each other
   for(var i=0;i<ppl.length;i++)for(var j=i+1;j<ppl.length;j++){
-    var a=ppl[i],b=ppl[j];if(a.age<8||b.age<8||isRel(a,b))continue;if(!a.home||!b.home||mDist(a.home,b.home)>4000)continue;
+    var a=ppl[i],b=ppl[j];if(a.autoChoices?.friends===false||b.autoChoices?.friends===false||a.age<8||b.age<8||isRel(a,b))continue;if(!a.home||!b.home||mDist(a.home,b.home)>4000)continue;
     if(friendCountP(a)>=8||friendCountP(b)>=8)continue;
     var ch=.03*(hasTrait(a,"OUTGOING")?1.5:1)*(hasTrait(b,"OUTGOING")?1.5:1);
     if(Math.random()<ch){state.rels.push({a:a.id,b:b.id,k:"FRIEND",bond:20});toast(a.name+" and "+b.name+" became friends");moment(a.name+" and "+b.name+" became friends")}
@@ -2380,7 +2380,7 @@ function socialDay(day){
   // friends who fall in love
   state.rels.filter(function(r){return r.k==="FRIEND"}).forEach(function(r){
     var a=personById(r.a),b=personById(r.b);if(!a||!b)return;
-    if(a.age<18||b.age<18||Math.abs(a.age-b.age)>12||!mutualAttr(a,b)||partnerRel(a)||partnerRel(b)||r.bond<40)return;
+    if(a.autoChoices?.dating===false||b.autoChoices?.dating===false||a.age<18||b.age<18||Math.abs(a.age-b.age)>12||!mutualAttr(a,b)||partnerRel(a)||partnerRel(b)||r.bond<40)return;
     if(Math.random()<.02){
       if(!SET.drama)startDating(a,b,false);
       else{var asker=Math.random()<.5?a:b,asked=asker===a?b:a;propose("ASK_OUT",asker.id,asked.id,asker.name+" wants to ask "+asked.name+" out")}
@@ -2388,6 +2388,7 @@ function socialDay(day){
   // couples marry and have children
   state.rels.filter(function(r){return r.k==="PARTNER"||r.k==="SPOUSE"}).forEach(function(r){
     var a=personById(r.a),b=personById(r.b);if(!a||!b)return;
+    if(a.autoChoices?.family===false||b.autoChoices?.family===false)return;
     if(r.k==="PARTNER"){
       if(!weddingOfP(a.id,b.id)&&a.age>=18&&b.age>=18&&r.bond>=70&&Math.random()<.03)propose("ENGAGEMENT",a.id,b.id,a.name+" wants to propose to "+b.name);
     }else if(a.home&&b.home&&mDist(a.home,b.home)<3&&a.age>=20&&a.age<=42&&b.age>=20&&b.age<=42&&state.people.length<24){
@@ -2661,12 +2662,12 @@ function planDate(a,b,dayOff){
 }
 function datingDay(day){
   if(SET.rel===false)return;
-  var adults=state.people.filter(function(p){return p.age>=18});if(!adults.length)return;
+  var adults=state.people.filter(function(p){return p.age>=18&&p.autoChoices?.dating!==false});if(!adults.length)return;
   if(!state.nightOuts)state.nightOuts={};
   var outLast={};Object.keys(state.nightOuts).forEach(function(k){outLast[k]=state.nightOuts[k]});
   Object.keys(outLast).forEach(function(k){
     var od=outLast[k];if(od>=day)return;delete state.nightOuts[k];
-    var c=personById(+k);if(!c||partnerRel(c)||Math.random()>.3)return;
+    var c=personById(+k);if(!c||c.autoChoices?.dating===false||partnerRel(c)||Math.random()>.3)return;
     var other=adults.filter(function(o){return o.id!==c.id&&outLast[o.id]===od&&!partnerRel(o)&&!isRel(c,o)&&Math.abs(o.age-c.age)<=12&&orientOk(c,o)&&o.home&&c.home&&mDist(o.home,c.home)<20000&&Math.floor(Math.random()*3)===0})[0];
     if(other){state.rels.push({a:c.id,b:other.id,k:"FRIEND",bond:38});toast(c.name+" and "+other.name+" hit it off on a night out");moment(c.name+" and "+other.name+" hit it off");return}
     if(c.orient==="Asexual"||state.people.length>=24)return;
@@ -2677,7 +2678,7 @@ function datingDay(day){
   state.rels.filter(function(r){return r.k==="PARTNER"||r.k==="SPOUSE"}).forEach(function(r){
     var a=personById(r.a),b=personById(r.b);if(!a||!b||a.age<18||b.age<18||r.bond<30)return;
     if(Math.random()>(r.k==="SPOUSE"?.08:.16))return;
-    if(planDate(a,b,1))addBond(a.id,b.id,3);
+    if(a.autoChoices?.dating!==false&&b.autoChoices?.dating!==false&&planDate(a,b,1))addBond(a.id,b.id,3);
   });
   var tdow=weekdayOf((day+1)*1440);
   if(tdow===4||tdow===5){
@@ -2975,7 +2976,7 @@ ICONRAW["refresh"]="refresh|1.0|-|#378ADD|5|M22 -4A22 22 0 0 0 -16 -16@-|#378ADD
 }
 var BX={kind:"train",mode:"track",bmode:"draw",fmode:"pier",pins:[],sel:-1,hint:"",busy:false,orig:null,stops:[],segs:[],jfirst:null,jundo:[],editLine:null};
 var BHINT_TRAIN="Track: tap pins along a route, then Lay track. Edit: tap a laid track to pick it up and change it. Station: tap on track. Erase: tap a station or track.";
-function bxReset(){BX.pins=[];BX.sel=-1;BX.stops=[];BX.segs=[];BX.orig=null;BX.jfirst=null;BX.editLine=null}
+function bxReset(){BX.preview=null;BX.pins=[];BX.sel=-1;BX.stops=[];BX.segs=[];BX.orig=null;BX.jfirst=null;BX.editLine=null}
 function bxChip(sel,id,icon,label){return '<button class="bchip'+(sel?' on':'')+'" data-bx="'+id+'">'+(icon?iconSvg(icon,22):'')+'<span>'+label+'</span></button>'}
 function bxBtn(cls,id,label,en){return '<button class="'+cls+'" data-bx="'+id+'"'+(en?'':' disabled')+'>'+label+'</button>'}
 function buildUI(){
@@ -2994,9 +2995,10 @@ function buildUI(){
     h+='<div class="brow bscroll">'+bxChip(BX.bmode==="draw","b:draw","plus","Line")+bxChip(BX.bmode==="edit","b:edit","pen","Edit")+bxChip(BX.bmode==="erase","b:erase","sponge","Erase")+'</div>';
     if(BX.bmode==="draw")h+='<div class="brow bscroll">'+bxBtn("bbt","bfin",busy?"Working…":"Finish line ("+BX.stops.length+" stops)",BX.stops.length>=2&&!busy)+bxBtn("bbo","bundo","Undo",BX.stops.length>0&&!busy)+bxBtn("bbo","bcancel","Cancel",BX.stops.length>0&&!busy)+'</div>';
   }else{
-    h+='<div class="brow bscroll">'+bxChip(BX.mode==="track","m:track","track","Track")+bxChip(BX.mode==="station","m:station","TRAIN_STATION","Station")+bxChip(BX.mode==="join","m:join","chains","Join")+bxChip(BX.mode==="merge","m:merge","puzzle","Merge")+bxChip(BX.mode==="edit","m:edit","pen","Edit")+bxChip(BX.mode==="erase","m:erase","sponge","Erase")+'</div>';
+    h+='<div class="brow bscroll">'+bxChip(BX.mode==="track","m:track","track","Track")+bxChip(BX.mode==="station","m:station","TRAIN_STATION","Station")+bxChip(BX.mode==="branch","m:branch","track","Branch")+bxChip(BX.mode==="join","m:join","chains","Join")+bxChip(BX.mode==="merge","m:merge","puzzle","Merge")+bxChip(BX.mode==="edit","m:edit","pen","Edit")+bxChip(BX.mode==="erase","m:erase","sponge","Erase")+'</div>';
     if(BX.mode==="track")h+='<div class="brow bscroll">'+bxBtn("bbt","lay",busy?"Laying…":"Lay track ("+BX.pins.length+" pins)",BX.pins.length>=2&&!busy)+bxBtn("bbo","undo","Undo",BX.pins.length>0&&!busy)+(BX.sel>=0?bxBtn("bbo","delpin","Delete pin",!busy):"")+bxBtn("bbo","clear","Clear",BX.pins.length>0&&!busy)+'</div>';
-    if(BX.mode==="join"||BX.mode==="merge")h+='<div class="brow">'+bxBtn("bbo","jundo","Undo last join",BX.jundo.length>0&&!busy)+'</div>';
+    if(BX.preview)h+='<div class="brow">'+bxBtn("bbt","confirmRail","Confirm "+BX.mode,true)+bxBtn("bbo","cancelRail","Cancel",true)+'</div>';
+    else if(BX.mode==="join"||BX.mode==="merge")h+='<div class="brow">'+bxBtn("bbo","jundo","Undo last join",BX.jundo.length>0&&!busy)+'</div>';
   }
   h+='<div class="bhint">'+escapeHtml(BX.hint)+'</div>';
   el.innerHTML=h;
@@ -3004,10 +3006,18 @@ function buildUI(){
   bxDraw();
 }
 function bxAct(a){
+  if(BX.preview){
+    if(a==="confirmRail"){
+      BX.jundo.push(bxSnapshot());state.rail.lines=BX.preview.next;BX.preview=null;
+      RAILSIG="";drawRail();save();BX.hint="Tracks updated.";buildUI();return;
+    }
+    BX.preview=null;
+    if(a==="cancelRail"){BX.hint="Preview cancelled.";buildUI();return}
+  }
   if(a==="done"){bxCancelDraft();BUILD.on=false;bxReset();buildUI();drawRail();return}
   if(a.indexOf("k:")===0){bxCancelDraft();bxReset();BX.kind=a.slice(2);BX.hint=BX.kind==="bus"?"Buses: tap along a road to place stops. Each new stop joins the last one along the road. Then Finish line.":BX.kind==="ferry"?"Ferries: place piers with Pier on the shore, then use Route to tap from pier to pier (add points to go around land).":"Track: tap pins along a route, then Lay track.";buildUI();return}
   if(a.indexOf("m:")===0){BX.mode=a.slice(2);BX.pins=[];BX.sel=-1;BX.jfirst=null;BX.editLine=null;
-    BX.hint=BX.mode==="merge"?"Merge: tap one track you drew, then tap the other one. They become ONE line (stations from both), joined where their ends meet. Use this when two tracks are really one route.":BX.mode==="join"?"Join: tap on a track where another track runs beside it, and the other track moves onto it so both lines share the rails.":BHINT_TRAIN;buildUI();return}
+    BX.hint=BX.mode==="branch"?"Tap the track where your branch should start.":BX.mode==="join"?"Select the main line, then a branch with an end within 60 m.":BX.mode==="merge"?"Merge: tap one track you drew, then tap the other one. They become ONE line (stations from both), joined where their ends meet. Use this when two tracks are really one route.":BX.mode==="join"?"Join: tap on a track where another track runs beside it, and the other track moves onto it so both lines share the rails.":BHINT_TRAIN;buildUI();return}
   if(a.indexOf("b:")===0){if(BX.stops.length)bxCancelDraft();BX.bmode=a.slice(2);BX.hint=BX.bmode==="draw"?"Buses: tap along a road to place stops. Each new stop joins the last one along the road. Then Finish line.":BX.bmode==="edit"?"Tap right on a bus line to edit it.":"Tap a bus stop, or right on a line to erase it.";buildUI();return}
   if(a.indexOf("f:")===0){if(a.slice(2)!==BX.fmode){if(BX.orig||BX.pins.length)bxCancelDraft();BX.fmode=a.slice(2);BX.pins=[];BX.sel=-1;BX.hint={pier:"Tap the shore to place a pier.",route:"Tap a pier to start, add points over the water, and tap another pier to end. Then Finish route.",edit:"Tap right on a ferry route to pick it up and change it.",erase:"Tap a pier to erase it, or tap right on a route to erase the whole route."}[BX.fmode];buildUI()}return}
   if(a==="undo"){BX.pins.pop();BX.sel=-1;buildUI();return}
@@ -3040,6 +3050,7 @@ function bxLineAt(ll,lines,px){var best=null;lines.forEach(function(l){var o=bxO
 function bxDraw(){
   try{
     var f=[];
+    if(BX.preview)f.push({type:"Feature",properties:{k:"draft"},geometry:{type:"LineString",coordinates:BX.preview.path}});
     BX.pins.forEach(function(p,i){f.push({type:"Feature",properties:{k:"pin",sel:i===BX.sel?1:0},geometry:{type:"Point",coordinates:p}})});
     if(BX.pins.length>1&&BUILD.on)f.push({type:"Feature",properties:{k:"draft"},geometry:{type:"LineString",coordinates:BX.pins}});
     BX.stops.forEach(function(s){f.push({type:"Feature",properties:{k:"stop"},geometry:{type:"Point",coordinates:[s.x,s.y]}})});
@@ -3077,11 +3088,70 @@ function bxEraseStation(q){
   RAILSIG="";refreshPlaces();save();
 }
 function bxSnapshot(){return JSON.parse(JSON.stringify(railLines()))}
+// Preview edits on copies. All stop indices remain attached to the same points.
+function previewConnection(mode,base,branch){
+  const lines=railLines(),next=bxSnapshot(),a=next[lines.indexOf(base)],b=next[lines.indexOf(branch)];
+  const distance=(x,y)=>distM(x[0],x[1],y[0],y[1]);
+  BX.preview=null;
+  function fail(msg){BX.hint=msg;buildUI()}
+  if(!a||!b||a===b||a.pts.length<2||b.pts.length<2)return fail("Choose two different tracks.");
+  let path;
+  if(mode==="join"){
+    // Only the selected branch endpoint joins the main line. Do not pull
+    // intermediate pins or station markers out of alignment.
+    let best;
+    for(const j of [0,b.pts.length-1])for(let i=1;i<a.pts.length;i++){
+      const hit=bxSeg(b.pts[j],a.pts[i-1],a.pts[i]);
+      if(!best||hit.d<best.d)best={...hit,i,j};
+    }
+    if(best.d>60)return fail("Bring a branch end within 60 m of the first line.");
+    let at=best.pt;
+    if(distance(at,a.pts[best.i])<0.5)at=a.pts[best.i];
+    else if(distance(at,a.pts[best.i-1])<0.5)at=a.pts[best.i-1];
+    else{
+      a.pts.splice(best.i,0,at);
+      a.stops=a.stops.map(s=>s>=best.i?s+1:s);
+    }
+    const first=best.j===0;
+    if(distance(at,b.pts[best.j])<0.5)b.pts[best.j]=at;
+    else if(b.stops.includes(best.j)){
+      if(first){b.pts.unshift(at);b.stops=b.stops.map(s=>s+1)}
+      else b.pts.push(at);
+    }else{
+      if(distance(at,b.pts[first?1:b.pts.length-2])<0.5)return fail("That would fold the branch back on itself.");
+      b.pts[best.j]=at;
+    }
+    path=b.pts;
+  }else{
+    let best;
+    for(const x of [0,a.pts.length-1])for(const y of [0,b.pts.length-1]){
+      const d=distance(a.pts[x],b.pts[y]);if(!best||d<best.d)best={x,y,d};
+    }
+    if(best.d>400)return fail("The closest ends are "+Math.round(best.d)+" m apart. Move them within 400 m.");
+    function reverse(l){l.pts.reverse();l.stops=l.stops.map(s=>l.pts.length-1-s).reverse()}
+    if(!best.x)reverse(a);
+    if(best.y)reverse(b);
+    const skip=best.d<0.5?1:0,offset=a.pts.length-skip;
+    a.pts=a.pts.concat(b.pts.slice(skip));
+    a.stops=[...new Set(a.stops.concat(b.stops.map(s=>s+offset)))].sort((x,y)=>x-y);
+    next.splice(next.indexOf(b),1);path=a.pts;
+  }
+  BX.preview={next,path,mode};
+  BX.hint="Preview · "+(mode==="merge"?"One line":"Two lines sharing a junction")+". Confirm to save, or cancel to keep both tracks unchanged.";
+  buildUI();
+}
+
 function buildTap(ll){
+  if(BX.preview)return;
   if(BX.busy)return;
   if(BX.kind==="bus")return bxBusTap(ll);
   if(BX.kind==="ferry")return bxFerryTap(ll);
   var m=BX.mode,lines=railLines();
+  if(m==="branch"){
+    var from=bxLineAt(ll,lines,26);
+    if(!from){BX.hint="Tap on the existing track.";buildUI();return}
+    BX.pins=[from.o.pt.slice()];BX.mode="track";BX.hint="Branch start selected. Add pins and tap Lay track.";buildUI();return
+  }
   if(m==="track"){
     if(BX.sel>=0){BX.pins[BX.sel]=[ll.lng,ll.lat];BX.sel=-1;BX.hint="Pin moved.";buildUI();return}
     var pi=bxNearPt(ll,BX.pins,22);
@@ -3123,23 +3193,7 @@ function buildTap(ll){
     if(!hm){BX.hint="Tap right on a track.";buildUI();return}
     if(!BX.jfirst){BX.jfirst=hm.l;BX.hint=(m==="merge"?"Merge":"Join")+": now tap the other track.";buildUI();return}
     var A=BX.jfirst,B=hm.l;BX.jfirst=null;if(A===B){BX.hint="That's the same track. Tap a different one.";buildUI();return}
-    var snap=bxSnapshot();
-    if(m==="join"){
-      var moved=0;B.pts=B.pts.map(function(q){var best=null;for(var i=0;i<A.pts.length-1;i++){var o=bxSeg(q,A.pts[i],A.pts[i+1]);if(!best||o.d<best.d)best=o}
-        if(best&&best.d<60){moved++;return best.pt}return q});
-      if(!moved){BX.hint="Those tracks aren't beside each other.";buildUI();return}
-      BX.jundo.push(snap);BX.hint="Joined: "+moved+" point"+(moved===1?"":"s")+" moved onto the other track.";
-    }else{
-      var ae=[A.pts[0],A.pts[A.pts.length-1]],be=[B.pts[0],B.pts[B.pts.length-1]],bestc=null;
-      [[0,0],[0,1],[1,0],[1,1]].forEach(function(c){var d=distM(ae[c[0]][0],ae[c[0]][1],be[c[1]][0],be[c[1]][1]);if(!bestc||d<bestc.d)bestc={d:d,a:c[0],b:c[1]}});
-      if(bestc.d>400){BX.hint="Those tracks don't meet. Their closest ends are "+Math.round(bestc.d)+" m apart.";buildUI();return}
-      var ap=A.pts.slice(),as=A.stops.slice(),bp=B.pts.slice(),bs=B.stops.slice();
-      if(bestc.a===0){ap.reverse();as=as.map(function(s){return A.pts.length-1-s}).reverse()}
-      if(bestc.b===1){bp.reverse();bs=bs.map(function(s){return B.pts.length-1-s}).reverse()}
-      var n0=ap.length;A.pts=ap.concat(bp);A.stops=as.concat(bs.map(function(s){return s+n0})).sort(function(a,b){return a-b});
-      state.rail.lines=lines.filter(function(l){return l!==B});BX.jundo.push(snap);BX.hint="Merged into one line.";
-    }
-    RAILSIG="";drawRail();save();buildUI();return;
+    return previewConnection(m,A,B);
   }
 }
 function bxSeg(q,a,b){
@@ -7816,6 +7870,7 @@ function renderProgress(b){
 function scoreText(){return state.people.length+" residents, "+Math.floor(state.minutes/1440)+" days played, "+awVisited()+" places visited, "+stat("wishes")+" wishes granted, "+state.people.filter(function(p){return p.goalDone}).length+" dreams achieved, "+Object.keys(state.awards).length+"/"+AWARDS.length+" awards"}
 // ---- social feed: each morning people post about their day (Android postsDay / FeedList) ----
 function postDay(p,day){
+  if(p.autoChoices?.posts===false)return;
   if(!state.posts)state.posts=[];
   if(p.age<12||Math.random()>0.35||!p.home)return;
   var o=[],hol=holidayOn(dateOfDay(day)),mood=moodOf(p);
@@ -10419,5 +10474,5 @@ document.addEventListener("visibilitychange",function(){if(document.hidden)save(
 new MutationObserver(function(){var s=m.textContent;if(!s){m.style.display="none";return}
 if(typeof SET!=="undefined"&&SET.pop===false){m.style.display="none";return}
 m.style.display="block";clearTimeout(t);t=setTimeout(function(){m.style.display="none"},Math.min(12000,3500+s.length*45))}).observe(m,{childList:true,characterData:true,subtree:true});
-m.onclick=function(){m.style.display="none"}})();</script><script src="./slots499.js?rev=3"></script>
+m.onclick=function(){m.style.display="none"}})();</script><script src="./slots499.js?rev=4"></script>
 </body></html>

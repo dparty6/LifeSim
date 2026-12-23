@@ -55,3 +55,10 @@ body button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #settabs .tab{font-size:14px;padding:7px 10px}
 #setx{margin-left:auto}
 @media(max-width:460px){#settabs .tab{font-size:13px;padding:6px 7px}#setx{padding:0 3px}#top #cloudOpen{padding:5px 8px;font-size:12px}}
+.life-entry{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:16px;background:var(--row);overflow-wrap:anywhere}
+.life-entry small{font-size:14px}
+.life-box .life-grid button{min-width:0;overflow-wrap:anywhere}
+.life-box [role=status]:empty{display:none}
+.life-box [role=status]{font-size:14px;color:var(--acc)}
+.sequence{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.life-box .sequence button{padding:6px}
