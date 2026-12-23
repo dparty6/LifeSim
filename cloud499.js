@@ -74,22 +74,25 @@ const CloudMenu=(()=>{
   importDistrict(o,a,town,decode,point,num);
   return town;
  }
- const slotKey=n=>"lifesim-web-test-v1"+(n===1?"":"-s"+n);
+ const slotKey=TownSlots.key;
  function preview(o){
   const town=convert(o),body=page("Import a copy",open);
   body.append(el("h3","",town.people.length+" people · "+(town.places||[]).length+" places · "+(town.pets||[]).length+" pets · "+(town.retreats||[]).length+" vacation homes"),
     el("p","",town.people.slice(0,5).map(p=>p.name).join(", ")));
   if(!o.web)body.append(el("small","",town.npcs.length+" townspeople · "+town.rail.lines.length+" rail lines · "+town.busLines.length+" bus routes · "+town.ferry.routes.length+" ferry routes · "+town.airfields.length+" airports"),el("p","","Your copy starts paused at home. Active trips, incidents, custom maps, some property details and unsupported progress stay on Android."));
+  town.set={palette:SET.palette,theme:SET.theme,h24:SET.h24,...town.set};
   const raw=JSON.stringify(town);
-  body.append(el("small","","Choose an empty local slot. Your original save stays intact."));
+  body.append(el("small","","Choose a web slot below to finish importing and open this town. Your current slot stays intact."));
   let count=0;
-  for(const n of [1,2,3])if(n!==SLOT&&!localStorage.getItem(slotKey(n))){
-   count++;btn(body,"Import into web slot "+n,()=>{
+  for(const n of [1,2,3,4,5,6])if((n<=3||!count)&&n!==SLOT&&!localStorage.getItem(slotKey(n))){
+   count++;const activate=btn(body,"Import into web slot "+n,async()=>{
+    activate.textContent="Saving and opening slot "+n+"…";for(const x of body.querySelectorAll("button"))x.disabled=true;
     try{
      if(localStorage.getItem(slotKey(n)))throw Error("Slot is now occupied.");
-     save();localStorage.setItem(slotKey(n),raw);localStorage.setItem("lifesim-slot",String(n));
+     save();await TownSlots.flush();await TownSlots.install(n,raw);localStorage.setItem("lifesim-slot",String(n));
+     try{sessionStorage.setItem("loadedCopy",String(n))}catch{}
      resetting=true;location.reload();
-    }catch(e){resetting=false;body.append(el("p","","Could not import. Check that the slot is empty and there is enough browser storage."))}
+    }catch(e){resetting=false;activate.textContent="Import into web slot "+n;for(const x of body.querySelectorAll("button"))x.disabled=false;activate.after(el("p","","Could not import. "+e.message))}
    },true)
   }
   if(!count)body.append(el("p","","No empty slot. Export a backup before resetting a spare slot in Settings."));
@@ -109,27 +112,29 @@ const CloudMenu=(()=>{
  async function api(suffix,uid,body){
   if(!user||user.uid!==uid)throw Error("Please sign in again.");
   const token=await user.getIdToken();
-  const response=await fetch(docs+suffix,{method:body?"POST":"GET",cache:"no-store",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  const response=await fetch(docs+suffix,{method:body?"POST":"GET",cache:"no-store",signal:AbortSignal.timeout(45000),headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
   if(response.status===404&&!body)return null;
   if(!response.ok)throw Error("Cloud request failed ("+response.status+"). Local saves are unchanged.");
   return response.json();
  }
  const path=(uid,key)=>"/saves/"+encodeURIComponent(uid)+"/slots/"+key;
- async function read(uid,key){
+ async function read(uid,key,progress){
   if(!/^[sw][1-3]$/.test(key))throw Error("Unknown slot");
   const url=path(uid,key),meta=await api(url,uid);
   if(!meta)throw Error("This cloud slot is empty.");
   const n=Number(meta.fields.n.integerValue);
-  if(!Number.isInteger(n)||n<1||n>20)throw Error("Unsupported cloud save size.");
+  if(!Number.isInteger(n)||n<1||n>64)throw Error("Unsupported cloud save size.");
   const chunks=[];
   for(let i=0;i<n;i++){
+   progress("Downloading part "+(i+1)+" of "+n+"…");
    const part=(await api(url+"c"+i,uid))?.fields?.d?.stringValue;
    if(!part)throw Error("Incomplete cloud save.");
    chunks.push(part);
   }
   if((await api(url,uid))?.updateTime!==meta.updateTime)throw Error("Save changed during download. Please retry.");
-  const bytes=Uint8Array.from(atob(chunks.join("")),c=>c.charCodeAt(0));
-  return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
+  progress("Unpacking town…");
+  const bytes=chunks.map(s=>{const raw=atob(s),arr=new Uint8Array(raw.length);for(let i=0;i<arr.length;i++)arr[i]=raw.charCodeAt(i);return arr});
+  return JSON.parse(await new Response(new Blob(bytes).stream().pipeThrough(new DecompressionStream("gzip"))).text());
  }
  async function upload(uid,key,old){
   if(!/^w[1-3]$/.test(key))throw Error("Android slots are read-only.");
@@ -157,10 +162,10 @@ const CloudMenu=(()=>{
   file.onchange=async()=>{try{if(file.files[0])preview(JSON.parse(await file.files[0].text()))}catch(e){status.textContent="Couldn’t import. "+e.message}file.value=""};
   btn(actions,"Import backup file",()=>file.click());b.append(file);
   if(!window.lifeFirebase){status.textContent="Google sign-in is awaiting web configuration. You can import an Android or web backup file now.";return}
-  async function run(action){
+  async function run(action,notice=status){
    status.textContent="Working…";
    for(const x of b.querySelectorAll("button"))x.disabled=true;
-   try{await action()}catch(e){status.textContent=e.code||e.message}
+   try{await action()}catch(e){notice.textContent="Couldn’t finish. "+(typeof e.code==="string"?e.code:e.message);notice.scrollIntoView({block:"nearest"});if(notice!==status)status.textContent=user?.email||""}
    finally{for(const x of b.querySelectorAll("button"))x.disabled=false}
   }
   if(!user){
@@ -172,6 +177,7 @@ const CloudMenu=(()=>{
    return;
   }
   const uid=user.uid;
+  b.append(el("small","","Currently playing web slot "+SLOT+" · "+state.people.length+" people. Android import opens a preview first."));
   btn(actions,"Sign out",()=>run(async()=>{await lib.signOut(auth);user=null;open()}));
   status.textContent=user.email;
   for(const kind of ["s","w"]){
@@ -179,8 +185,15 @@ const CloudMenu=(()=>{
    for(let i=1;i<=3;i++){
     const key=kind+i,row=el("div","life-row");b.append(row);
     const detail=el("small","","Checking…");b.append(detail);
-    api(path(uid,key),uid).then(meta=>detail.textContent=meta?"Saved "+new Date(meta.updateTime).toLocaleString():"Empty").catch(()=>detail.textContent="Could not check this slot.");
-    btn(row,"Import slot "+i,()=>run(async()=>{const o=await read(uid,key);if(b.isConnected)preview(o)}));
+    api(path(uid,key),uid).then(meta=>detail.textContent=meta?"Saved "+new Date(meta.updateTime).toLocaleString()+" · "+(meta.fields.preview?.stringValue||meta.fields.n.integerValue+" parts"):"Empty").catch(()=>detail.textContent="Could not check this slot.");
+    const notice=el("strong");notice.setAttribute("role","status");row.after(notice);
+    btn(row,"Import slot "+i,()=>run(async()=>{
+     const progress=text=>{notice.textContent=text;notice.scrollIntoView({block:"nearest"})};
+     progress("Checking "+(kind==="s"?"Android":"web")+" slot "+i+"…");
+     const o=await read(uid,key,progress);
+     progress("Loading characters…");
+     if(b.isConnected)preview(o);
+    },notice));
     if(kind==="w")btn(row,"Back up here",()=>run(async()=>{
      const meta=await api(path(uid,key),uid);
      if(!b.isConnected)return;
@@ -194,6 +207,14 @@ const CloudMenu=(()=>{
   }
  }
  document.getElementById("cloudOpen").onclick=open;
+ try{
+  if(sessionStorage.getItem("loadedCopy")===String(SLOT)){
+   sessionStorage.removeItem("loadedCopy");
+   const main=personById(state.mainId)||state.people[0];
+   if(main)Life.focus(main);
+   toast("Opened web slot "+SLOT+" · "+state.people.length+" people");
+  }
+ }catch{}
  if(new URLSearchParams(location.search).get("cloud")==="1"){
   const url=new URL(location.href);url.searchParams.delete("cloud");history.replaceState(null,"",url);
   open();
