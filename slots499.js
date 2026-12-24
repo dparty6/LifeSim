@@ -55,7 +55,7 @@ const TownSlots=(()=>{
   for(const name of ["web499","town499","cloud499"]){
    await new Promise((resolve,reject)=>{
     const el=document.createElement("script");el.onload=resolve;el.onerror=reject;
-    el.src="./"+name+".js?rev=7";document.body.append(el);
+    el.src="./"+name+".js?rev=8";document.body.append(el);
    });
   }
  }

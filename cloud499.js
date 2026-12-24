@@ -22,11 +22,7 @@ const CloudMenu=(()=>{
    const home=point(c.homeLat,c.homeLng);
    if(!home||!Number.isSafeInteger(c.id)||ids.has(c.id))throw Error("Invalid Android character or home.");
    ids.add(c.id);
-   const gender=({MALE:"M",FEMALE:"F"})[c.gender]||"A",look=randomLook(gender);
-   for(const k of Object.keys(look)){
-    if(k==="glasses")look[k]=!!c[k];
-    else if(Number.isInteger(c[k])&&c[k]>=0&&c[k]<(Palette[k]?.length||24))look[k]=c[k];
-   }
+   const gender=({MALE:"M",FEMALE:"F"})[c.gender]||"A",look=androidLook(c);
    const p={id:c.id,name:String(c.name||"Resident"),...home,home,look,gender:GENDERS.find(row=>row[1]===gender)[0],age:num(c.age,25),
     orient:({STRAIGHT:"Straight",GAY:"Gay / lesbian",BI:"Bisexual",PAN:"Pansexual",BISEXUAL:"Bisexual",PANSEXUAL:"Pansexual",ASEXUAL:"Asexual"})[c.orient]||"",
     homeName:c.homeName||"Home",homeAddr:c.homeAddress||"",work:point(c.workLat,c.workLng),workName:c.workName||"",workAddr:c.workAddress||"",
@@ -87,11 +83,87 @@ const CloudMenu=(()=>{
   const url=new URL(location.href);url.searchParams.delete("cloud");url.searchParams.set("town",String(n));
   resetting=true;location.replace(url.href);
  }
+ // Match only unambiguous residents. No Android write or town replacement.
+ function identity(p,npc){
+  return JSON.stringify(npc?["npc",p.name,p.gender,p.home?.lat,p.home?.lng]:["person",p.id,p.name])
+ }
+ function residents(town){
+  const index=new Map();
+  for(const [rows,npc] of [[town.people,false],[town.npcs,true]])for(const p of rows||[]){
+   const k=identity(p,npc);
+   index.set(k,index.has(k)?null:p)
+  }
+  return index;
+ }
+ function matchingLooks(town){
+  const current=residents(state),changes=[];
+  for(const [k,source] of residents(town)){
+   const p=current.get(k);if(!p||!source||!p.look||!source.look)continue;
+   if(Object.keys({...p.look,...source.look}).every(key=>(p.look[key]??0)===(source.look[key]??0)))continue;
+   changes.push({k,p,look:source.look})
+  }
+  return changes;
+ }
+ function reviewLooks(rows,undo,back){
+  const body=page(undo?"Undo appearance repair":"Repair appearances",back);
+  body.append(el("p","","Web slot "+SLOT+" · Current → "+(undo?"Previous":"Android")+". Only checked looks will change. Uncheck anyone you customized here. Town progress and cloud slots stay intact."));
+  const picks=new Set(rows),list=el("div","lookList"),status=el("small");
+  const toggle=btn(body,"Clear selection",()=>{
+   const all=picks.size===rows.length;
+   for(const x of list.querySelectorAll("input"))if(x.checked===all)x.click()
+  });
+  const apply=btn(body,"",async()=>{
+   if(!picks.size)return;
+   const current=residents(state),selected=rows.filter(r=>picks.has(r)&&current.get(r.k)===r.p);
+   if(selected.length!==picks.size){status.textContent="Residents changed. Please reopen this preview.";return}
+   const previous=state.lookUndo,changes=selected.map(({k,p,look})=>({k,old:p.look,next:look}));
+   const speed=state.speed;state.speed=0;
+   body.closest("dialog").querySelectorAll("button,input").forEach(x=>x.disabled=true);
+   try{
+    state.lookUndo=undo?previous.filter(item=>!selected.some(r=>r.k===item.k)):changes;
+    for(const r of selected)r.p.look=r.look;
+    status.textContent="Saving appearances…";
+    TownSlots.write(JSON.stringify(state,saveRep));await TownSlots.flush();
+    resetting=true;location.reload();
+   }catch(e){
+    state.speed=speed;state.lookUndo=previous;
+    for(const item of changes)current.get(item.k).look=item.old;
+    body.closest("dialog").querySelectorAll("button,input").forEach(x=>x.disabled=false);
+    status.textContent="Couldn’t save the repair. Check available browser storage."
+   }
+  },true);
+  function count(){
+   toggle.textContent=picks.size===rows.length?"Clear selection":"Select all";
+   apply.textContent=(undo?"Restore previous looks":"Apply Android looks")+" · "+picks.size;
+   apply.disabled=!picks.size
+  }
+  for(const r of rows){
+   const line=el("label"),check=el("input");check.type="checkbox";check.checked=true;
+   check.onchange=()=>{if(check.checked)picks.add(r);else picks.delete(r);count()};
+   line.append(check,el("span","",r.p.name),faceCanvas(r.p.look,104),el("span","","→"),faceCanvas(r.look,104));list.append(line)
+  }
+  body.append(status,list);count()
+ }
+ function addUndo(body){
+  if(!state.lookUndo?.length)return;
+  const current=residents(state),rows=[];
+  for(const item of state.lookUndo){
+   const p=current.get(item.k);
+   if(p&&JSON.stringify(p.look)===JSON.stringify(item.next))rows.push({k:item.k,p,look:item.old})
+  }
+  if(rows.length)btn(body,"Undo appearance repair",()=>reviewLooks(rows,true,open))
+ }
+
  function preview(o){
   const town=convert(o),body=page("Import a copy",open);
   body.append(el("h3","",town.people.length+" people · "+(town.places||[]).length+" places · "+(town.pets||[]).length+" pets · "+(town.retreats||[]).length+" vacation homes"),
     el("p","",town.people.slice(0,5).map(p=>p.name).join(", ")));
   if(!o.web)body.append(el("small","",town.npcs.length+" townspeople · "+town.rail.lines.length+" rail lines · "+town.busLines.length+" bus routes · "+town.ferry.routes.length+" ferry routes · "+town.airfields.length+" airports · "+town.sigs.list.length+" traffic lights · "+town.landmarks.length+" landmarks · "+town.rides.length+" rides"),el("p","","Your copy starts paused at home. Active trips, incidents, custom maps, some property details and unsupported progress stay on Android."));
+  if(!o.web){
+   const changes=matchingLooks(town);
+   if(changes.length)btn(body,"Repair appearances · "+changes.length,()=>reviewLooks(changes,false,()=>preview(o)),true);
+   else body.append(el("small","","No appearance differences for matching residents in this web slot."));
+  }
   body.append(el("small","","Choose a web slot below to finish importing and open this town. Your current slot stays intact."));
   let count=0;
   for(const n of [1,2,3,4,5,6])if((n<=3||!count)&&n!==SLOT&&!localStorage.getItem(slotKey(n))){
@@ -172,6 +244,7 @@ const CloudMenu=(()=>{
  function open(){
   const b=page("Cloud saves"),status=el("small"),actions=el("div","life-row");accountView=b;
   b.append(el("p","","Import an Android town or back up this web slot. Manual web backups store a copy of your town in Firebase under your Google account. You stay signed in on this browser. Sign out on shared devices."),actions,status);
+  addUndo(b);
   const file=el("input");file.type="file";file.accept=".json,application/json";file.hidden=true;
   file.onchange=async()=>{try{if(file.files[0])preview(JSON.parse(await file.files[0].text()))}catch(e){status.textContent="Couldn’t import. "+e.message}file.value=""};
   btn(actions,"Import backup file",()=>file.click());b.append(file);

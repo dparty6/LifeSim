@@ -56,13 +56,7 @@ function importDistrict(o,a,town,decode,point,num){
  }
  town.cal=(a.calEvents||[]).filter(e=>Number.isFinite(e.t)&&e.x).map(e=>({id:e.id,start:e.t,title:String(e.x),weekly:!!e.w,pid:e.c>=0?e.c:undefined}));
  town.log=[...(a.log||[]).map(e=>({m:e.t,t:String(e.x)})),...(a.moments||[]).map(e=>({m:e.t,t:String(e.x),album:1}))].sort((a,b)=>a.m-b.m).slice(-400);
- const look=(arr,g)=>{
-  const l=randomLook(g);
-  if(Array.isArray(arr))"skin hair hairStyle eyes outfit mouth glasses eyeStyle brows nose beard accessory marks top stache".split(" ").forEach((key,i)=>{
-   if(key==="glasses")l[key]=!!arr[i];else if(Number.isInteger(arr[i])&&arr[i]>=0&&arr[i]<(Palette[key]?.length||24))l[key]=arr[i];
-  });
-  return l;
- };
+ const look=androidLook;
  town.posts=(a.posts||[]).map(s=>({m:s.t,id:s.a,name:String(s.n),text:String(s.x),likes:num(s.l),look:look(s.look,"A")}));
  town.npcs=[];
  for(const n of a.npcs||[]){

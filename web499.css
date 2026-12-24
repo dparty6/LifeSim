@@ -10,7 +10,7 @@ body[data-palette]:not([data-palette=Classic]){--fg:var(--ink);--acc:var(--accen
 #top .rowb{gap:5px;margin-top:6px}
 #top .pill,#top .chip,.life-box button,#card .tab,#card .ob,.seg button{border-radius:18px;font-size:14px;font-weight:750}
 #top .pill,#top .chip{color:var(--fg);background:var(--bg);border-color:var(--line)}
-body button:is(.on,.selected,[aria-pressed=true]),.life-box button.primary{background:var(--acc)!important;color:var(--onacc)!important;border-color:var(--acc)!important}
+body button:not(.sw):is(.on,.selected,[aria-pressed=true]),.life-box button.primary{background:var(--acc)!important;color:var(--onacc)!important;border-color:var(--acc)!important}
 body button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #top .chip,#top .pill{min-height:36px}
 #top #spd,#top #spd+.rowb{max-width:520px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -181,3 +181,9 @@ body button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #ccard #cscroll{overscroll-behavior:contain}
 @media(max-height:540px){#ccard{overflow:auto;display:block}#ccard #cbtns{position:sticky;bottom:0;background:var(--bg);padding-top:4px}}
 @media(max-width:400px){#ctabs .obtn{padding:4px 7px;font-size:13px}}
+canvas.portrait499,#map .person.sel canvas.portrait499{outline:0!important;border:0!important;border-radius:0!important}
+#map .person.sel canvas.portrait499{filter:drop-shadow(0 0 3px white) drop-shadow(0 2px 2px #0006)}
+.lookList label{display:grid;align-items:center;grid-template-columns:24px minmax(0,1fr) 48px auto 48px;gap:6px;padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere;cursor:pointer}
+.lookList canvas{width:48px;height:48px}
+.lookList input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--acc);padding:0;margin:0}
+#ccard button.sw.on{outline:2px solid var(--acc);outline-offset:2px}
