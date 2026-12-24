@@ -364,6 +364,10 @@ function status(p){
  if(p.yard499)return outdoor[p.yard499.name];
  if(p.run499){const r=p.run499;return (r.phase==="back"?"Returning home":r.name)+(r.animal?" · "+r.animal:"")+(r.farm&&r.stops[r.index]?" · "+r.stops[r.index].name:"")}
  if(p.getaway){
+   const g=p.getaway;
+   if(g.flying)return g.phase==="back"?"Flying home":"Flying to "+g.air.label;
+   if(g.phase==="out"&&g.stopUntil>state.minutes)return "Roadside break";
+   if(g.air&&g.phase!=="stay"&&g.landed!==g.phase)return "Heading to the airport";
    const others=(p.getaway.party||[]).filter(id=>id!==p.id).map(id=>personById(id)).filter(a=>a?.getaway?.id===p.getaway.id&&a.getaway.phase===p.getaway.phase);
    return ({out:"Going to ",stay:"Staying at ",back:"Heading home from "})[p.getaway.phase]+p.getaway.name+(others.length?" with "+others.map(a=>a.name).join(", "):"");
   }
@@ -464,9 +468,9 @@ function earn(f,p,label,value){
 function removeFood(f,k,n){
  f.stock[k]-=n;f.keep[k]=Math.min(f.keep[k]||0,f.stock[k]);f.show[k]=Math.min(f.show[k]||0,f.stock[k]-f.keep[k])
 }
-function harvest(f,p){
+function harvest(f,p,only){
  let n=0;
- for(const bed of f.beds)if(bed.crop&&bed.growth>=hoursFor(bed.crop)){
+ for(const bed of f.beds)if((!only||bed===only)&&bed.crop&&bed.growth>=hoursFor(bed.crop)){
   const k=bed.crop,q=bed.bonus?8:6;n+=q;f.stock[k]=(f.stock[k]||0)+q;
   p.xp??={};p.xp.GARDENING=(p.xp.GARDENING||0)+6;
   if(skillLevel(p,"GARDENING"))f.seeds[k]=(f.seeds[k]||0)+1;
@@ -575,19 +579,63 @@ function paintPiece(c,name,w,h,bed){
    box(.06,.04,.88,.045,cream);for(const x of [.06,.9])box(x,.04,.04,.86,cream);
    c.fillStyle=cream;c.font="bold .42px sans-serif";c.fillText(name==="Parking"?"P":"↓",.34,.65)
   }
- }else if(["Trampoline","Fire pit","Grill","Lamp","Rain barrel","Sprinkler"].includes(name)){
+ }else if(name==="Outdoor shower"){
+  box(.02,.02,.96,.96,cream);dot(.5,.5,.36,"#75bfdc");dot(.5,.5,.13,shade)
+ }else if(name==="Fence"||name==="Gate"){
+  box(0,.36,1,.28,plank);
+  for(let i=0;i<6;i++)box(i*.17,.2,.11,.6,name==="Gate"?cream:"#ca925c")
+ }else if(name==="Trampoline"){
+  dot(.5,.5,.47,"#409ccc");dot(.5,.5,.4,shade);dot(.5,.5,.12,blue)
+ }else if(name==="Swings"){
+  box(.02,.12,.96,.15,plank);
+  for(const x of [.27,.73]){
+   for(const d of [-.12,.12])box(x+d,.25,.025,.48,shade);
+   box(x-.16,.66,.35,.16,"#ffbc52")
+  }
+ }else if(name==="Slide"){
+  box(.19,.04,.62,.92,"#da634b");box(.29,.09,.42,.82,"#ffbf5b");
+  for(let i=0;i<3;i++)box(.29,.09+i*.08,.42,.028,cream)
+ }else if(name==="Bench"){
+  box(.02,.11,.96,.81,plank);box(.02,.32,.96,.05,cream);box(.02,.67,.96,.05,wood)
+ }else if(name==="Grill"){
+  box(.04,.03,.92,.94,shade);for(let i=1;i<=6;i++)box(i*.14,.19,.026,.62,"#c3cace")
+ }else if(["Fire pit","Lamp","Rain barrel","Sprinkler"].includes(name)){
   dot(.5,.53,.46,shade);dot(.5,.48,.36,name==="Lamp"?cream:name==="Fire pit"?"#f58649":name==="Grill"?plank:blue);
-  if(name==="Grill")for(let i=0;i<4;i++)box(.25,.3+i*.12,.5,.04,cream)
+  if(name==="Fire pit")dot(.47,.44,.18,"#ffda79")
  }else{
   box(0,.08,1,.84,plank);for(let i=0;i<5;i++)box(.025+i*.2,.11,.155,.77,wood);
-  if(name==="Gate")box(.43,.04,.14,.92,shade);
+  if(name==="Sunroom")box(.08,.15,.84,.7,"#baf0fbab");
   if(name==="Patio set"){dot(.5,.5,.3,cream);for(const x of [.1,.9])box(x-.07,.32,.14,.36,shade)}
-  if(!["Deck","Porch","Fence","Gate","Patio set"].includes(name)){c.fillStyle="#442e26";c.font="bold .31px sans-serif";c.fillText(name,.04,.6,.92)}
+  if(!["Deck","Porch","Balcony","Sunroom","Patio set"].includes(name)){c.fillStyle="#442e26";c.font="bold .31px sans-serif";c.fillText(name,.04,.6,.92)}
  }
  c.restore()
 }
 
 
+function cookout(p,f){
+ const b=page("Host cookout",()=>yard(p,f)),chosen=new Set();
+ if(!f.plot.some(v=>v[0]==="Grill"&&yardPath(p,f,v).length)||p.age<18){
+  b.append(el("p","","An adult host and an accessible grill are required."));return
+ }
+ b.append(el("strong","","Invite guests"));
+ const names=row(b);
+ for(const q of new Set([...household(p),...contacts(p)])){
+  if(q===p||!q.home)continue;
+  const button=btn(names,q.name,()=>{
+   if(chosen.has(q))chosen.delete(q);else chosen.add(q);
+   button.classList.toggle("primary",chosen.has(q))
+  })
+ }
+ const when=el("select");when.setAttribute("aria-label","Cookout start");
+ for(const [title,n] of [["In one hour",60],["In three hours",180],["Tomorrow at noon",2160-localAt(p.lat,p.lng)%1440]])when.add(new Option(title,n));
+ b.append(when,el("small","","Two hours · Grill, eat together and clean up"));
+ btn(b,"Schedule cookout",()=>{
+  const at=state.minutes+Number(when.value);
+  if(!chosen.size)return toast("Choose a guest.");
+  if([p,...chosen].some(q=>hangoutsOf(q).some(v=>v.startAbs<at+120&&v.startAbs+v.minutes>at)||q.tour||q.getaway))return toast("Someone already has plans.");
+  if(scheduleGroupHangout(p,[...chosen],at,p,null,null,120,"cookout",false,"Cookout"))close()
+ },true)
+}
 function yard(p,f){
  const b=page("Edit yard",()=>farm(p)),tools=row(b),pick=el("select"),note=el("small"),wrap=el("div","yard-window"),canvas=el("canvas");
  const plot=f.plot??=[],undo=[];
@@ -620,7 +668,7 @@ function yard(p,f){
  }
  pick.setAttribute("aria-label","Yard item");
  for(const name of Object.keys(pieces))if(!["Raised bed","Greenhouse","Rain barrel","Sprinkler"].includes(name))pick.add(new Option(name,name));
- pick.onchange=()=>{selectedPiece=-1;turn=false;draw()};
+ pick.onchange=()=>{mode="";selectedPiece=-1;turn=false;draw()};
  tools.append(pick);
  btn(tools,"Rotate",()=>{turn=!turn;draw()});
  btn(tools,"Remove",()=>{
@@ -629,17 +677,101 @@ function yard(p,f){
   if(["Raised bed","Greenhouse","Rain barrel","Sprinkler"].includes(plot[selectedPiece][0])){note.textContent="Move growing equipment to keep your plants and supplies.";return}
   remember();plot.splice(selectedPiece,1);finish()
  });
- function remember(){undo.push(structuredClone(plot));if(undo.length>20)undo.shift()}
+ const snap=()=>({margin,plot:structuredClone(plot)}),redo=[];
+ function remember(){undo.push(snap());if(undo.length>40)undo.shift();redo.length=0}
  function finish(){selectedPiece=-1;turn=false;save();draw()}
- btn(tools,"Undo",()=>{if(!occupied()&&undo.length){plot.splice(0,plot.length,...undo.pop());finish()}});
- btn(tools,"Expand lot",()=>{if(margin<18){f.margin=margin+=2;finish()}});
+ function restore(from,to){
+  if(occupied()||!from.length||drag)return;
+  const old=from.at(-1);
+  if(f.beds.some(d=>d.crop&&!old.plot.some(v=>v[4]===d.plotId))){note.textContent="Harvest planted beds first.";return}
+  to.push(snap());from.pop();plot.splice(0,plot.length,...old.plot);f.margin=margin=old.margin;finish()
+ }
+ btn(tools,"Undo",()=>restore(undo,redo));
+ btn(tools,"Redo",()=>restore(redo,undo));
+ btn(tools,"Expand lot",()=>{if(!occupied()&&margin<18){remember();f.margin=margin=Math.min(18,margin+3);finish()}});
  btn(tools,"Zoom",()=>{size=size===17?26:17;draw()});
+ btn(tools,"Fit",()=>{size=Math.max(3,Math.floor(wrap.clientWidth/(32+margin*2)));draw()});
+ let mode="",drag=null;
+ function toggle(next){mode=mode===next?"":next;selectedPiece=-1;draw()}
+ const paint=btn(tools,"Drag paint",()=>toggle("paint"));
+ const sweep=btn(tools,"Sweep harvest",()=>toggle("harvest"));
+ btn(tools,"More",()=>{
+  extra.hidden=!extra.hidden
+ });
+ const extra=el("div","life-row");extra.hidden=true;
+ b.append(extra);
+ btn(extra,"Grow",()=>farm(p));
+ btn(extra,"Rooms",()=>{close();openHomeBuild(p)});
+ btn(extra,"Host cookout",()=>cookout(p,f));
+ const equipment=["Raised bed","Greenhouse","Rain barrel","Sprinkler","Potting bench","Crate","Seed shed","Composter","Farm stand","Loading bay","Cooler"];
+ btn(extra,"Copy growing layout",()=>{
+  state.gardenPlan490=plot.filter(v=>equipment.includes(v[0])).map(v=>v.slice(0,4));
+  note.textContent="Copied "+state.gardenPlan490.length+" structures without crops.";save()
+ });
+ btn(extra,"Paste at same coordinates",()=>{
+  if(occupied())return;
+  const plan=state.gardenPlan490||[],used=new Set(),next=[];
+  if(!plan.length){note.textContent="Copy a growing layout first.";return}
+  for(const v of plan){
+   const match=plot.find(q=>q[0]===v[0]&&!used.has(q));
+   if(!match){note.textContent="Add another "+v[0]+" first.";return}
+   used.add(match);next.push([...v,match[4]])
+  }
+  selectedPiece=-1;
+  const old=plot.slice();plot.splice(0,plot.length,...old.filter(q=>!used.has(q)));
+  if(!next.every(valid)){plot.splice(0,plot.length,...old);note.textContent="Clear space for the layout first.";return}
+  const result=plot.concat(next);plot.splice(0,plot.length,...old);remember();plot.splice(0,plot.length,...result);finish()
+ });
+ function tile(e){
+  const r=canvas.getBoundingClientRect();
+  return [Math.floor((e.clientX-r.left)*(32+2*margin)/r.width)-margin,Math.floor((e.clientY-r.top)*(24+2*margin)/r.height)-margin]
+ }
+ function stroke(e){
+  if(!drag||drag.id!==e.pointerId)return;
+  const [x,y]=tile(e);
+  if(mode==="harvest"){
+   for(const v of plot){
+    const z=bounds(v);if(x<z.x||y<z.y||x>=z.x+z.w||y>=z.y+z.h)continue;
+    const bed=f.beds.find(d=>d.plotId===v[4]);
+    if(bed)drag.total+=harvest(f,p,bed)
+   }
+  }else{
+   const {w,h}=bounds([pick.value,x,y,turn]);
+   for(let i=0;i<140;i++){
+    if(!drag.at)drag.at=[x,y];
+    else{
+     const dx=x-drag.at[0],dy=y-drag.at[1];
+     if(Math.abs(dx)<w&&Math.abs(dy)<h)break;
+     if(Math.abs(dx)>=w&&(Math.abs(dy)<h||Math.abs(dx)>=Math.abs(dy)))drag.at[0]+=w*Math.sign(dx);
+     else drag.at[1]+=h*Math.sign(dy)
+    }
+    const v=[pick.value,...drag.at,turn];
+    if(!valid(v))break;
+    if(!drag.total)remember();
+    plot.push(v);drag.total++
+   }
+  }
+  draw();note.textContent=(mode==="harvest"?"Picked ":"Placed ")+drag.total
+ }
+ canvas.onpointerdown=e=>{
+  if(!mode||drag||occupied())return;
+  canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,total:0};stroke(e)
+ };
+ canvas.onpointermove=stroke;
+ canvas.onlostpointercapture=()=>{if(drag?.total)save();drag=null};
+
  b.append(note,wrap);wrap.append(canvas);
  function draw(){
+  paint.hidden=!["Path","Fence","Gravel"].includes(pick.value);
+  paint.classList.toggle("primary",mode==="paint");sweep.classList.toggle("primary",mode==="harvest");
+  canvas.style.touchAction=mode?"none":"auto";
   const active=selectedPiece<0?pick.value:plot[selectedPiece][0];
   use.hidden=selectedPiece<0||!outdoor[active];use.textContent=outdoor[active]||"Use";
   note.textContent=(selectedPiece<0?"Place ":"Move ")+active+(turn?" · rotated":"")+" · Tap an item to select it or tap grass to place. Scroll to pan.";
-  canvas.width=(32+2*margin)*size;canvas.height=(24+2*margin)*size;
+  if(mode)note.textContent=mode==="paint"?"Drag to lay "+active+". Tap Drag paint again to pan.":"Drag across ripe beds to collect crops.";
+  if(canvas.width!==(32+2*margin)*size)canvas.width=(32+2*margin)*size;
+  if(canvas.height!==(24+2*margin)*size)canvas.height=(24+2*margin)*size;
+  canvas.getContext("2d").resetTransform();
   const c=canvas.getContext("2d");c.scale(size,size);c.translate(margin,margin);
   c.fillStyle="#bada97";c.fillRect(-margin,-margin,canvas.width,canvas.height);
   c.fillStyle="#a4c989";for(let x=-margin;x<32+margin;x++)for(let y=-margin;y<24+margin;y++)if((x+y)%2)c.fillRect(x,y,1,1);
@@ -664,6 +796,7 @@ function yard(p,f){
   })
  }
  canvas.onclick=e=>{
+  if(mode)return;
   const rect=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-rect.left)/rect.width*canvas.width/size)-margin,y=Math.floor((e.clientY-rect.top)/rect.height*canvas.height/size)-margin;
   const hit=plot.findIndex(v=>{const z=bounds(v);return x>=z.x&&x<z.x+z.w&&y>=z.y&&y<z.y+z.h});
   if(hit!==-1&&hit!==selectedPiece){selectedPiece=hit;turn=plot[hit][3];draw();return}
@@ -1161,9 +1294,85 @@ function plannedPlace(t,all,hour){
   }
   day.onchange=show;show()
  }
+function checklist(box,v){
+ const items=["Clothes","Chargers","Toiletries","Swimwear","Snacks","Tickets","Pet supplies"];
+ const checked=v.packing??={},list=el("details"),label=el("summary");box.append(list);list.append(label);
+ const controls=row(list);
+ function draw(){
+  label.textContent="Packing list · "+items.filter(k=>checked[k]).length+"/7";
+  controls.replaceChildren();
+  for(const k of items)btn(controls,k,()=>{checked[k]=!checked[k];save();draw()},!!checked[k])
+ }
+ draw()
+}
+function partyMembers(t){return t.party.map(id=>personById(id)).filter(q=>q?.tour?.groupId===t.groupId)}
+function together(p,t){
+ return partyMembers(t).length===t.party.length&&partyMembers(t).every(q=>q.tour.stage==="stay"&&distM(p.lng,p.lat,q.lng,q.lat)<60)
+}
+function captureTrip(t,label){
+ const group=partyMembers(t),pic={at:state.minutes,label,faces:group.map(q=>({look:structuredClone(q.look),name:q.name}))};
+ for(const q of group){const list=q.travelPhotos??=[];list.unshift(pic);list.length=Math.min(list.length,12)}
+}
+function tripAlbum(b,p){
+ if(!p.travelPhotos?.length)return;
+ const d=el("details");d.append(el("summary","","Shared vacation album"));b.append(d);
+ for(const pic of p.travelPhotos){
+  const entry=el("section","life-entry");d.append(entry);
+  const strip=row(entry);
+  for(const q of pic.faces){const icon=portrait(q);icon.title=q.name;strip.append(icon)}
+  entry.append(el("small","",pic.label+" · "+dateText(pic.at)),el("span","",pic.faces.map(q=>q.name).join(", ")))
+ }
+}
+function dayTrips(b,p,t,redraw){
+ if(t.stage!=="stay")return;
+ const controls=row(b);
+ btn(controls,"Take group photo",()=>{
+  if(!together(p,t))return toast("Wait for everyone to meet up.");
+  captureTrip(t,"Vacation · "+(p.tourAct||t.base.name));save();redraw()
+ });
+ if(t.party[0]!==p.id)return;
+ if(t.side){b.append(el("small","",t.side.label+" · "+t.side.place.name));return}
+ const d=el("details");d.append(el("summary","","Day trips"));b.append(d);
+ d.append(el("small","","Return to base after an hour on site."));
+ const options=row(d);
+ function add(label,s,action=label){
+  btn(options,label,()=>{
+   if(p.tour!==t||t.side||t.leg||!together(p,t))return toast("Wait for everyone to finish traveling.");
+   const dest=[s.x,s.y];
+   if(state.minutes+115+trMins([p.lng,p.lat],dest)+trMins(dest,[t.base.x,t.base.y])>=t.leaveAbs)return toast("Too little time before departure.");
+   t.side={label:action,place:{x:s.x,y:s.y,name:s.name}};t.st=null;delete t.pendingStop;save();redraw()
+  })
+ }
+ if(t.rk==="beach")for(const a of ["Beach picnic","Build sandcastles","Swim"])add(a,t.base);
+ if(t.base.hotel)add("Pool time",t.base);
+ if(t.animals?.length)add("Play with traveling pets",t.base,"Play with pets");
+ add("Explore "+t.base.name,t.base,"Explore");
+ const near=z=>distM(z.x,z.y,t.base.x,t.base.y);
+ for(const s of [...(state.mySpots||[]),...state.places.filter(q=>["PARK","CAFE","COFFEE"].includes(q.type))].filter(z=>near(z)<20000&&near(z)>5).sort((a,b)=>near(a)-near(b)).slice(0,8))
+  add(s.name,s,s.type==="PARK"?"Park walk":s.kind==="beach"?"Beach picnic":s.type?"Coffee break":"Explore")
+}
+function excursion(p,t){
+ const side=t.side,s=side.place,back=side.until!=null&&side.until<=state.minutes;
+ if(!side.until||back){
+  const dest=back?t.base:s;
+  p.tourAct="Going to "+dest.name;
+  if(!t.leg&&distM(p.lng,p.lat,dest.x,dest.y)>5)tourLeg(p,[dest.x,dest.y],trMins([p.lng,p.lat],[dest.x,dest.y]));
+  if(t.leg&&!tourLegStep(p))return;
+  if(back){delete t.side;t.st=null;p.tourAct="Back at "+dest.name;return}
+  if(!together(p,t)){p.tourAct="Waiting at "+s.name;return}
+  side.until=state.minutes+60;
+  captureTrip(t,side.label+" · "+s.name);
+  for(const q of partyMembers(t))q.fun=Math.min(100,q.fun+20);
+  if(side.label==="Play with pets")for(const a of state.pets)if(t.animals.includes(a.id))a.happy=a.hunger=1;
+  save()
+ }
+ p.phase="away";p.tourAct=side.label+" · "+s.name
+}
 function vacationPlans(b,p,redraw){
+ tripAlbum(b,p);
  if(p.tour?.party){
   const t=p.tour;
+  dayTrips(b,p,t,redraw);
   b.append(el("strong","",status(p)),el("small","","Return · "+dateText(t.end)+" · "+clockText(t.end)));
   if(t.party[0]===p.id){
    const members=t.party.map(id=>personById(id)).filter(q=>q?.tour?.groupId===t.groupId);
@@ -1187,6 +1396,8 @@ function vacationPlans(b,p,redraw){
   const box=el("section","life-entry");b.append(box);
   box.append(el("strong","",v.place?.name||v.dest),el("small","",dateText(v.startAbs)+" · "+clockText(v.startAbs)+" · "+v.days+" days"),
     el("span","",tripPeople(v).filter(Boolean).map(a=>a.name).join(", ")),el("small","",tripBills(v).map(([a,amount])=>a.name+" "+money(amount)).join(" · ")));
+  checklist(box,v);
+  if(p.id===v.charId&&v.place&&!v.flight)btn(box,"15-minute roadside break",()=>{v.rest=!v.rest;save();redraw()},!!v.rest);
   if(p.id===v.charId&&v.place)btn(box,"Invite another traveler",()=>{
    const picker=page("Invite another traveler",redraw),party=tripPeople(v);
    const options=contacts(p).filter(q=>!party.includes(q));
@@ -1803,6 +2014,106 @@ function unitGuests(box,p,block,u,group,here,refresh){
 }
 
 
+function planValue(layout){
+ return hbAllLevels(layout).reduce((n,l)=>n+l.rooms.reduce((m,r)=>m+roomArea(r)*HG.CELL_PRICE,0)+l.furn.reduce((m,f)=>m+hbWorth(f),0),0)
+}
+function passable(l){
+ if(!l?.rooms.length)return false;
+ const plan=hgPlan(l),from=inDoorCell(l),solid=new Uint8Array(plan.grid.length);
+ for(const f of l.furn)if(!HB.byId[f.type]?.rug)for(const i of inFurnCells(f))solid[i]=1;
+ if(solid[from]||plan.grid[from]<0)return false;
+ return l.rooms.every((_,r)=>{
+  const cells=new Set();
+  plan.grid.forEach((room,i)=>{if(room===r&&!solid[i])cells.add(i)});
+  return inWalkPath(plan,solid,from,cells,null)!=null
+ })
+}
+function design(p,site,target,back,index=-1,level=0){
+ const key=target.key,dk="draft-"+key,proxy=house(p,{...site,key,name:target.name});
+ const current=hbLayoutOf(proxy),history=target.versions??=[],draft=hbLoad(dk),homes=state.homes;
+ const b=page("Design · "+target.name,back),nav=row(b),selected=history[index];
+ const revisit=()=>design(p,site,target,back,index,level);
+ const allowed=()=>site===target?site.owner===p.id:tenants(target).length?p.unitKey===key:site.owner===p.id||target.condo===p.id;
+ function write(k,data){
+  delete HB.layouts[k];delete HB.none[k];
+  if(data)homes[k]=structuredClone(data);else delete homes[k];
+ }
+ function version(label){
+  history.unshift({label,data:structuredClone(homes[key]),at:state.minutes,notes:{...target.notes}});
+  if(history.length>12)history.pop()
+ }
+ function edit(){
+  if(!allowed())return;
+  if(!homes[dk])write(dk,homes[key]);
+  const fake=Object.create(proxy);
+  Object.defineProperties(fake,{money:{value:10000000,writable:true},retreatKey:{value:dk},unitKey:{value:dk}});
+  save();close();openHomeBuild(fake);HBU.onDone=()=>design(p,site,target,back)
+ }
+ btn(nav,draft?"Edit draft":"Start a draft",edit,true);
+ if(draft){
+  const fee=hbFree()?0:Math.ceil(Math.max(0,planValue(draft)-planValue(current)));
+  const ok=passable(draft);
+  if(!ok)b.append(el("small","","Keep a clear entrance and a route into each ground-floor room."));
+  btn(nav,"Apply renovation · "+money(fee),()=>{
+   if(!allowed()||!ok||p.money<fee||!homes[dk])return;
+   version("Before renovation");p.money-=fee;
+   write(key,homes[dk]);write(dk);save();design(p,site,target,back,0)
+  }).disabled=!ok||p.money<fee||!allowed();
+  btn(nav,"Discard draft",()=>{write(dk);save();design(p,site,target,back)})
+ }
+ b.append(el("h3","","Then & Now"));
+ const pick=el("select");pick.setAttribute("aria-label","Compare floor plans");
+ pick.add(new Option(draft?"Draft":"Current plan","-1"));
+ history.forEach((v,i)=>pick.add(new Option(v.label+" · "+dateText(v.at),i)));
+ pick.value=String(index);pick.onchange=()=>design(p,site,target,back,+pick.value,0);b.append(pick);
+ function unpack(raw){return typeof raw==="string"?JSON.parse(raw):raw}
+ const then=unpack(selected?.data||homes[dk]||homes[key]),now=unpack(homes[key]);
+ let angle=target.turn||0;
+ btn(b,"Rotate view",()=>{target.turn=(angle+1)%4;save();revisit()});
+ const floors=row(b);
+ for(const n of [...new Set([0,...Object.keys(then.L||{}).map(Number),...Object.keys(now.L||{}).map(Number)])].sort((x,y)=>x-y))
+  btn(floors,"Floor "+hbLevelLabel(n),()=>design(p,site,target,back,index,n),level===n);
+ const panels=el("div","plan-pair"),info=el("section","life-entry");b.append(panels,info);
+ info.textContent="Tap a room to see details or pin a memory.";
+ function panel(label,raw,past){
+  const section=el("div");panels.append(section);section.append(el("strong","",label));
+  const data=level===0?raw:raw.L?.[level],l=data&&hbFromJson(data);
+  if(!l){section.append(el("p","","No floor"));return}
+  const c=el("canvas");section.append(c);c.width=angle%2?480:640;c.height=angle%2?640:480;
+  const ctx=c.getContext("2d");ctx.translate(c.width/2,c.height/2);ctx.rotate(angle*Math.PI/2);ctx.translate(-320,-240);
+  const plan=hgPlan(l);
+  hbDrawPlan(c.getContext("2d"),l,plan,20,null,hgFront(l),false,hgFrontPair(l),null);
+  c.onclick=e=>{
+   const r=c.getBoundingClientRect(),point=new DOMPoint((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height).matrixTransform(ctx.getTransform().inverse());
+   const x=Math.floor(point.x/20),y=Math.floor(point.y/20);
+   const i=plan.grid[y*32+x],room=l.rooms[i];if(!room)return;
+   const id=level+"/"+i;
+   info.replaceChildren(el("strong","",label+" · "+roomArea(room)+" tiles · "+l.furn.filter(f=>hbFurnIn(room,f)).length+" items"));
+   if(past){
+    info.append(el("p","",selected?.notes?.[id]||"No saved memory."));
+    if(selected&&!draft)btn(info,"Preview restoring room",()=>{
+     const result=structuredClone(now),data=level===0?result:result.L?.[level],dest=data&&hbFromJson(data);
+     const match=dest?.rooms.find(q=>["x0","x1","y0","y1"].every(k=>q[k]===room[k]));
+     if(!match||match.extra.length||room.extra.length)return toast("Choose matching rectangular rooms.");
+     const prior=l.furn.filter(f=>hbFurnIn(room,f)),remove=dest.furn.filter(f=>hbFurnIn(match,f));
+     if([...prior,...remove].some(f=>f.type.startsWith("stair")))return toast("Restore stairs with the whole floor plan.");
+     dest.furn=dest.furn.filter(f=>!remove.includes(f));
+     for(const [k,[uid]] of dest.sleepers)if(remove.some(f=>f.uid===uid))dest.sleepers.delete(k);
+     for(const k of ["type","floor","color"])match[k]=room[k];
+     for(const f of prior)layAdd(dest,{...f,uid:0});
+     Object.assign(data,hbToJson(dest));write(dk,result);save();design(p,site,target,back,-1,level)
+    });
+    return
+   }
+   const note=el("input");note.placeholder="Memory for this room";note.maxLength=180;note.value=target.notes?.[id]||"";info.append(note);
+   btn(info,"Pin memory",()=>{(target.notes??={})[id]=note.value.trim();save();revisit()})
+  }
+ }
+ panel(selected?"Then":draft?"Draft":"Plan",then,true);panel("Now",now,false);
+ if(selected)btn(b,"Preview whole restoration",()=>{if(!homes[dk]){write(dk,then);save();design(p,site,target,back)}}).disabled=!!draft;
+ const name=el("input");name.placeholder="Name this version";name.maxLength=44;b.append(name);
+ btn(b,"Save current plan",()=>{version(name.value.trim()||target.name);save();design(p,site,target,back,0)})
+}
 function apartments(p,block,level){
  const b=page(block?.name||"Apartment buildings",()=>block?apartments(p):phone(p,false,"Homes"));
  const note=el("p");b.append(el("strong","",p.name+" · "+money(p.money)),note);
@@ -1841,6 +2152,7 @@ function apartments(p,block,level){
    btn(r,u.repair?"Repair requested":"Request repair",()=>{u.repair=true;refresh()}).disabled=!!u.repair
   }
   if(owner&&u.repair)btn(r,"Repair "+u.name+" · $20",()=>{if(p.money>=20){p.money-=20;u.repair=false;refresh()}}).disabled=p.money<20;
+  if(here||mine&&!group.length)btn(r,"Design",()=>design(p,block,u,refresh));
   if(here||mine&&!group.length)btn(r,"Renovate",()=>{close();openHomeBuild(here?p:proxy())});
   if(u.payer===p.id){
    box.append(el("small","","Deposit "+money(u.deposit||0)+(mine?"":" · Due day "+u.next)));
@@ -2044,7 +2356,7 @@ function retreats(p){
  if(visiting){
   body.append(el("h3","",status(p)));
   if(p.getaway.phase==="stay")btn(body,"Inside",()=>{close();openHomeInside(house(p,visiting))});
-  if(p.getaway.phase!=="back")btn(body,"Return home",()=>{if(p.getaway?.id===visiting.id)p.getaway.phase="back";save();close()})
+  if(p.getaway.phase!=="back"&&!p.getaway.flying)btn(body,"Return home",()=>{if(p.getaway?.id===visiting.id&&!p.getaway.flying)p.getaway.phase="back";save();close()})
  }
 
  for(const v of state.retreats||[]){
@@ -2054,13 +2366,15 @@ function retreats(p){
   btn(row,"Supplies",()=>supplies(p,v));
   btn(row,"Locate",()=>{close();following=null;map.flyTo({center:[v.lng,v.lat],zoom:17})});
   btn(row,"Renovate",()=>{close();openHomeBuild(house(p,v))});
+  btn(row,"Design",()=>design(p,v,v,()=>retreats(p)));
   btn(row,"Inside",()=>{close();openHomeInside(house(p,v))});
   if(v.plan){
    body.append(el("p","","Leaves "+dateText(v.plan.at)+" · "+clockText(v.plan.at)+" · "+duration(v.plan)+" · "+v.plan.ids.map(id=>personById(id)?.name).filter(Boolean).join(", ")));
+   checklist(body,v.plan);
    btn(row,"Cancel stay",()=>{delete v.plan;save();retreats(p)});
   }else if(p.getaway?.id===v.id){
    body.append(el("p","",status(p)+" · "+duration(p.getaway)));
-   if(p.getaway.phase!=="back")btn(row,"Return together",()=>{for(const a of state.people)if(a.getaway?.id===v.id)a.getaway.phase="back";save();close()});
+   if(p.getaway.phase!=="back"&&!state.people.some(a=>a.getaway?.id===v.id&&a.getaway.flying))btn(row,"Return together",()=>{for(const a of state.people)if(a.getaway?.id===v.id&&!a.getaway.flying)a.getaway.phase="back";save();close()});
   }else if(!state.people.some(q=>q.getaway?.id===v.id))btn(row,"Stay",()=>book(p,v),true);
   else body.append(el("small","","Guests are returning home."));
  }
@@ -2079,6 +2393,15 @@ function pins(){
 function duration(plan){
  return plan.open?"Until I leave":plan.today?"Today":plan.days+" night"+(plan.days===1?"":"s")
 }
+function ownerFlight(home,v,places){
+ if(!home)return null;
+ const airport=places.filter(q=>q.type==="AIRPORT"&&distM(home.lng,home.lat,q.x,q.y)<80000)
+  .sort((a,b)=>distM(home.lng,home.lat,a.x,a.y)-distM(home.lng,home.lat,b.x,b.y))[0];
+ const dest=flightList().sort((a,b)=>mDist(a,v)-mDist(b,v))[0];
+ if(!airport||!dest||distM(airport.x,airport.y,dest.lng,dest.lat)<50000||mDist(dest,v)>=mDist(home,v))return null;
+ const from=[airport.x,airport.y],to=[dest.lng,dest.lat];
+ return {from,to,label:dest.label,minutes:planeMinutes(from,to),ticket:Math.round(Math.min(1500,80+mDist(home,dest)*.0001))}
+}
 function book(p,v){
  const b=page(v.name,()=>retreats(p)),when=el("select"),days=el("select"),ids=[p.id],pets=[];
  ["Now","In one hour","Tomorrow at 8 AM"].forEach((s,i)=>when.add(new Option(s,i)));
@@ -2086,14 +2409,17 @@ function book(p,v){
  days.add(new Option("Today","today"));days.add(new Option("Until I leave","open"));
  when.setAttribute("aria-label","Departure");days.setAttribute("aria-label","Length of stay");
  days.onchange=()=>{when.disabled=days.value==="today";if(when.disabled)when.value="0"};
- b.append(el("h3","","Free owner stay"),when,days,el("h3","","Bring someone"));
+ b.append(el("h3","","Free owner stay"),when,days);
+ const route=ownerFlight(p.home,v,state.places),transport=row(b),quote=el("small");
+ let air=false,rest=false;
+ b.append(quote,el("h3","","Bring someone"));
  const animals=el("div","life-content");animals.style.flex="none";animals.style.overflow="visible";
  function check(parent,a,arr,text){
   const label=el("label"),box=el("input");box.type="checkbox";box.checked=arr.includes(a.id);
   label.append(box,document.createTextNode(" "+text));parent.append(label);
   box.onchange=()=>{
    if(box.checked)arr.push(a.id);else arr.splice(arr.indexOf(a.id),1);
-   if(arr===ids)drawPets()
+   if(arr===ids){drawPets();pricing()}
   }
  }
  function drawPets(){
@@ -2106,16 +2432,28 @@ function book(p,v){
  b.append(el("h3","","Pets"),el("small","","Pets staying home are automatically cared for."),animals);
  drawPets();
  const msg=el("p");b.append(msg);
- btn(b,"Book free stay",()=>{
+ const confirm=btn(b,"Book free stay",()=>{
   if(v.plan||ids.some(id=>personById(id)?.getaway)){
    msg.textContent="Someone is already on a stay. Wait for their return or change your guests.";return
   }
   const now=localAt(p.lat,p.lng);
   const at=state.minutes+[0,60,(Math.floor(now/1440)+1)*1440+480-now][+when.value];
-  const plan={at,days:Number(days.value)||1,today:days.value==="today",open:days.value==="open",ids,pets};
+  const cost=air?route.ticket*ids.length:0;
+  if(cost>p.money){msg.textContent="Not enough for airfare.";return}
+  const plan={at,days:Number(days.value)||1,today:days.value==="today",open:days.value==="open",ids,pets,air:air?route:null,cost,rest:rest&&!air};
   if((state.vacs||[]).some(trip=>stayConflict(plan,trip)))return toast("A traveler already has a trip booked.");
   v.plan=plan;save();retreats(p)
  },true)
+ function pricing(){
+  transport.replaceChildren();
+  btn(transport,"Drive",()=>{air=false;pricing()},!air);
+  btn(transport,"Fly",()=>{air=true;pricing()},air).disabled=!route;
+  if(!air)btn(transport,"15-minute roadside break",()=>{rest=!rest;pricing()},rest);
+  quote.textContent=air?route.label+" · Airfare only · "+money(route.ticket*ids.length):"Free drive and stay"+(route?"":" · No suitable airport pair");
+  confirm.textContent=air?"Book flight · "+money(route.ticket*ids.length):"Book free stay";
+  confirm.disabled=air&&route.ticket*ids.length>p.money
+ }
+ pricing()
 }
 
 function departures(){
@@ -2126,6 +2464,10 @@ function departures(){
   if(party.some(p=>!p||p.yard499||p.run499||p.trip||p.stay||p.tour||p.resp||p.getaway||!p.home)){
    toast("Stay cancelled. Each guest needs a home and must be available.");save();continue
   }
+  if(plan.air){
+   if(party[0].money<plan.cost){toast("Stay cancelled. Not enough for airfare.");save();continue}
+   party[0].money-=plan.cost
+  }
   for(const p of party){
    delete p.homeTask;p.route=p.doing=p.errand=null;p.asleep=p.toBed=false;
    const sitter=personById(p.sitter491);
@@ -2135,7 +2477,7 @@ function departures(){
      (paw.trail??=[]).push({t:state.minutes,why:paw.why});paw.trail=paw.trail.slice(-120)
     }
    }
-   p.getaway={id:v.id,name:v.name,phase:"out",days:plan.days,pets:plan.pets,open:plan.open,today:plan.today,party:plan.ids};
+   p.getaway={id:v.id,name:v.name,phase:"out",days:plan.days,pets:plan.pets,open:plan.open,today:plan.today,party:plan.ids,air:plan.air,rest:plan.rest,distance:mDist(p,v)};
   }
   toast("Leaving for "+v.name);save()
  }
@@ -2143,6 +2485,21 @@ function departures(){
 function travel(p,dt){
  const g=p.getaway,v=state.retreats?.find(h=>h.id===g.id);
  if(!v||!p.home){delete p.getaway;return false}
+ if(g.air&&g.phase!=="stay"&&g.landed!==g.phase){
+  const out=g.phase==="out",from=out?g.air.from:g.air.to,to=out?g.air.to:g.air.from;
+  if(!g.flying){
+   if(!walkTo(p,dt,...from,"airport-"+g.phase))return true;
+   g.flying={start:state.minutes};p.route=null
+  }
+  const ratio=Math.min(1,Math.max(0,(state.minutes-g.flying.start)/g.air.minutes));
+  p.lng=from[0]+(to[0]-from[0])*ratio;p.lat=from[1]+(to[1]-from[1])*ratio;
+  if(ratio>=1){g.landed=g.phase;delete g.flying}
+  return true
+ }
+ if(g.phase==="out"&&g.rest&&mDist(p,v)<g.distance/2){
+  g.stopUntil=state.minutes+15;g.rest=false
+ }
+ if(g.phase==="out"&&g.stopUntil>state.minutes)return true;
  if(g.phase==="out"&&walkTo(p,dt,v.lng,v.lat,"stay"+v.id)){
   g.phase="stay";p.fun=100;
   if(!g.open&&!g.imported){
@@ -2332,7 +2689,7 @@ function init(){
  stat.onkeydown=e=>{if(e.key==="Enter")stat.click()};toggle();
  $("everyone").onclick=people;theme();hud();pins();blockPins();toolbar();window.addEventListener('resize',toolbar);
 }
-return {init,plannedPlace,planTrip,departGroup,admitted,hours,farm,pawprints,apartments,unitOf,releaseUnit,rentDay,vacationLayout,readFarm,statsProfile,mapDetails,petFace,limitChips,speedLabel,card,extraSection,hud,settings,theme,tick,move,status,el,btn,page,close,thread,phone,chat,quick,retreats,inside,focus,people};
+return {init,ownerFlight,excursion,plannedPlace,planTrip,departGroup,admitted,hours,farm,pawprints,apartments,unitOf,releaseUnit,rentDay,vacationLayout,readFarm,statsProfile,mapDetails,petFace,limitChips,speedLabel,card,extraSection,hud,settings,theme,tick,move,status,el,btn,page,close,thread,phone,chat,quick,retreats,inside,focus,people};
 })();
 window.LifeUI=Life;
 Life.init();

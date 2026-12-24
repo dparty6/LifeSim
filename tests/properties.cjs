@@ -10,7 +10,7 @@ const srv=http.createServer((req,res)=>{
 (async()=>{
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--enable-unsafe-swiftshader','--disable-background-networking']});
 try{
- const p=await browser.newPage({viewport:{width:390,height:844}});
+ const p=await browser.newPage({viewport:process.env.TABLET?{width:1024,height:768}:{width:390,height:844}});
  const errors=[];
  p.on('pageerror',e=>{errors.push(e.message);console.log('ERROR',e.stack.slice(0,350))});
  await p.route('**/*',r=>{const u=r.request().url();return u.startsWith('http://127.0.0.1')?r.continue():u.includes('maplibre-gl@')?r.fulfill({path:u.endsWith('.css')?process.env.MAP_CSS||require.resolve('maplibre-gl/dist/maplibre-gl.css'):process.env.MAP_JS||require.resolve('maplibre-gl/dist/maplibre-gl.js'),contentType:u.endsWith('.css')?'text/css':'application/javascript'}):u.includes('openfreemap.org/styles')?r.fulfill({json:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#e2edd7'}}]}}):r.abort()});
@@ -39,6 +39,34 @@ await tap("Build new");await tap("Duplex · $900")
 await p.evaluate(()=>Life.apartments(state.people[1],state.blocks492[0]))
 await p.locator("dialog button").filter({hasText:"Rent · $180"}).first().click()
 await tap("Confirm move · $180")
+await p.evaluate(()=>Life.apartments(state.people[1],state.blocks492[0]))
+await tap("Design")
+await p.getByPlaceholder("Name this version").fill("First place")
+await tap("Save current plan")
+await tap("Start a draft")
+await p.evaluate(()=>{
+ const person=state.people[1],key=person.unitKey;
+ if(!HBU||hbKey(HBU.p)!=="draft-"+key)throw Error("draft key");
+ hbPay(HBU.p,100);hbSave(HBU.p);hbClose();
+ if(person.money!==4820||!state.homes["draft-"+key])throw Error("draft isolation");
+ Life.apartments(person,state.blocks492[0])
+})
+await tap("Design")
+assert(await p.locator(".plan-pair canvas").count()===2)
+await tap("Apply renovation · $0")
+await tap("Start a draft")
+await p.locator('#hbtop [data-a="done"]').click({timeout:3000})
+await tap("Discard draft")
+await p.getByLabel("Compare floor plans").selectOption("0")
+await tap("Rotate view")
+await p.locator(".plan-pair canvas").first().evaluate(c=>{
+ const r=c.getBoundingClientRect(),q=hbLayoutOf(state.people[1]).rooms[0];
+ const point=new DOMPoint((q.x0+.5)*20,(q.y0+.5)*20).matrixTransform(c.getContext("2d").getTransform());
+ c.dispatchEvent(new MouseEvent("click",{clientX:r.left+point.x*r.width/c.width,clientY:r.top+point.y*r.height/c.height}))
+})
+await tap("Preview restoring room")
+await tap("Discard draft")
+console.log("Draft isolation, rotated room restoration and comparison PASS")
 await p.evaluate(()=>{
  const [a,b]=state.people,u=Life.unitOf(b);
  if(!u||u.deposit!==90||a.money!==4190||b.money!==4820)throw Error("lease");
@@ -69,6 +97,21 @@ await p.evaluate(()=>{
  Life.farm(b)
 })
 await tap("Edit yard")
+await p.getByLabel("Yard item").selectOption("Path")
+await tap("Drag paint")
+const yard=p.locator('dialog canvas')
+await yard.scrollIntoViewIfNeeded()
+const rect=await yard.boundingBox()
+await p.mouse.move(rect.x+110,rect.y+14)
+await p.mouse.down();await p.mouse.move(rect.x+186,rect.y+14,{steps:6});await p.mouse.up()
+const paths=()=>p.evaluate(()=>state.farms490[hbKey(state.people[1])].plot.filter(q=>q[0]==="Path").length)
+assert(await paths()>=4)
+await tap("Undo");assert.equal(await paths(),0)
+await tap("Redo");assert(await paths()>=4)
+await tap("Undo")
+await tap("Drag paint")
+await tap("Expand lot");await tap("Undo")
+console.log("Yard paint and history PASS")
 await p.getByLabel("Yard item").selectOption("Loading bay")
 await p.locator('dialog canvas').click({position:{x:125,y:12},timeout:3000})
 
@@ -157,6 +200,9 @@ await p.evaluate(()=>{
  const tourPos494={lat:40,lon:-74};
  restoreStays({characters:[{id:8,away:200,tourPos494,connected473:{trip485:{house491:{id:"android"},pets494:[3]}}},{id:9,away:200,tourPos494,connected473:{vacationLeader:8}}]},sim,pt);
  if(sim.people.some(a=>a.getaway?.phase!=="stay"||a.getaway.pets[0]!==3||a.getaway.until!==200))throw Error("group stay");
+ const group={minutes:130,people:[{id:8,tour:{stage:"stay",base:{x:-74,y:40},end:1200}},{id:9,home:{lat:40,lng:-75},trip:{home:true}}],pets:sim.pets};
+ restoreStays({characters:[{id:8,away:900,connected473:{trip485:{start:80,pets494:[3],Visit0:"park"}}},{id:9,away:900,tourPos494,connected473:{vacationLeader:8}}]},group,pt);
+ if(group.people[1].trip||group.people.some(p=>p.tour?.party.length!==2||p.tour?.itinerary.Visit0!=="park"||p.tour?.animals[0]!==3))throw Error("active group import");
  Life.close();
  const [a,b]=state.people;delete b.tour;delete a.resp;
  a.home={...b.home};a.lat=b.lat=b.home.lat;a.lng=b.lng=b.home.lng;
@@ -208,8 +254,12 @@ assert(await p.locator("dialog").getByText("A traveler already has a vacation ho
 await p.evaluate(()=>{state.retreats=[]})
 await tap("15-minute roadside break")
 await tap("Book it")
+await p.evaluate(()=>Life.planTrip(state.people[0]))
+await p.getByText("Packing list · 0/7").click({timeout:3000})
+await tap("Chargers")
 await p.evaluate(()=>{
  const [a,b]=state.people,v=state.vacs[0];
+ if(!v.packing?.Chargers)throw Error("packing list");
  if(!v.rest||v.itinerary.Visit0!=="stop14"||v.companions[0]!==b.id||v.pets[0]!==state.pets[0].id||v.cost!==660||a.money!==1000)throw Error("group quote");
  state.minutes=v.startAbs;vacationTick2();
  if(!a.tour||b.tour?.base.name!=="Sunset"||b.money!==670||a.money!==670||a.tour.groupId!==b.tour.groupId)throw Error("trip departure");
@@ -225,6 +275,18 @@ await p.evaluate(()=>{
  a.tour.stage=b.tour.stage="stay";
  a.lat=b.lat=a.tour.base.y;a.lng=b.lng=a.tour.base.x;
  if(!Life.status(a).includes("Guest")||!Life.status(b).includes("Pip"))throw Error("company");
+ a.tour.leg=b.tour.leg=null;Life.planTrip(a)
+})
+await tap("Take group photo")
+await p.getByText("Day trips",{exact:true}).click()
+await tap("Play with traveling pets")
+await p.evaluate(()=>{
+ const [a,b]=state.people;
+ tourSight(a,a.tour)
+ if(a.travelPhotos.length!==2||b.travelPhotos.length!==2||a.tour.side.until!==state.minutes+60)throw Error("excursion");
+ state.minutes+=60;tourSight(a,a.tour);
+ if(a.tour.side)throw Error("return");
+ Life.close()
  for(const q of [a,b])tourEnd(q);
  const n={nid:993,name:"Pat",home:{...a.home},work:{...a.home},lng:a.lng,lat:a.lat,phase:"free",look:a.look};
  state.npcs.push(n);
@@ -244,6 +306,51 @@ await p.evaluate(()=>{
  if(r.stage!==4||pById(r.pid))throw Error("ambulance return")
 })
 console.log("Group booking, split billing, party reload, NPC responder and ambulance handover PASS")
+await p.evaluate(()=>{
+ const [a,b]=state.people;
+ a.lat=a.home.lat=40.7;a.lng=a.home.lng=-74;
+ a.money=5000;state.retreats=[{id:"home15",key:"vac-15",name:"Chicago",lat:41.98,lng:-87.91,owner:a.id}];
+ state.places=state.places.filter(q=>q.type!=="AIRPORT");
+ state.places.push({id:"ap15",type:"AIRPORT",name:"Airport",x:a.lng,y:a.lat});
+ state.vacs=[];state.parties=[];Life.retreats(a)
+})
+await tap("Stay");await tap("Fly")
+await p.locator("dialog button").filter({hasText:"Book flight"}).click({timeout:3000})
+await p.evaluate(()=>{
+ const a=state.people[0],v=state.retreats[0],plan=v.plan;
+ if(!plan.air||plan.cost!==plan.air.ticket||a.money!==5000)throw Error("quote");
+ state.speed=1;Life.tick();state.speed=0;
+ Life.move(a,1);
+ if(!a.getaway?.flying||a.money!==5000-plan.cost)throw Error("departure");
+ state.minutes+=plan.air.minutes+1;Life.move(a,1);
+ if(mDist(a,v)>20000)throw Error("arrival");
+ a.lat=v.lat;a.lng=v.lng;Life.move(a,1);
+ if(a.getaway.phase!=="stay")throw Error("check in");
+ a.getaway.phase="back";[a.lng,a.lat]=plan.air.to;Life.move(a,1);
+ state.minutes+=plan.air.minutes+1;Life.move(a,1);Life.move(a,1);
+ if(a.getaway||a.money!==5000-plan.cost)throw Error("return");
+ Life.close()
+})
+console.log("Owner airfare, arrival and return PASS")
+await p.evaluate(()=>{
+ const [a,b]=state.people;
+ b.lat=a.lat;b.lng=a.lng;
+ a.age=b.age=30;a.hunger=b.hunger=30;
+ Life.farm(a)
+})
+await tap("Edit yard")
+await p.getByLabel("Yard item").selectOption("Grill")
+await p.locator("dialog canvas").click({position:{x:189,y:12},timeout:3000})
+await tap("More");await tap("Host cookout");await tap("Guest");await tap("Schedule cookout")
+await p.evaluate(()=>{
+ const [a,b]=state.people,pt=state.parties.at(-1);
+ if(pt?.activity!=="cookout")throw Error("cookout");
+ state.minutes=pt.startAbs+36;partyTick();partyTick();
+ if(a.hunger!==65||b.hunger!==65||!b.hg.text.startsWith("Eating"))throw Error("meal");
+ state.minutes+=60;partyTick();
+ if(!a.hg.text.startsWith("Cleaning"))throw Error("cleanup")
+})
+console.log("Cookout invite, single meal and cleanup PASS")
  assert.deepEqual(errors,[]);console.log("PASS");
 }finally{await browser.close();srv.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

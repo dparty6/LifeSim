@@ -74,9 +74,35 @@ function restoreStays(a,town,point){
  }
  for(const [id,group] of groups){
   const host=group.find(([p])=>p.id===id)?.[1],plan=host?.connected473?.trip485;
-  if(!plan?.house491||!(host.away>town.minutes||plan.open493))continue;
+  const leader=group.find(([p])=>p.id===id)?.[0],main=leader?.tour;
+  if(!plan?.house491){
+   if(!main||(!plan&&group.length===1))continue;
+   const members=[[leader,host],...group.filter(([q,c])=>q!==leader&&q.home&&(q.tour||c.away>town.minutes))];
+   const party=members.map(([p])=>p.id);
+   const animals=town.pets.filter(q=>party.includes(q.owner)&&plan?.pets494?.includes(q.id)).map(q=>q.id);
+   const itinerary=Object.fromEntries(Object.entries(plan||{}).filter(([k,z])=>/^(Visit|Eat)\d+$/.test(k)&&typeof z==="string"&&!plan["done"+k]));
+   for(const [q,c] of members){
+    if(!q.tour){
+     const pos=point(c.tourPos494?.lat,c.tourPos494?.lon)||leader;
+     q.lat=pos.lat;q.lng=pos.lng;q.tripDest=leader.tripDest;
+     q.tour={...structuredClone(main),origMode:q.mode,origFuel:q.fuel};
+     q.trip=leader.trip?structuredClone(leader.trip):null;
+     q.errand=leader.errand?structuredClone(leader.errand):null;
+     if(main.stage==="stay"&&distM(q.lng,q.lat,main.base.x,main.base.y)>100&&c.tour?.st===494)q.tour.stage="ride";
+     if(["ride","ride2"].includes(q.tour.stage)){
+      const from=[q.lng,q.lat],to=q.tour.stage==="ride"?[main.base.x,main.base.y]:main.road?[q.home.lng,q.home.lat]:main.dp;
+      q.tour.leg={a:from,b:to,s:town.minutes,e:town.minutes+trMins(from,to,q),w:town.minutes}
+     }
+    }
+    Object.assign(q.tour,{groupId:"import-"+id+"-"+main.end,party,animals,itinerary:{...itinerary},rest:!!plan?.rest495&&q.tour.stage==="ride",t0:Number.isFinite(plan?.start)?plan.start:main.t0})
+   }
+   continue
+  }
+  if(!(host.away>town.minutes||plan.open493||main))continue;
   const v=town.retreats?.find(h=>h.androidId===String(plan.house491.id));
-  if(!v||plan.transport>0)continue;
+  if(!v)continue;
+  const air=plan.transport>0?LifeUI.ownerFlight(leader.home,v,town.places):null;
+  if(plan.transport>0&&!air)continue;
   const party=group.filter(([p,c])=>p.id===id||c.away>town.minutes||plan.open493).map(([p])=>p.id);
   const pets=town.pets.filter(q=>party.includes(q.owner)&&plan.pets494?.includes(q.id)).map(q=>q.id);
   for(const [p,c] of group){
@@ -84,8 +110,11 @@ function restoreStays(a,town,point){
    const pos=point(c.tourPos494?.lat,c.tourPos494?.lon);
    if(pos)Object.assign(p,pos);
    const arrived=distM(p.lng,p.lat,v.lng,v.lat)<45;
+   const stage=p.tour?.stage||main?.stage;
+   const phase=["fly2","ride2"].includes(stage)||c.tour?.st===11?"back":arrived||stage==="stay"?"stay":"out";
+   const flying=air&&["fly","fly2"].includes(stage)?{start:Math.min(town.minutes,(p.tour?.landAt||main?.landAt||town.minutes+air.minutes)-air.minutes)}:null;
    delete p.tour;delete p.trip;delete p.errand;
-   p.getaway={id:v.id,name:v.name,phase:c.tour?.st===11?"back":arrived?"stay":"out",until:host.away,open:!!plan.open493,today:!!plan.today493,days:Math.max(1,Math.ceil((host.away-town.minutes)/1440)),party,pets,imported:true}
+   p.getaway={id:v.id,name:v.name,air,flying,landed:air&&["ride","stay","wait"].includes(stage)?"out":null,phase,until:main?.leaveAbs??host.away,open:!!plan.open493,today:!!plan.today493,days:Math.max(1,Math.ceil((host.away-town.minutes)/1440)),party,pets,imported:true}
   }
  }
 }
@@ -244,9 +273,10 @@ function importCivic(o,a,town,decode,point,num){
   const opt=v.choices485||{},target=opt.house491;
   if(target){
    const home=town.retreats?.find(h=>h.androidId===String(target.id)&&h.owner===v.c);
-   if(home&&!home.plan&&!opt.air&&!opt.flight&&!num(opt.transport)&&!num(v.cost)){
+   const cost=Math.max(0,num(opt.transport)||num(v.cost)),air=home&&(cost||opt.air||opt.flight)?LifeUI.ownerFlight(town.people.find(p=>p.id===v.c)?.home,home,town.places):null;
+   if(home&&!home.plan&&(air||!opt.air&&!opt.flight&&!cost)){
     const guests=(v.companions||[]).filter(id=>town.people.some(p=>p.id===id));
-    home.plan={at:v.s,days:v.d,ids:[...new Set([v.c,...guests])],open:!!opt.open493,today:!!opt.today493,pets:town.pets.filter(q=>(opt.pets494||[]).includes(q.id)&&(q.owner===v.c||guests.includes(q.owner))).map(q=>q.id)}
+    home.plan={air,cost,rest:!air&&!!opt.rest495,packing:opt.list495||{},at:v.s,days:v.d,ids:[...new Set([v.c,...guests])],open:!!opt.open493,today:!!opt.today493,pets:town.pets.filter(q=>(opt.pets494||[]).includes(q.id)&&(q.owner===v.c||guests.includes(q.owner))).map(q=>q.id)}
    }
   }else if(typeof v.dest==="string"&&v.dest){
    const booking={id:num(v.id),charId:v.c,startAbs:v.s,days:v.d,cost:Math.max(0,num(v.cost)),dest:v.dest};
@@ -255,7 +285,7 @@ function importCivic(o,a,town,decode,point,num){
    const coord=point(opt.lat,opt.lon);
    const ap=flight&&town.places.filter(z=>z.type==="AIRPORT").sort((a,b)=>distM(a.x,a.y,host.lng,host.lat)-distM(b.x,b.y,host.lng,host.lat))[0];
    if(coord||flight&&ap){
-    booking.rest=!!opt.rest495;
+    booking.packing=opt.list495||{};booking.rest=!!opt.rest495;
     booking.itinerary=Object.fromEntries(Object.entries(opt).filter(([k,z])=>/^(Visit|Eat)\d+$/.test(k)&&typeof z==="string"&&!opt["done"+k]));
     booking.companions=companions;booking.payer=opt.payer??v.c;booking.pets=opt.pets494||[];
     booking.flight=!!flight;booking.rent=hasRental(v.dest);booking.dest=plainDest(v.dest);

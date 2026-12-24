@@ -18,6 +18,18 @@ const CloudMenu=(()=>{
   const ids=new Set(),people=[],threads=[],homes={},places=[],pets=[],rels=[],messages=new Set();
   const town={people,homes,places,threads,pets,rels,minutes:num(a.gameMinutes,480),speed:0,funds:num(a.funds),clockOff:num(a.clockOff,-5),clockSet:!!a.clockSet};
   const layouts=decode(o.homes||"{}");
+  function history(h,key){
+   const versions=[];
+   function plan(input){
+    try{const data=decode(input);if(data?.v>=2&&hbFromJson(data))return data}catch{}
+   }
+   const draft=plan(h.draft);if(draft)homes["draft-"+key]=draft;
+   if(Array.isArray(h.versions))for(const item of h.versions.slice(-12).reverse()){
+    const data=plan(item?.data);
+    if(data)versions.push({data,label:String(item.label||"Saved plan"),at:num(item.day)*1440,notes:item.notes||{}})
+   }
+   return {versions,notes:h.notes||{},turn:Math.abs(Math.round(num(h.turn)))%4}
+  }
   for(const c of a.characters){
    const home=point(c.homeLat,c.homeLng);
    if(!home||!Number.isSafeInteger(c.id)||ids.has(c.id))throw Error("Invalid Android character or home.");
@@ -37,7 +49,7 @@ const CloudMenu=(()=>{
     const loc=point(h.lat,h.lon);
     if(!loc||!h.id)continue;
     const id=crypto.randomUUID(),key="vac-"+id;
-    (town.retreats??=[]).push({id,key,owner:p.id,...loc,androidId:String(h.id),name:String(h.name||"Vacation home"),price:Number(h.price)||1200,view:String(h.view||"Water"),food:Math.max(0,Number(h.food)||0),...Object.fromEntries(["Spare clothes","Pet supplies"].map(k=>[k,Math.max(0,Number(h[k])||0)]))});
+    (town.retreats??=[]).push({...history(h,key),id,key,owner:p.id,...loc,androidId:String(h.id),name:String(h.name||"Vacation home"),price:Number(h.price)||1200,view:String(h.view||"Water"),food:Math.max(0,Number(h.food)||0),...Object.fromEntries(["Spare clothes","Pet supplies"].map(k=>[k,Math.max(0,Number(h[k])||0)]))});
     if(h.plan){
      const plan=decode(h.plan);
      if(plan&&hbFromJson(plan))homes[key]=plan;
@@ -81,7 +93,7 @@ const CloudMenu=(()=>{
     const item={key,name:String(u.name||"Apartment"),floor:num(u.floor,1),rent:Math.max(0,num(u.rent,90)),pets:u.pets!==false,
      keys:Object.fromEntries(Object.entries(u.keys||{}).filter(([k,v])=>ids.has(Number(k))&&v===true)),repair:!!u.repair,mail:num(u.mail),parcels:num(u.parcels),lastDay:num(u.lastDay,-1),deposit:Math.max(0,num(u.deposit)),arrears:Math.max(0,num(u.arrears)),next:num(u.next,Math.floor(town.minutes/1440)+7)};
     for(const field of ["payer","condo"])if(ids.has(u[field]))item[field]=u[field];
-    units.push(item);
+    Object.assign(item,history(u,key));units.push(item);
     if(!homes[key]&&Object.hasOwn(layouts,u.id)){const raw=decode(layouts[u.id]);if(raw&&hbFromJson(raw))homes[key]=raw}
    }
    if(units.length)town.blocks492.push({...pos,id:String(block.id),name:String(block.name||"Apartments"),owner:block.owner,quiet:block.quiet!==false,auto:block.auto!==false,events:!!block.events,lift:!!block.lift,units});

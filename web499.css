@@ -199,3 +199,9 @@ canvas.portrait499,#map .person.sel canvas.portrait499{outline:0!important;borde
 .trip-fields select{display:block;min-width:0;width:100%;max-width:100%;box-sizing:border-box}
 .trip-fields strong{padding-top:5px}
 .trip-fields label select{margin-top:5px}
+.plan-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.plan-pair canvas{display:block;width:100%;background:#99bf81;border-radius:10px;cursor:pointer}
+.life-content summary{cursor:pointer;color:var(--accent);padding:10px 0}
+@media(max-width:520px){.plan-pair{grid-template-columns:1fr}}
+.life-box [hidden]{display:none!important}
+.life-content summary{color:var(--acc)}
