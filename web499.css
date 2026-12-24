@@ -62,3 +62,87 @@ body button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .life-box [role=status]{font-size:14px;color:var(--acc)}
 .sequence{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .life-box .sequence button{padding:6px}
+/* MapToolbar and CharacterCard */
+#top #spd,#top #spd+.rowb{max-width:540px;gap:2px;margin-top:4px}
+#top #spd button,#top #spd+.rowb button{height:40px;border-radius:24px;font-size:clamp(11px,3.4vw,14px)}
+#top button[hidden],#card button[hidden]{display:none!important}
+#top #chips{max-width:800px;gap:4px}
+#top #chips .chip{min-height:30px;min-width:0;flex:0 1 94px;justify-content:center;outline:none;border-radius:9px;font-size:13px;padding:0 4px}
+#chips .chip span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#chips .chip svg{width:17px;flex:none}
+#chips .chip:not(:has(span)){flex:0 0 48px!important}
+#card{max-height:88dvh;box-sizing:border-box;border-radius:18px;padding:8px 10px}
+#card .hd>div{min-width:0}
+#card #cface canvas{width:44px!important;height:44px!important}
+#card .hd #cface{flex:none}
+#card .nmx,#card #cst{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#card .nmx{font-size:17px;font-weight:750;line-height:23px}
+#card #cst{font-size:11px;font-weight:650}
+#card #csub{display:none}
+#card .link499,.life-box .dialogDone{background:none;border:none;color:var(--acc);font-size:13px;font-weight:800;padding:4px;min-height:40px;white-space:nowrap}
+.cardTiles,.hudTiles,.appGrid{display:grid;gap:6px;align-items:center;grid-template-columns:1.35fr repeat(3,1fr);margin-top:6px;width:100%}
+.cardTiles:has(>:nth-child(3):last-child){grid-template-columns:1.4fr 1fr 1fr}
+.section499{background:transparent;color:var(--acc);border:1px solid var(--line);border-radius:24px;font-size:12px;font-weight:800;padding:5px 2px;min-height:40px;overflow-wrap:anywhere}
+#card .androidTile,#mainHUD .androidTile,.life-box .androidTile{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:0;min-height:60px;gap:2px;background:var(--chip);color:var(--fg);border:0;box-shadow:0 2px 4px #0002;border-radius:14px;font-size:12px;font-weight:800;padding:6px 2px;overflow-wrap:anywhere}
+.count499{position:absolute;top:2px;right:3px;background:#b53139;border-radius:14px;padding:2px 5px;color:white;font-size:11px}
+.sizeHandle{height:26px;touch-action:none;cursor:ns-resize;display:grid;place-items:center}
+.sizeHandle:after{content:"";width:54px;height:5px;background:var(--acc);border-radius:5px}
+#cbody{overflow:auto;overscroll-behavior:contain;padding-bottom:12px}
+#card .need{min-height:38px}
+#card .need i{height:6px}
+[data-need=Hunger]{--meter:#e97663}[data-need=Energy]{--meter:#e9af33}[data-need=Fun]{--meter:#24b59d}[data-need=Social]{--meter:#a284db}[data-need=Hygiene]{--meter:#489cd9}[data-need=Health]{--meter:#64af63}
+#card .need b,#mainHUD .hudNeeds b{background:var(--meter,var(--acc))}
+#card .need.low b{background:#e44d52}
+.androidDrop{position:fixed;z-index:9999;max-width:calc(100vw - 12px);min-width:175px;padding:5px;background:var(--bg);box-shadow:0 5px 20px #0005;border-radius:15px;max-height:min(70dvh,520px);overflow:auto;box-sizing:border-box;overscroll-behavior:contain}
+.androidDrop button{display:block;background:none;color:var(--fg);border:none;border-radius:10px;text-align:left;padding:6px 14px;min-height:44px;width:100%;font-size:14px;font-weight:700}
+.androidDrop button:hover{background:var(--chip)}
+.androidDrop .danger{color:#e45858}
+#mainHUD{flex-direction:column;align-items:stretch;padding:5px 9px;gap:3px;box-sizing:border-box;font-size:12px}
+#mainHUD .hudHead,#mainHUD #hudNext,#mainHUD .hudNeeds button{background:none;padding:1px;border:none;text-align:left;min-height:26px;min-width:0}
+#mainHUD .hudHead{display:flex;align-items:center;gap:9px;font-size:14px}
+#mainHUD .hudHead div{min-width:0;flex:1}
+#mainHUD .hudHead span{color:var(--acc);font-weight:800}
+#mainHUD .hudNeeds{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+#mainHUD .hudNeeds button{font-size:11px}
+.hudNeeds i,.hudNeeds b{display:block;height:5px;border-radius:5px;background:var(--line);margin-top:3px}
+.hudTiles{grid-template-columns:repeat(3,1fr)}
+.life-box.phone499{border-radius:28px}
+.phone499 .dialogDone{align-self:flex-end;padding:5px 22px;margin:0 5px 8px}
+.wall499{border-radius:24px;display:flex;flex-direction:column;align-items:center;color:white;padding:12px;gap:10px;container-type:inline-size}
+.phoneClock{font-size:38px;font-weight:800}
+.phoneStatus,.wallColors{display:flex;align-items:center;gap:8px;font-size:12px}
+.phoneStatus{justify-content:space-between;width:100%}
+.wallColors{flex-wrap:wrap;justify-content:center}
+.phone499 .wallColors button[aria-label]{width:26px;height:26px;min-height:0;padding:0;border-radius:100%;border:2px solid white}
+.phone499 .wallColors button[aria-pressed=true]{outline:2px solid white;outline-offset:2px;background:var(--swatch)!important}
+.lastMsg{width:100%;box-sizing:border-box;background:#ffffffed;color:#192d45;border-radius:15px;padding:12px;overflow-wrap:anywhere}
+.appGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+@container(max-width:214px){.appGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(min-width:430px){.appGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#setcard,#calcard,#dlgcard{border-radius:24px;padding:12px 10px;max-height:88dvh}
+#settabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+#settabs .tab{flex:none;border-radius:14px}
+#settabs #setx{position:sticky;right:0;background:var(--bg);margin-left:auto;flex:none}
+#top #chips .chip:has(span){flex-basis:110px}
+#top #chips .chip:first-child:has(span){flex-shrink:.45}
+#top #chips .chip:first-child.mainChip svg{display:none}
+#stat{flex-wrap:nowrap;white-space:nowrap;scrollbar-width:none}
+#top #stat{font-size:clamp(11px,3.2vw,14px);gap:4px;padding:6px 8px}
+#top #stat svg{width:18px;flex:none}
+#cbody .ob{color:var(--acc);background:transparent;border:1px solid var(--line);padding:6px 12px;border-radius:20px;min-height:36px}
+#card .thought p{line-height:1.5}
+#mainHUD .hudHead small{max-width:100%}
+.phone499 .appNav{display:flex;align-items:center;gap:8px}
+.phone499 .appNav strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.phone499 .appNav button{color:var(--acc);background:none;border:0;font-size:14px;font-weight:800}
+.phone499 [hidden]{display:none}
+.phone499 form textarea{min-width:0;flex:1;color:var(--fg);background:none;border:1px solid var(--line);border-radius:14px;font-size:16px;line-height:21px;padding:10px;box-sizing:border-box;resize:none}
+.phone499 .thread>div{box-sizing:border-box;flex:none;white-space:pre-wrap}
+.phone499 .thread>div:not(.mine){position:relative;margin-left:36px;max-width:calc(100% - 40px)}
+.phone499 .thread .messageFace{position:absolute;left:-35px;top:3px;width:30px!important;height:30px!important}
+.phone499 .thread>div:first-child{margin-top:auto}
+.phone499 .thread+small{max-height:22dvh;overflow:auto}
+.phone499:has(.thread){max-height:min(90dvh,var(--visibleHeight,90dvh))}
+@media(max-width:460px){#top .map-head #stat{flex-wrap:wrap;row-gap:1px}}
+.phone499:has(.thread){top:var(--visualTop,50dvh);bottom:auto;transform:translateY(-50%);margin-block:0}
+@media(max-height:500px){.phone499:has(.thread) :is(header,.life-content,.dialogDone){padding-block:4px}.phone499:has(.thread) .life-content{gap:4px}}

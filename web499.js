@@ -39,11 +39,22 @@ function btn(parent,label,run,on=false){
  const b=el("button",on?"primary":"",label);b.type="button";b.onclick=run;parent.append(b);return b;
 }
 const dialog=el("dialog","life-box");
+if(window.visualViewport){
+ const fitKeyboard=()=>{
+  const v=window.visualViewport;
+  dialog.style.setProperty("--visibleHeight",Math.max(160,v.height-12)+"px");
+  dialog.style.setProperty("--visualTop",v.offsetTop+v.height/2+"px");
+ };
+ visualViewport.addEventListener("resize",fitKeyboard);
+ visualViewport.addEventListener("scroll",fitKeyboard);
+ fitKeyboard();
+}
 document.body.append(dialog);
 let live=null;
 function close(){live=null;dialog.close()}
 dialog.addEventListener("close",()=>{if(!dialog.open)live=null});
 function page(title,back){
+ dialog.classList.remove("phone499");
  live=null;
  const header=el("header"),body=el("div","life-content");
  if(back)btn(header,"Back",back);
@@ -53,8 +64,8 @@ function page(title,back){
  body.scrollTop=0;
  return body;
 }
-function list(title,items,render,back){
- const body=page(title,back),input=el("input"),box=el("div","life-content");
+function list(title,items,render,back,owner){
+ const body=owner?phoneScreen(owner,title,back):page(title,back),input=el("input"),box=el("div","life-content");
  input.placeholder="Search by name";input.setAttribute("aria-label",input.placeholder);
  function draw(){
   box.replaceChildren();const q=input.value.toLowerCase();
@@ -75,20 +86,213 @@ function main(p){
  state.mainId=state.mainId===p.id?null:p.id;
  buildChips();renderCard();save();
 }
+// CharacterCard, Quick and PlayHud use the same need names and shortcuts.
+const needs={Hunger:["Eat","Order food"],Energy:["Sleep","Relax"],Fun:["Play games","Watch TV","Relax"],Health:["Relax","Sleep","Eat"],Social:["Messages","Calls"],Hygiene:["Shower","Bath","Brush teeth","Wash hands"]};
+const actionsAll=[...new Set(["Go home","Do laundry",...Object.values(needs).flat()])];
+const meterValue=(p,label)=>p[label.toLowerCase()]??(label==="Social"?80:label==="Hygiene"?90:100);
+const unreadFor=p=>(state.threads||[]).filter(t=>t.ids.includes(p.id)&&!t.mute?.includes(p.id)&&t.unread?.includes(p.id)).length;
+function tile(parent,name,icon,click,count=0){
+ const x=btn(parent,name,click);x.className="androidTile";x.setAttribute("aria-label",name);
+ x.insertAdjacentHTML("afterbegin",iconSvg(icon,32));
+ if(count)x.append(el("span","count499",count>99?"99+":String(count)));
+ return x;
+}
+let pop;
+function closePop(){if(pop){pop.owner.setAttribute("aria-expanded","false");pop.remove();pop=null}}
+document.addEventListener("pointerdown",e=>{if(pop&&!pop.contains(e.target)&&!pop.owner.contains(e.target))closePop()},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&pop){pop.owner.focus();closePop()}});
+window.addEventListener("resize",closePop);
+function dropdown(owner,rows){
+ if(pop?.owner===owner){closePop();return}
+ closePop();pop=el("div","androidDrop");pop.owner=owner;owner.setAttribute("aria-expanded","true");
+ document.body.append(pop);
+ for(const [label,fn,on] of rows){
+  const item=btn(pop,label,()=>{closePop();fn()},on);if(label==="Delete")item.classList.add("danger");
+ }
+ const r=owner.getBoundingClientRect(),h=pop.offsetHeight;
+ pop.style.left=Math.max(6,Math.min(r.left,innerWidth-pop.offsetWidth-6))+"px";
+ pop.style.top=Math.max(6,Math.min(innerHeight-h-6,r.bottom+h+8>innerHeight?r.top-h-4:r.bottom+4))+"px";
+ pop.firstChild?.focus({preventScroll:true});
+}
+let expandedMain=null;
 function hud(){
  const p=personById(state.mainId),box=$("mainHUD");
  if(!box)return;
- if(!p){box.hidden=true;box.style.display="none";return}
+ if(!p){box.style.display="none";box.replaceChildren();delete box.dataset.id;return}
+ const full=expandedMain===p,signature=[p.id,full,unreadFor(p),SET.wash,SET.palette].join("/");
  box.style.display="flex";
- if(box.dataset.id!==String(p.id)){
-  box.dataset.id=p.id;
-  const label=el("div");label.append(el("strong"),el("small"));label.onclick=()=>focus(p);
-  box.replaceChildren(portrait(p),label);
-  btn(box,"Phone",()=>phone(p));btn(box,"Quick",()=>quick(p));
+ if(box.dataset.id!==signature){
+  box.dataset.id=signature;box.replaceChildren();
+  const row=btn(box,"",()=>{expandedMain=full?null:p;hud()});row.className="hudHead";
+  const label=el("div");label.append(el("strong"),el("small"));row.append(portrait(p),label,el("span","",full?"Hide":"More"));
+  if(full){
+   box.append(el("div","",null));box.lastChild.id="hudMood";
+   const next=btn(box,"",()=>openCharCal(p));next.id="hudNext";
+   const bars=el("div","hudNeeds");box.append(bars);
+   for(const k of ["Hunger","Energy","Fun","Social",...(SET.wash===false?[]:["Hygiene"])]){
+    const button=btn(bars,k,()=>quick(p,k));const track=el("i");track.append(el("b"));button.append(track);button.dataset.need=k;
+   }
+   const grid=el("div","hudTiles");box.append(grid);
+   tile(grid,"Phone","phone",()=>phone(p,true),unreadFor(p));
+   tile(grid,"Actions","shoe",()=>liveActions(p));
+   tile(grid,"Schedule","calendar",()=>openCharCal(p));
+  }
  }
  box.querySelector("strong").textContent=p.name+" · "+money(p.money);
  box.querySelector("small").textContent=statusText(p);
+ if(full){
+  $("hudMood").textContent="Mood "+Math.floor(100*moodOf(p))+"% · "+(p.manual?"Manual":"Following schedule");
+  const now=localAt(p.lat,p.lng,p),day=Math.floor(now/1440);
+  const plan=itemsForDay(p,day).find(i=>i.s>now%1440)||itemsForDay(p,day+1)[0];
+  $("hudNext").hidden=!plan;
+  if(plan)$("hudNext").textContent="Up next · "+clockText(plan.s)+" · "+itemTitle(plan);
+  for(const x of box.querySelectorAll("[data-need]")){
+   const v=meterValue(p,x.dataset.need);x.querySelector("b").style.width=v+"%";x.classList.toggle("low",v<22);
+  }
+ }
 }
+function liveActions(p){
+ const b=page(p.name);b.append(el("small","","Travel by"));
+ const row=el("div","life-row");b.append(row);
+ for(const m of MODES)btn(row,m,()=>{p.mode=m;p.route=null;save();liveActions(p)},p.mode===m);
+ b.append(el("small","","Choose an activity or plan a trip."));
+ const grid=el("div","life-row");b.append(grid);
+ for(const [name,action] of [["Schedule",()=>openRoutine(p)],["Plan trip",()=>tripDlg(p)],["Plan an outing",()=>soloDlg(p)]])btn(grid,name,()=>{close();action()});
+ b.append(el("small","","At home"));
+ const actions=el("div","life-row");b.append(actions);
+ for(const label of validActions())btn(actions,label,()=>doAction(p,label));
+}
+const validActions=()=>actionsAll.filter(x=>SET.wash!==false||!needs.Hygiene.includes(x));
+function doAction(p,name){
+ if(["Order food","Messages","Calls"].includes(name))return phone(p,false,name==="Order food"?"Order":name);
+ close();task(p,name)
+}
+function quick(p,key="Quick",edit=false){
+ const all=validActions(),pins=(p.quickPins||[]).filter(n=>all.includes(n)).slice(0,4);
+ const b=page(edit?"Pin up to four actions":p.name+" · "+key,edit?()=>quick(p,key):null);
+ if(edit){
+  b.append(el("small","","Saved for "+p.name+". Tap again to unpin."));
+  const row=el("div","life-row");b.append(row);
+  for(const name of all)btn(row,name,()=>{
+   p.quickPins=pins.includes(name)?pins.filter(k=>k!==name):pins.concat(name);save();quick(p,key,true)
+  },pins.includes(name)).disabled=!pins.includes(name)&&pins.length>=4;
+  dialog.querySelector("header button:last-child").onclick=()=>quick(p,key);return
+ }
+ const lowest=Object.keys(needs).filter(n=>n!=="Hygiene"||SET.wash!==false).sort((a,b)=>meterValue(p,a)-meterValue(p,b))[0];
+ const topic=key!=="Quick"?key:p.sickUntil>state.minutes?"Health":meterValue(p,lowest)<52?lowest:unreadFor(p)?"Social":state.minutes%1440>1320&&p.energy<80?"Energy":"Fun";
+ if(key==="Quick")b.append(el("strong","","Suggested · "+topic));
+ const options=needs[topic]||all;
+ for(const name of options)btn(b,name,()=>doAction(p,name));
+ const extra=pins.filter(x=>!options.includes(x));
+ if(extra.length)b.append(el("strong","","Pinned"));
+ for(const name of extra)btn(b,name,()=>doAction(p,name));
+ if(p.homeTask)btn(b,"Cancel · "+p.homeTask.name,()=>{delete p.homeTask;p.route=null;save();quick(p,key)});
+ btn(b,"Edit pins",()=>quick(p,key,true));
+}
+let watch=null;
+function watchStart(p){
+ const body=page("Watch their day");
+ body.append(el("p","","Follow until midnight. Drag the map or close an interior to stop."));
+ const options={auto:true,rotate:false};
+ for(const [k,name] of [["auto","Enter buildings automatically"],["rotate","Switch household members every 15 seconds"]]){
+  const x=btn(body,name,()=>{options[k]=!options[k];x.classList.toggle("primary",options[k])},options[k]);
+ }
+ btn(body,"Watch "+p.name,()=>{
+  close();watch={...options,p,day:Math.floor(state.minutes/1440),last:performance.now()};
+  following=p;focus(p)
+ },true);
+ btn(body,"Day highlights",()=>{const b=page("Day highlights",()=>watchStart(p));const rows=(state.log||[]).filter(e=>e.m>=Math.floor(state.minutes/1440)*1440&&String(e.t).includes(p.name)).slice(-12);if(!rows.length)b.append(el("p","",statusText(p)));for(const e of rows)b.append(el("p","",clockText(e.m)+" · "+e.t))});
+}
+function endWatch(){
+ if(!watch)return;
+ watch=null;following=null;if(selected)renderCard();
+}
+function checkWatch(){
+ if(!watch)return;
+ if(following!==watch.p||watch.day!==Math.floor(state.minutes/1440)||(watch.entered&&!INU&&!HIV))return endWatch();
+ if(watch.entered)return;
+ if(watch.rotate&&performance.now()-watch.last>=15000&&watch.p.home){
+  const group=state.people.filter(c=>c.home&&mDist(c.home,watch.p.home)<3);
+  watch.p=group[(group.indexOf(watch.p)+1)%group.length]||watch.p;
+  watch.last=performance.now();following=watch.p;focus(watch.p);
+ }
+ if(watch.auto&&!dialog.open&&canEnter(watch.p)){inside(watch.p);watch.entered=!!(INU||HIV)}
+}
+function canEnter(p){
+ return p.getaway?.phase==="stay"||state.people.some(q=>q.home&&distM(q.home.lng,q.home.lat,p.lng,p.lat)<25)||state.places.some(q=>distM(q.x,q.y,p.lng,p.lat)<45&&piHas(q))
+}
+function card(p,tabs){
+ closePop();
+ const detail=$("cmin");detail.className="link499";detail.textContent=CT.min?"Details":"Hide";
+ detail.setAttribute("aria-label",detail.textContent);detail.setAttribute("aria-expanded",String(!CT.min));
+ const title=$("cname").parentElement;title.onclick=$("cface").onclick=()=>detail.click();
+ const entry=el("button","link499");entry.id="goInside";detail.before(entry);entryButton(p);
+ if(CT.min)return;
+ const tools=el("div","cardTiles");$("card").append(tools);
+ const section=btn(tools,CT.tab+" ▾",()=>dropdown(section,tabs.map(t=>[t==="Explore"?"Explore · Pets, trips & more":t,()=>{CT.tab=t;renderCard()},t===CT.tab])));
+ section.className="section499";
+ if(SET.palette==="Classic")btn(tools,"Phone",()=>phone(p,true)).className="link499";
+ else{
+  tile(tools,"Phone","phone",()=>phone(p,true),unreadFor(p));
+  tile(tools,"Quick","star",()=>quick(p));
+ }
+ const sizes=["Compact","Normal","Large","Extra tall"];
+ const action=btn(tools,"Actions ▾",()=>dropdown(action,[
+  ["Menu size · "+sizes[SET.panel||0],()=>{SET.panel=((SET.panel||0)+1)%4;save();renderCard()}],
+  ["Watch their day",()=>watchStart(p)],["Locate",()=>{following=null;map.flyTo({center:[p.lng,p.lat],zoom:Math.max(16.5,map.getZoom())})}],
+  [following===p?"Stop following":"Follow",()=>{following=following===p?null:p;if(following)map.flyTo({center:[p.lng,p.lat],zoom:Math.max(16.5,map.getZoom())})}],
+  ["Open home",()=>openHomeDlg(p)],[p.fav?"Remove favorite":"Add favorite",()=>{p.fav=!p.fav;save();buildChips()}],
+  [p.id===state.mainId?"Clear main character":"Make main character",()=>main(p)],
+  ["Plan trip",()=>tripDlg(p)],["Customize",()=>openCreate(p)],["Delete",()=>confirmDelete(p)]
+ ]));action.className="link499";
+ const handle=el("div","sizeHandle");handle.setAttribute("role","separator");handle.setAttribute("aria-label","Resize character details");handle.tabIndex=0;
+ const b=el("div");b.id="cbody";$("card").append(handle,b);
+ const preset=SET.panel||0,k="size488"+(Math.min(innerWidth,innerHeight)>=600?"tablet":"phone")+preset;
+ function resize(height){b.style.maxHeight=Math.min(innerHeight*.6,Math.max(82,height))+"px"}
+ resize(SET[k]||Math.min(640,Math.max(92,innerHeight*[.22,.29,.39,.54][preset])));
+ let start;
+ handle.onpointerdown=e=>{handle.setPointerCapture(e.pointerId);start=e.clientY+parseFloat(b.style.maxHeight)};
+ handle.onpointermove=e=>{if(handle.hasPointerCapture(e.pointerId))resize(start-e.clientY)};
+ handle.onpointerup=()=>{SET[k]=parseFloat(b.style.maxHeight);save()};
+ handle.onkeydown=e=>{if(["ArrowUp","ArrowDown"].includes(e.key)){e.preventDefault();resize(parseFloat(b.style.maxHeight)+(e.key==="ArrowUp"?24:-24));handle.onpointerup()}};
+ renderTab();
+}
+function entryButton(p){
+ const x=$("goInside");if(!x)return;
+ const stop=watch?.p===p;
+ x.hidden=!stop&&!canEnter(p);x.textContent=stop?"Stop":"Go inside";x.onclick=stop?endWatch:()=>inside(p);
+}
+function extraSection(p,b){
+ if(CT.tab==="Explore"){
+  const section=(label,items)=>{
+   b.append(el("h4","",label));const row=el("div","life-row");b.append(row);
+   for(const [name,fn] of items)btn(row,name,fn).className="ob";
+  };
+  section("Home & hobbies",[["Properties",()=>phone(p,false,"Homes")],["Pets",()=>phone(p,false,"Pets")],["Music",()=>phone(p,false,"Music")],["Life",()=>phone(p,false,"Life")]]);
+  section("Travel & outings",[["Plan trip",()=>tripDlg(p)],["Vacation homes",()=>retreats(p)],["Planner",()=>phone(p,false,"Planner")],["Transit",()=>phone(p,false,"Transit")]]);
+  section("Friends & family",[["Family",()=>familyDlg(p)],["Romance",()=>phone(p,false,"Romance")],["Messages",()=>inbox(p)]]);
+ }else if(CT.tab==="Personality"){
+  b.append(el("h4","","What makes "+p.name+" tick"));
+  for(const key of p.traits||[]){const t=gi(TRAITS,key);if(t)b.append(el("p","",t[1]+" · "+t[3]))}
+  if(p.hobby)b.append(el("p","","Favorite hobby · "+(gi(SKILLS,p.hobby)?.[1]||p.hobby)));
+  b.append(el("h4","","Favorite places"));
+  const entries=state.places.filter(q=>p.venueCounts?.[q.id]>0).sort((q,z)=>p.venueCounts[z.id]-p.venueCounts[q.id]);
+  if(!entries.length)b.append(el("p","","Favorites appear after visits."));
+  for(const q of entries.slice(0,3))b.append(el("p","",q.name+" · "+p.venueCounts[q.id]+" visits"));
+  const friends=contacts(p).filter(q=>relBetween(p,q).k==="FRIEND");
+  b.append(el("h4","","Friends · "+friends.length));
+  for(const q of friends)btn(b,q.name+" · "+bondOf(p.id,q.id)+"/100",()=>relDialog(p,q.id)).className="ob";
+ }else if(CT.tab==="Status"){
+  const t=el("div","thought");t.append(el("strong","","On my mind"),el("p","", "“"+thought(p)+"”"));t.lastChild.id="mind499";b.prepend(t);
+  if(p.orient)b.prepend(el("small","",p.orient));
+  for(const [id,key] of [["h","Hunger"],["e","Energy"],["f","Fun"],["hl","Health"],["social","Social"],["wash","Hygiene"]]){
+   const row=$("nb-"+id)?.closest(".need");if(!row)continue;
+   row.dataset.need=key;row.tabIndex=0;row.setAttribute("role","button");row.onclick=()=>quick(p,key);
+   row.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();row.click()}};
+  }
+ }
+}
+
 function thought(p){
  if(p.sickUntil>state.minutes)return "I should take it easy today.";
  if(p.hunger<35)return "I could really use something to eat.";
@@ -100,24 +304,6 @@ function thought(p){
  if(friend)return "It’s nice having "+friend.name+" around.";
  return p.hobby?"I should make time for "+String(p.hobby).toLowerCase().replaceAll("_"," ")+".":"I’m curious what’s happening around town.";
 }
-function card(p){
- const row=$("cact");if(!row)return;
- const actions=el("div","life-row");actions.style.marginTop="6px";
- btn(actions,"Phone",()=>phone(p),true);
- btn(actions,"Quick",()=>quick(p));
- btn(actions,"Inside",()=>inside(p));
- btn(actions,p.id===state.mainId?"Main · Clear":"Set main",()=>main(p),p.id===state.mainId);
- for(const b of actions.children)b.classList.add("ob");
- row.replaceWith(actions);
- if(CT.tab==="Status"){
-  const t=el("div","thought",thought(p));t.id="mind499";$("cbody").prepend(t);
-  for(const [id,key] of [["h","Eat"],["e","Rest"],["f","Play"],["hl","Health"]]){
-   const bar=$("nb-"+id)?.closest(".need");if(!bar)continue;
-   bar.setAttribute("role","button");bar.tabIndex=0;bar.onclick=()=>quick(p,key);
-   bar.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();bar.click()}};
-  }
- }
-}
 function inside(p){
  close();
  const v=p.getaway&&state.retreats?.find(h=>h.id===p.getaway.id);
@@ -127,29 +313,6 @@ function inside(p){
  if(z&&(!resident||p.phase==="work"||p.phase==="visit"))return insideOpen(z);
  if(resident)return openHomeInside(resident);
  toast("No accessible interior at this location.");
-}
-function quick(p,key){
- const body=page("Quick · "+p.name),pins=p.quickPins||[];
- const actions={
-  Phone:()=>phone(p),Locate:()=>focus(p),Inside:()=>inside(p),
-  Home:()=>openHomeDlg(p),Schedule:()=>openCharCal(p),"Plan trip":()=>tripDlg(p),
-  "Vacation homes":()=>retreats(p),Follow:()=>{following=following===p?null:p;if(following)focus(p)},
-  Customize:()=>openCreate(p),Delete:()=>confirmDelete(p),
-  Eat:()=>task(p,"Eat"),Rest:()=>task(p,"Rest"),Play:()=>task(p,"Play"),
-  Health:()=>{select(p);toast(p.sickUntil>state.minutes?"Feeling sick. Rest at home.":"Health "+Math.round(p.health)+"%")},
-  "Go home":()=>task(p,"Go home")
- };
- const suggested=key||(p.hunger<40?"Eat":p.energy<35?"Rest":p.fun<40?"Play":"Phone");
- body.append(el("small","","Pin up to four actions. Home activities include travel time."));
- if(p.homeTask)btn(body,"Cancel · "+p.homeTask.name,()=>{delete p.homeTask;p.route=null;save();quick(p)});
- for(const name of new Set([...pins,suggested,...Object.keys(actions)])){
-  if(!Object.hasOwn(actions,name))continue;
-  const row=el("div","life-row");body.append(row);
-  btn(row,name==="Follow"&&following===p?"Stop following":name,()=>{close();actions[name]()},name===suggested).style.flex="1";
-  if(name!=="Delete")btn(row,pins.includes(name)?"Unpin":"Pin",()=>{
-   p.quickPins=pins.includes(name)?pins.filter(k=>k!==name):[...pins,name];save();quick(p,key)
-  },pins.includes(name)).disabled=pins.length>=4&&!pins.includes(name);
- }
 }
 function task(p,name){
  if(!p.home||p.trip||p.tour||p.resp||p.getaway||p.stay)return toast("A home and a free character are needed.");
@@ -165,31 +328,93 @@ function move(p,dt){
   if(!walkHome(p,dt))return true;
   if(t.name==="Go home"){delete p.homeTask;return true}
   if(t.name==="Eat"&&p.meals>0)p.meals--;else if(t.name==="Eat"){if(p.money<5){delete p.homeTask;return false}p.money-=5}
-  t.end=state.minutes+({Eat:20,Rest:60,Play:30}[t.name]||20);
+  t.end=state.minutes+(t.name==="Sleep"?480:needs.Hygiene.includes(t.name)?15:30);
  }
  if(state.minutes>=t.end){
-  const k={Eat:"hunger",Rest:"energy",Play:"fun"}[t.name];if(k)p[k]=Math.min(100,p[k]+45);
+  const k={Eat:"hunger",Rest:"energy",Sleep:"energy",Relax:"energy",Play:"fun","Watch TV":"fun","Play games":"fun"}[t.name];
+  if(k)p[k]=Math.min(100,p[k]+(t.name==="Sleep"?100:45));
+  if(t.name==="Relax")p.health=Math.min(100,(p.health??100)+5);
+  if(needs.Hygiene.includes(t.name)||t.name==="Do laundry")p.hygiene=["Bath","Shower"].includes(t.name)?100:Math.min(100,meterValue(p,"Hygiene")+15);
   delete p.homeTask;save();
  }
  return true;
 }
 function status(p){
  if(p.getaway)return ({out:"Going to ",stay:"Staying at ",back:"Heading home from "})[p.getaway.phase]+p.getaway.name;
- if(p.homeTask)return !p.homeTask.end?"Heading home":({Eat:"Eating",Rest:"Resting",Play:"Playing"})[p.homeTask.name];
+ if(p.homeTask)return !p.homeTask.end?"Heading home":({Eat:"Eating",Rest:"Resting",Play:"Playing",Sleep:"Sleeping",Relax:"Relaxing","Watch TV":"Watching TV","Play games":"Playing games"})[p.homeTask.name]||p.homeTask.name;
 }
-function phone(p){
- const body=page(p.name+"’s phone"),grid=el("div","life-grid");body.append(grid);
- const unread=(state.threads||[]).filter(t=>t.ids.includes(p.id)&&!t.mute?.includes(p.id)&&t.unread?.includes(p.id)).length;
- btn(grid,"Messages"+(unread?" · "+unread:""),()=>inbox(p),true);
- btn(grid,"Calendar",()=>{close();openCharCal(p)});
- btn(grid,"Quick actions",()=>quick(p));
- btn(grid,"Vacation homes",()=>retreats(p));
- btn(grid,"Plan trip",()=>{close();tripDlg(p)});
- btn(grid,"Cloud saves",()=>CloudMenu.open());apps(p,grid);
- body.append(el("h3","","On my mind"),el("p","",thought(p)));
+const phoneApps={Messages:"loveletter",Contacts:"people",Calls:"phone",Feed:"news",Town:"city",Planner:"clipboard",Life:"family",Homes:"home",Order:"town_food",Romance:"heart",Pets:"paw",Calendar:"calendar",Bank:"purse",Gallery:"picture",Journal:"book",Autonomy:"gear",Music:"town_music_venue",Transit:"train"};
+const wallpapers=[["#225d68","#69ae98"],["#463a76","#bd89af"],["#963e35","#ed9b63"],["#172335","#42577a"]];
+function phoneScreen(p,name,back,label='Apps') {
+ const body=page(p.name+"’s phone");dialog.classList.add("phone499");
+ const done=dialog.querySelector("header button");dialog.append(done);done.className="dialogDone";
+ if(name){
+  const nav=el("div","appNav");btn(nav,label,back);nav.append(el("strong","",name));body.append(nav);
+ }
+ return body;
 }
-function apps(p,grid){
- const back=()=>phone(p),open=fn=>()=>{close();fn(p)},screen=name=>page(name,back);
+function phone(p,locked=false,start){
+ const body=phoneScreen(p);
+ if(!locked){
+  const nav=el("div","life-row");btn(nav,"Lock",()=>phone(p,true));nav.append(el("strong","","Apps"));body.append(nav);
+ }
+ const wall=el("div","wall499");wall.dataset.owner=p.id;
+ const pair=wallpapers[p.wallpaper]||(SET.palette==="Classic"?wallpapers[0]:["color-mix(in srgb,#142945,var(--acc) 15%)","#294561"]);
+ wall.style.background="linear-gradient("+pair.join(",")+")";body.append(wall);
+ const status=el("div","phoneStatus");status.append(el("span","",dateText(state.minutes)),el("span","",(p.charge??100)+"%"));wall.append(status);
+ if(p.charge===0){wall.append(el("p","","Battery empty · Recharges at home"));return}
+ if(locked){
+  const clock=el("div","phoneClock",clockText(state.minutes));wall.append(clock,portrait(p),el("strong","",p.name));
+  let last;
+  for(const t of state.threads||[])if(t.ids.includes(p.id)&&!t.mute?.includes(p.id)&&t.log.length&&(!last||last.at<t.log.at(-1).at))last=t.log.at(-1);
+  if(last){
+   const msg=el("div","lastMsg");msg.append(el("strong","",personById(last.by)?.name||"Former resident"),el("div","",last.text));wall.append(msg);
+  }
+  btn(wall,"Unlock",()=>phone(p),true);
+ }else{
+  const handlers={Messages:()=>inbox(p),Calendar:()=>{close();openCharCal(p)},...apps(p)};
+  if(start&&Object.hasOwn(handlers,start))return handlers[start]();
+  const grid=el("div","appGrid");wall.append(grid);
+  for(const [name,icon] of Object.entries(phoneApps)){
+   tile(grid,name,icon,handlers[name],name==="Messages"?unreadFor(p):0);
+  }
+ }
+ const chooser=el("div","wallColors");wall.append(chooser);
+ if(p.wallpaper!=null&&SET.palette!=="Classic")btn(chooser,"Reset",()=>{delete p.wallpaper;save();phone(p,locked)});
+ wallpapers.forEach(([color],i)=>{
+  const x=btn(chooser,"",()=>{p.wallpaper=i;save();phone(p,locked)});
+  x.setAttribute("aria-label","Wallpaper "+(i+1));x.style.background=color;x.style.setProperty("--swatch",color);x.setAttribute("aria-pressed",String(i===p.wallpaper));
+ });
+}
+function updateNeeds(){
+ const hour=Math.floor(state.minutes/60);
+ for(const p of state.people){
+  if(p.needsHour==null)p.needsHour=hour;
+  if(p.needsHour!==hour){
+   const hours=Math.max(0,Math.min(24,hour-p.needsHour));p.needsHour=hour;
+   p.charge=SET.battery===false?100:Math.min(100,Math.max(0,(p.charge??100)+hours*(p.asleep||!p.home||homeDist(p)<30?18:-6)));
+   p.hygiene=Math.max(0,meterValue(p,"Hygiene")-hours*2.5);
+   p.social=Math.min(100,Math.max(0,meterValue(p,"Social")+hours*(p.phase==="work"?4:p.phase==="social"?25:-2.5)));
+  }
+  if(p.phase==="visit"||p.phase==="shop"){
+   const venue=blockOf(p)?.b;
+   if(venue&&venue!==p.lastVenue){p.lastVenue=venue;const counts=p.venueCounts??={};counts[venue]=(Number(counts[venue])||0)+1}
+  }else delete p.lastVenue;
+ }
+ const wall=dialog.querySelector(".wall499");
+ if(wall){
+  const owner=personById(+wall.dataset.owner),clock=wall.querySelector(".phoneClock");
+  if(owner){
+   wall.querySelector(".phoneStatus span:last-child").textContent=(owner.charge??100)+"%";
+   wall.querySelector(".phoneStatus span").textContent=dateText(state.minutes);
+   if(clock)clock.textContent=clockText(state.minutes);
+   if((owner.charge===0)!==!!wall.querySelector(":scope > p"))phone(owner,true)
+  }
+ }
+}
+
+function apps(p){
+ const back=()=>phone(p),open=fn=>()=>{close();fn(p)},screen=name=>phoneScreen(p,name,back);
  const when=t=>dateText(t)+" · "+clockText(t);
  function line(b,title,text){
   const box=el("section","life-entry");box.append(el("strong","",title),el("small","",text));b.append(box);return box;
@@ -220,13 +445,13 @@ function apps(p,grid){
      (p.recentCalls??=[]).unshift(record);p.recentCalls.length=Math.min(p.recentCalls.length,24);
      (q.recentCalls??=[]).unshift({...record,other:p.id});q.recentCalls.length=Math.min(q.recentCalls.length,24);
      if(r)addBond(p.id,q.id,2);
-     for(const c of [p,q])c.fun=Math.min(100,c.fun+4);
+     for(const c of [p,q]){c.fun=Math.min(100,c.fun+4);c.social=100}
      post(q,thread([p.id,q.id]),"We caught up on the phone.");save();
      line(screen("Calls"),"Call completed",p.name+" and "+q.name+" caught up.");
     },true)
    });
    item.prepend(portrait(q));
-  },back);
+  },back,p);
  }
  function calls(){
   const b=screen("Calls");btn(b,"Call someone",()=>directory(true),true);
@@ -408,7 +633,7 @@ function apps(p,grid){
   }
  }
 
- for(const [name,action] of Object.entries({Music:music,Autonomy:autonomy,Contacts:()=>directory(),Calls:calls,Planner:planner,Romance:romance,Bank:bank,Order:order,Pets:pets,Homes:homes,Life:life,Feed:feed,Journal:()=>journal(),Gallery:()=>journal(true),Transit:transit,Town:()=>{close();$("statb").click()}}))btn(grid,name,action);
+ return {Music:music,Autonomy:autonomy,Contacts:()=>directory(),Calls:calls,Planner:planner,Romance:romance,Bank:bank,Order:order,Pets:pets,Homes:homes,Life:life,Feed:feed,Journal:()=>journal(),Gallery:()=>journal(true),Transit:transit,Town:()=>{close();$("statb").click()}};
 }
 function balance(p,label="Balance change"){
  const ledger=p.account??={last:p.money,entries:[]};
@@ -424,7 +649,7 @@ function balance(p,label="Balance change"){
 function contacts(p){return state.people.filter(q=>q!==p&&relBetween(p,q))}
 
 function inbox(p){
- const b=page("Messages",()=>phone(p)),row=el("div","life-row");b.append(row);
+ const b=phoneScreen(p,"Messages",()=>phone(p)),row=el("div","life-row");b.append(row);
  btn(row,"New message",()=>list("Choose someone",state.people.filter(q=>q!==p),(box,q)=>{
   btn(box,q.name,()=>chat(p,thread([p.id,q.id]))).prepend(portrait(q))
  },()=>inbox(p)));
@@ -459,6 +684,7 @@ function thread(ids,kind=""){
  return t;
 }
 function post(p,t,text,quote="",photo=false){
+ p.social=100;
  const m={by:p.id,at:state.minutes,text,quote,photo,react:{}};
  t.log.push(m);if(t.log.length>150)t.log.shift();
  t.unread=t.ids.filter(id=>id!==p.id);
@@ -487,7 +713,12 @@ function respond(q,p,text,t){
  return choices.find(s=>!t.log.slice(-10).some(m=>m.text===s))||choices[t.log.length%choices.length];
 }
 function chat(p,t){
- const b=page(title(p,t),()=>inbox(p)),tools=el("div","life-row"),feed=el("div","thread"),info=el("small"),form=el("form"),input=el("input");
+ const b=phoneScreen(p,title(p,t),()=>inbox(p),"Back"),tools=el("div","life-row"),feed=el("div","thread"),info=el("small"),form=el("form"),input=el("textarea");
+ tools.hidden=true;
+ const more=btn(b.firstChild,"More",()=>{tools.hidden=!tools.hidden;more.setAttribute("aria-expanded",String(!tools.hidden))});
+ more.setAttribute("aria-expanded","false");
+ input.rows=1;input.oninput=()=>{input.style.height="auto";input.style.height=Math.min(105,input.scrollHeight+3)+"px"};
+ input.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&matchMedia("(pointer:fine)").matches){e.preventDefault();form.requestSubmit()}};
  let quote="";
  for(const [k,label] of [["pins","Pin"],["mute","Mute"]]){
   const x=btn(tools,t[k].includes(p.id)?"Un"+label.toLowerCase():label,()=>{
@@ -495,12 +726,12 @@ function chat(p,t){
    x.textContent=t[k].includes(p.id)?"Un"+label.toLowerCase():label;save()
   });
  }
- btn(tools,"Selfie",()=>send("Sent a selfie",true));
+ btn(tools,"Send selfie",()=>send("Sent a selfie",true));
  input.placeholder="Message";input.maxLength=220;input.setAttribute("aria-label","Message");
  form.append(input,el("button","primary","Send"));b.append(tools,feed,info,form);
  function send(text,photo=false){
   text=text.trim();if(!text)return;
-  post(p,t,text,quote,photo);input.value="";quote="";
+  post(p,t,text,quote,photo);input.value="";input.style.height="auto";quote="";
   const others=t.ids.filter(id=>id!==p.id&&personById(id));
   if(others.length){
    const n=(t.turn||0)%others.length;t.turn=n+1;
@@ -513,6 +744,7 @@ function chat(p,t){
   t.unread=t.unread.filter(id=>id!==p.id);feed.replaceChildren();
   for(const m of t.log){
    const q=personById(m.by),bubble=el("div",m.by===p.id?"mine":"");
+   if(q&&m.by!==p.id){const face=portrait(q);face.className="messageFace";bubble.prepend(face)}
    bubble.append(el("small","",(q?.name||"Former resident")+" · "+dateText(m.at)+" · "+clockText(m.at)));
    if(m.quote)bubble.append(el("small","","↳ "+m.quote));
    if(m.photo&&q)bubble.append(portrait(q));
@@ -536,7 +768,7 @@ function chat(p,t){
  live={t,draw};draw();
 }
 function tick(){
- hud();const t=$("mind499");if(t&&selected)t.textContent=thought(selected);
+ updateNeeds();checkWatch();hud();if(selected)entryButton(selected);const t=$("mind499");if(t&&selected)t.textContent="“"+thought(selected)+"”";
  if(!state.speed)return;
  for(const t of state.threads||[]){
   const m=t.pending;if(!m||m.due>state.minutes)continue;
@@ -645,15 +877,56 @@ function travel(p,dt){
  if(g.phase==="back"&&walkHome(p,dt)){delete p.getaway;p.route=null;save()}
  return true
 }
+function limitChips(box){
+ const items=Array.from(box.children),w=Math.min(800,box.clientWidth||innerWidth-20);
+ if(items.length&&state.mainId!=null&&personById(state.mainId))items[0].classList.add("mainChip");
+ if(items.length*94<=w)return;
+ const n=Math.max(1,Math.floor((w-54)/94));
+ const rest=items.slice(n);rest.forEach(b=>b.remove());
+ const more=btn(box,"+"+rest.length,()=>dropdown(more,rest.map(b=>[b.textContent,()=>b.click()])));
+ more.className="chip";
+}
+function speedLabel(){
+ const b=$("speedChoice");if(b)b.textContent=(state.speed===0?"Pause":state.speed===.25?"Slow":state.speed+"x")+" ▾";
+}
+function toolbar(){
+ const speeds=$("spd"),row=speeds.nextElementSibling;
+ const w=Math.min(540,$("top").clientWidth-20);
+ const controls=["add","everyone","srchb","sirenb","statb","govb","gear"].map($);
+ row.append($("gear"));
+ $("everyone").setAttribute("aria-label","People");
+ const labels=w>=310,slots=Math.max(3,Math.floor((w-(labels?48:0))/48)),count=slots>=7?7:slots-1;
+ $("add").innerHTML=labels?"+ Person":iconSvg("person",22)+"+";
+ $("everyone").innerHTML=labels?"People":iconSvg("people",22);
+ controls.forEach((b,i)=>b.hidden=i>=count);
+ $("toolMore")?.remove();
+ if(count<7){
+  const more=btn(row,"",()=>dropdown(more,controls.slice(count).map(b=>[b.getAttribute("aria-label"),()=>b.click()])));
+  more.id="toolMore";more.className="pill ic";more.setAttribute("aria-label","More map controls");more.innerHTML=iconSvg("gear",22);
+ }
+ row.style.gridTemplateColumns=(labels?"1.55fr 1.55fr ":"1fr 1fr ")+"1fr ".repeat(Math.min(slots,7)-2);
+ const buttons=[...speeds.querySelectorAll("[data-s]")];
+ $("speedChoice")?.remove();
+ buttons.forEach((b,i)=>b.hidden=w<336&&i!==0&&!(i===2&&w>=240));
+ buttons[0].innerHTML=w>=336?"Pause":iconSvg("pause",22)||"Pause";
+ buttons[0].setAttribute("aria-label","Pause");
+ speeds.style.gridTemplateColumns=w>=336?"1.22fr repeat(6,1fr)":w>=240?"1fr 2fr 1fr 1fr":"1fr 2fr 1fr";
+ if(w<336){
+  const choice=btn(speeds,"",()=>dropdown(choice,buttons.slice(1).map(b=>[b.textContent,()=>b.click(),+b.dataset.s===state.speed])));
+  choice.className="pill";choice.id="speedChoice";buttons[0].after(choice);speedLabel();
+ }
+ buildChips();
+}
+
 function init(){
  state.people.forEach(p=>balance(p));
  const stat=$("stat"),box=el("div");box.id="mainHUD";$("top").append(box);
  const toggle=()=>{$("top").classList.toggle("minimal",!!SET.collapse);stat.title=SET.collapse?"Expand toolbar":"Collapse toolbar"};
  stat.tabIndex=0;stat.setAttribute("role","button");stat.onclick=()=>{SET.collapse=!SET.collapse;toggle();save()};
  stat.onkeydown=e=>{if(e.key==="Enter")stat.click()};toggle();
- $("everyone").onclick=people;theme();hud();pins();buildChips();
+ $("everyone").onclick=people;theme();hud();pins();toolbar();window.addEventListener('resize',toolbar);
 }
-return {init,card,hud,settings,theme,tick,move,status,el,btn,page,close,thread,phone,chat,quick,retreats,inside,focus,people};
+return {init,limitChips,speedLabel,card,extraSection,hud,settings,theme,tick,move,status,el,btn,page,close,thread,phone,chat,quick,retreats,inside,focus,people};
 })();
-Life.init();
 window.LifeUI=Life;
+Life.init();

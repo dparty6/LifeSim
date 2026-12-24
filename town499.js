@@ -72,12 +72,16 @@ function importDistrict(o,a,town,decode,point,num){
   town.npcs.push({name:String(n.name),gender,look:look(n.look,gender),lat:n.lat,lng:n.lng,home,work,homeName:n.hname,workName:n.wname,workBiz:n.wbiz,jobTitle:n.wtitle,
    mode:n.mode==="CAR"?"Car":"Walk",phase:home?"home":"new",shift:n.shift>=0&&n.shift<24?n.shift:9,wait:0,doing:"Settling in"});
  }
- town.set={npc:town.npcs.length,rel:a.autoRel!==false,death:!!a.allowDeath};
+ town.set={panel:num(a.district475?.panel),npc:town.npcs.length,rel:a.autoRel!==false,death:!!a.allowDeath};
  town.rentIdx=num(a.rentIndex,1);town.homeIdx=num(a.homeIndex,1);
  town.awards=Object.fromEntries((a.awards||[]).map(k=>[k,true]));town.stats=a.stats||{};
  for(const k of ["taxRate","reserve","taxLast","snowDay"])if(Number.isFinite(a[k]))town[k]=a[k];
  town.people.forEach((p,i)=>{
-  const c=a.characters[i];
+  const c=a.characters[i],data=c.connected473||{};
+  p.social=Math.round(num(data.company,.8)*100);p.hygiene=Math.round(num(data.wash,.9)*100);
+  p.charge=num(data.charge,100);if(Number.isInteger(data.wallpaper))p.wallpaper=data.wallpaper;
+  if(Array.isArray(data.pins499))p.quickPins=data.pins499.slice(0,4);
+  p.venueCounts=c.personal472?.visits||{};
   for(const key of ["homeOwned","homeLoan","homePrice","retired","jobless","sickUntil","onCall","goalDone","trainLevel","trainUntil","shift","studying","gpa","major","dorm","partJob","partBiz","partShift"])if(["boolean","number","string"].includes(typeof c[key]))p[key]=c[key];
   for(const [key,src] of Object.entries({protect:"prot",declineDay:"decl",carBody:"body",carPaint:"paint",education:"edu",studyHours:"studyH",gpaCredits:"gpaCr",semStudy:"semH",semDays:"semD",lastStudyH:"lastSH",leaveUntil:"leave",volunteer:"vol",callsRun:"calls",pregUntil:"preg",pregWith:"pregWith"}))if(c[src]!=null)p[key]=c[src];
   if(Number.isInteger(c.birthDay)&&c.birthDay>=0&&c.birthDay<365){p.bm=monthOfDoy(c.birthDay);p.bd=dayOfMonthDoy(c.birthDay)}
