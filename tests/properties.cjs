@@ -184,6 +184,66 @@ await p.evaluate(()=>{
  if(!a.route?.some(k=>Math.abs(nodeAt(k).y-y-.002)<.00001&&Math.abs(nodeAt(k).x-x)<.00001))throw Error("skipped road corner")
 })
 console.log("Van follows synthetic road bend PASS")
+
+await p.evaluate(()=>{
+ const [a,b]=state.people;
+ for(const q of [a,b]){
+  q.money=1000;q.asleep=false;q.lat=q.home.lat;q.lng=q.home.lng;
+  for(const key of ["run499","resp","tour","homeTask","trip","getaway","stay"])delete q[key]
+ }
+ b.name="Guest";state.disp.calls=[];state.vacs=[];
+ state.rels=[{a:a.id,b:b.id,k:"FRIEND",bond:90}];
+ state.mySpots=[{name:"Sunset",kind:"beach",x:a.lng+.06,y:a.lat}];
+ state.places.push({id:"stop14",name:"Bayside Park",type:"PARK",x:a.lng+.061,y:a.lat});refreshPlaces();
+ Life.planTrip(a)
+})
+await tap("Guest");await tap("Pip");await tap("Split between adults");
+await tap("15-minute roadside break");await tap("Daily itinerary")
+await p.getByLabel("Visit",{exact:true}).selectOption("stop14",{timeout:2200})
+assert(await p.evaluate(()=>{const box=document.querySelector("dialog .life-content");return box.scrollWidth<=box.clientWidth+1}))
+await p.evaluate(()=>{state.retreats=[{id:"conflict",owner:state.people[1].id,lat:state.people[1].lat,lng:state.people[1].lng,name:"Lake",plan:{at:state.minutes+60,days:4,ids:[state.people[1].id]}}]})
+await tap("15-minute roadside break")
+assert(await p.getByRole("button",{name:"Book it",exact:true}).isDisabled())
+assert(await p.locator("dialog").getByText("A traveler already has a vacation home stay booked.",{exact:false}).count())
+await p.evaluate(()=>{state.retreats=[]})
+await tap("15-minute roadside break")
+await tap("Book it")
+await p.evaluate(()=>{
+ const [a,b]=state.people,v=state.vacs[0];
+ if(!v.rest||v.itinerary.Visit0!=="stop14"||v.companions[0]!==b.id||v.pets[0]!==state.pets[0].id||v.cost!==660||a.money!==1000)throw Error("group quote");
+ state.minutes=v.startAbs;vacationTick2();
+ if(!a.tour||b.tour?.base.name!=="Sunset"||b.money!==670||a.money!==670||a.tour.groupId!==b.tour.groupId)throw Error("trip departure");
+ save()
+})
+await p.reload();await p.waitForFunction(()=>typeof CloudMenu!=="undefined")
+await p.evaluate(()=>{
+ const [a,b]=state.people;
+ if(!b.tour||b.tour.groupId!==a.tour.groupId)throw Error("trip reload");
+ if(Life.plannedPlace(a.tour,state.places,12)?.name!=="Bayside Park")throw Error("planned stop");
+ a.tour.leg.sf=1;a.tour.leg.s=state.minutes-10;a.tour.leg.e=state.minutes+10;
+ if(tourLegStep(a)||a.tour.breakUntil!==state.minutes+15)throw Error("rest break");
+ a.tour.stage=b.tour.stage="stay";
+ a.lat=b.lat=a.tour.base.y;a.lng=b.lng=a.tour.base.x;
+ if(!Life.status(a).includes("Guest")||!Life.status(b).includes("Pip"))throw Error("company");
+ for(const q of [a,b])tourEnd(q);
+ const n={nid:993,name:"Pat",home:{...a.home},work:{...a.home},lng:a.lng,lat:a.lat,phase:"free",look:a.look};
+ state.npcs.push(n);
+ const pt=(lat,lng)=>Number.isFinite(lat+lng)?{lat,lng}:null,num=(x,d=0)=>Number.isFinite(x)?x:d;
+ const call={id:990,kind:"MEDICAL",x:n.lng,y:n.lat,resp:[],stage:0,firstArrival:-1,start:state.minutes,state:0,work:0,aid:{}};
+ restoreCrew(call,{crew:[{id:-1000993,service:"EMS",stage:2,cur:[n.lat,n.lng]}]},state,pt,num,new Set());
+ state.importCalls=[call];dispFlush();
+ const r=call.resp[0];
+ if(!r||pById(r.pid)?.proxy!==n.nid)throw Error("NPC responder");
+ const hospital={type:"URGENT",id:"clinic14",name:"Clinic",x:n.lng,y:n.lat};state.places.push(hospital);refreshPlaces();
+ const random=Math.random;
+ try{Math.random=()=>.25;planAmbulance(call)}finally{Math.random=random}
+ if(!r.transfer||state.patients.at(-1).hospital!=="clinic14")throw Error("hospital");
+ startBack(call,r);r.transfer.path=[];respStep(call,r,1);
+ if(r.transfer.until!==state.minutes+12)throw Error("handover");
+ state.minutes+=13;respStep(call,r,1);respStep(call,r,5000);
+ if(r.stage!==4||pById(r.pid))throw Error("ambulance return")
+})
+console.log("Group booking, split billing, party reload, NPC responder and ambulance handover PASS")
  assert.deepEqual(errors,[]);console.log("PASS");
 }finally{await browser.close();srv.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

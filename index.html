@@ -179,7 +179,7 @@ input,select,textarea{background:var(--row);color:var(--fg);border:1px solid var
 #buildp{background:var(--bg)!important;left:8px!important;right:8px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;border-radius:16px!important;padding:12px!important;font-size:14px!important;box-shadow:0 4px 18px rgba(0,0,0,.45)}.brow{display:flex;gap:6px;align-items:center;margin-bottom:6px}.bscroll{overflow-x:auto;scrollbar-width:none}.bttl{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:500}.bdone{background:none;border:0;color:var(--acc);font-size:16px;font-weight:600;padding:8px 10px}.bchip{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:15px}.bchip.on{background:var(--card)}.bbt{flex:none;height:40px;padding:0 22px;border-radius:20px;border:0;background:var(--acc);color:var(--onacc);font-size:15px;font-weight:600}.bbt:disabled{background:color-mix(in srgb,var(--fg) 12%,transparent);color:color-mix(in srgb,var(--fg) 38%,transparent)}.bbo{flex:none;height:40px;padding:0 20px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--acc);font-size:15px}.bbo:disabled{opacity:.4}.bhint{font-size:13px;margin-top:4px;line-height:1.35}
 #buildb{position:absolute;left:10px;bottom:92px;z-index:7;width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center}#sigp,#buildp{position:absolute;left:10px;right:10px;bottom:160px;z-index:9;background:var(--card);color:var(--fg);border-radius:14px;padding:10px;font-size:13px;display:none}.veh{will-change:transform}
 .callmk{position:relative;width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid #e53935;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}.callpulse{position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(229,57,53,.6);animation:cpulse 1.2s infinite}@keyframes cpulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.4);opacity:0}}
-</style><link rel="stylesheet" href="./web499.css?rev=13">
+</style><link rel="stylesheet" href="./web499.css?rev=14">
 </head><body>
 <div id="map"></div>
 <div id="top">
@@ -1995,7 +1995,7 @@ function inStep(dt){
     else{w.path=think(w)||[];if(!w.path.length&&w.wait<=0)w.wait=2}
     if(w.moving){w.pose="walk";w.phase+=dt*9;w.face=inTurnTo(w.face,w.wantFace,900*dt);w.hx=w.x;w.hy=w.y}else{var lvs2=lvOf(w.level);inSettle(w,lvs2.layout,lvs2.solid,dt)}});
   // pets
-  var base=lvOf(0),homePets=state.pets.filter(function(pt){var o=state.people.filter(function(z){return z.id===pt.owner})[0];if(pt.walking)return false;if(c.retreatKey)return !!(o?.getaway?.phase==="stay"&&o.getaway.pets?.includes(pt.id)&&state.retreats?.some(v=>v.key===c.retreatKey&&v.id===o.getaway.id));if(o?.getaway?.pets?.includes(pt.id))return false;return o&&o.home&&sameUnit(c,o)&&distM(o.home.lng,o.home.lat,c.home.lng,c.home.lat)<3&&(pt.kind!=="DOG"||!pt.walking)}),pids={};
+  var base=lvOf(0),homePets=state.pets.filter(function(pt){var o=state.people.filter(function(z){return z.id===pt.owner})[0];if(pt.walking||o?.tour?.animals?.includes(pt.id))return false;if(c.retreatKey)return !!(o?.getaway?.phase==="stay"&&o.getaway.pets?.includes(pt.id)&&state.retreats?.some(v=>v.key===c.retreatKey&&v.id===o.getaway.id));if(o?.getaway?.pets?.includes(pt.id))return false;return o&&o.home&&sameUnit(c,o)&&distM(o.home.lng,o.home.lat,c.home.lng,c.home.lat)<3&&(pt.kind!=="DOG"||!pt.walking)}),pids={};
   homePets.forEach(function(pt){pids[pt.id]=1});
   Object.keys(U.pets).forEach(function(k){var pw=U.pets[k];if(pids[k]){pw.leaving=false;return}if(!pw.leaving){pw.leaving=true;pw.state="idle";pw.wait=0;pw.path=inWalkPath(base.plan,base.solid,inPetCell(pw),new Set([inDoorCell(U.layout)]),null)||[]}});
   homePets.forEach(function(pt){if(U.pets[pt.id])return;var dc=inDoorCell(U.layout),pw={pet:pt,x:(dc%HG.COLS)+0.5,y:Math.floor(dc/HG.COLS)+0.5,path:[],wait:Math.random()*3,state:"idle",leaving:false,phase:0};
@@ -2805,7 +2805,7 @@ function vacPrice(c,days,dest){
 }
 function destOkP(c,dest,days){var f=flightOf(plainDest(dest));if(f)return mDist(homeOf(c),f)>50000&&days>=2;return roadDestOk(c,dest,days)}
 function startVacation(c,days,cost,dest){
-  if(c.run499||c.trip||c.getaway){toast(c.name+" is already away");return false}
+  if(c.run499||c.trip||c.tour||c.getaway){toast(c.name+" is already away");return false}
   c.errand=null;c.doing=null;
   var f=flightOf(plainDest(dest)),hm=homeOf(c),place=plainDest(dest).replace(/^✈ /,"");
   c.money-=cost;c.fun=100;c.tripDest=dest;
@@ -2832,7 +2832,7 @@ function vacReturn(p){
 }
 function vacationDay2(){
   state.people.slice().forEach(function(c){
-    if(c.age<18||c.age>75||c.trip||c.money<1200||c.sickUntil>state.minutes)return;
+    if(c.age<18||c.age>75||c.trip||c.tour||c.getaway||c.money<1200||c.sickUntil>state.minutes)return;
     if(Math.random()>=.006)return;
     var days=2+Math.floor(Math.random()*4),fl=flightList(),dest=Math.random()<.4?fl[Math.floor(Math.random()*fl.length)].label:VSPOTS[Math.floor(Math.random()*VSPOTS.length)];
     if(!destOkP(c,dest,days))return;
@@ -2850,6 +2850,7 @@ function vacationTick2(){
   try{(state.vacs||[]).slice().forEach(function(v){
     if(v.startAbs>state.minutes)return;state.vacs=state.vacs.filter(function(x){return x!==v});
     var c=personById(v.charId);if(!c)return;
+    if(v.companions||v.place){LifeUI.departGroup(v);return}
     if(c.trip){toast(c.name+" is already away");return}
     if(c.money<v.cost){toast(c.name+" couldn't afford the vacation to "+v.dest);return}
     startVacation(c,v.days,v.cost,v.dest);
@@ -3788,6 +3789,11 @@ function tourLegStep(c){
     }
   }
   if(!l.pts&&!l.sf)return false;
+  const tour=c.tour;
+  if(tour.breakUntil>state.minutes)return false;
+  if(tour.rest&&tour.stage==="ride"&&state.minutes>=(l.s+l.e)/2&&tour.leaveAbs-state.minutes>35){
+   tour.rest=false;tour.breakUntil=state.minutes+15;l.s+=15;l.e+=15;return false
+  }
   var f=Math.max(0,Math.min(1,(state.minutes-l.s)/Math.max(1,l.e-l.s)));
   if(l.pts){var p=polyAt(l.pts,l.cum,f*l.cum[l.cum.length-1]);c.lng=p[0];c.lat=p[1]}
   else{c.lng=l.a[0]+(l.b[0]-l.a[0])*f;c.lat=l.a[1]+(l.b[1]-l.a[1])*f}
@@ -3839,6 +3845,18 @@ function tourLanded(c){
   }
 }
 function tourSight(c,t){
+  if(t.party){
+    const lead=personById(t.party[0]);
+    if(lead&&lead!==c&&lead.tour?.groupId===t.groupId&&lead.tour.stage==="stay"){
+      const gap=distM(c.lng,c.lat,lead.lng,lead.lat),elapsed=Math.max(0,state.minutes-(t.lastFollow??state.minutes));
+      const fraction=gap<1?1:Math.min(1,trSp(c)*elapsed/gap);
+      c.lat+=(lead.lat-c.lat)*fraction;c.lng+=(lead.lng-c.lng)*fraction;t.lastFollow=state.minutes;
+      c.tourAct=gap>60?"Meeting "+lead.name:lead.tourAct;c.phase=lead.phase;return
+    }
+    if(lead===c&&t.party.some(id=>{const q=personById(id);return q?.tour?.groupId===t.groupId&&["toap","fly","wait","ride"].includes(q.tour.stage)})){
+      c.tourAct="Waiting for companions at "+t.base.name;return
+    }
+  }
   var now=state.minutes,st=t.st||(t.st={state:0,photos:0});
   if(t.booked&&state.places.length&&t.base.id&&false){}
   var hr=trHour(t.base.x,t.base.y);
@@ -3855,7 +3873,7 @@ function tourSight(c,t){
       st.nx=now+10;return;
     }
     pool.sort(function(a,b){return distM(here[0],here[1],a.x,a.y)-distM(here[0],here[1],b.x,b.y)});
-    var pk=pool.slice(0,6)[Math.floor(Math.random()*Math.min(6,pool.length))];
+    t.pendingStop=null;var pk=window.LifeUI?.plannedPlace(t,all,hr)||pool.slice(0,6)[Math.floor(Math.random()*Math.min(6,pool.length))];
     st.stop=pk.id;if(!st.last){c.lng=t.base.x;c.lat=t.base.y}
     tourLeg(c,[pk.x,pk.y],trMins([c.lng,c.lat],[pk.x,pk.y]));st.state=1;
   }else if(st.state===1){
@@ -3863,6 +3881,7 @@ function tourSight(c,t){
     if(!stop){st.state=0;c.tour.leg=null;return}
     c.tourAct=(t.rental?"Driving":"Riding")+" (sightseeing)";
     if(tourLegStep(c)){
+      if(t.pendingStop){delete t.itinerary[t.pendingStop];t.pendingStop=null}
       st.state=2;st.until=now+40+Math.floor(Math.random()*60);var bt=BT[stop.type]||[];
       var cost=Math.min(c.money,(bt[2]>0?12*bt[2]:8*Math.max(0,bt[3]||0)));c.money-=cost;
       if(bt[2]>0)c.hunger=Math.min(100,c.hunger+50);c.fun=Math.min(100,c.fun+25);
@@ -3895,6 +3914,19 @@ function tourStep(c){
     if(tourLegStep(c)){
       t.stage="stay";t.st=null;if(t.amuse)toast(c.name+" is at "+t.base.name);
       if(t.lm){t.leaveAbs=state.minutes+30+Math.floor(Math.random()*40);bump("landmarks");var lmo=(state.landmarks||[]).filter(function(l){return l.id===t.lm})[0];if(lmo)lmo.visits=(lmo.visits||0)+1;toast(c.name+" is visiting "+t.base.name);postcard(c,t.base.name,"visited "+t.base.name,t.lmk)}
+      else if(t.base.hotel&&t.party){
+        const hotel=placeById(t.base.id);
+        if(hotel){
+         const floor=HOTEL_FLOORS.find(f=>hotelFree(hotel,f)>0);
+         if(floor!=null){
+          const taken=hotelTaken(hotel);
+          for(let i=0;i<HOTEL_RPF;i++){
+           const room=roomNo(floor,i);
+           if(!taken[room]){c.stay={biz:hotel.id,room,nights:t.days,until:t.leaveAbs,paid:0};break}
+          }
+         }else toast(hotel.name+" is full. Staying nearby.")
+        }
+      }
       else if(t.road){toast(c.name+" arrived at "+t.base.name);postcard(c,t.base.name,"arrived at "+t.base.name,t.rk)}
       else if(t.base.hotel){
         var hz2=placeById(t.base.id);
@@ -7278,7 +7310,7 @@ function fxClouds(c,W,H,zoom,tg){
 }
 
 // ---- Townspeople (NPCs): a home, a job, a commute, then they wander. Same day plan as Android's residentTick ----
-var npcMk=[],NID=1;
+var npcMk=[],NID=(state.npcs||[]).reduce((n,a)=>Math.max(n,(a.nid??0)+1),1);
 function npcHour(){return ((state.minutes/60)%24+24)%24}
 function npcWorkday(){return dowOf(state.minutes)<5}
 function npcAdd(n){
@@ -7312,11 +7344,13 @@ function npcSvc(n){          // which crew this townsperson's workplace belongs 
 function npcAvail(n,svc){
   return !!EMERG[svc]&&!n.officialOf&&!!n.home&&n.phase!=="new"&&n.phase!=="resp"&&!(n.jailedUntil>state.minutes)&&!(n.hideUntil>state.minutes)&&n.hold==null&&npcSvc(n)===svc&&unitsOut(svc)<capacity(svc);
 }
+function proxyCrew(n,q){
+  var px={id:-(1000000+n.nid),name:n.name,look:n.look,job:JOBFOR[q.type],jobLevel:1,age:30,lng:n.lng,lat:n.lat,money:0,fun:70,home:n.home,work:n.work,workBiz:q.id,workName:q.name,onCall:true,trainLevel:0,proxy:n.nid,wage:0};
+  PROXY[px.id]=px;n.route=null;n.target=null;n.phase="resp";return px
+}
 function sendNpc(c,n){
   var q=npcPlace(n);if(!q||!n.home)return false;
-  var px={id:-(1000000+n.nid),name:n.name,look:n.look,job:JOBFOR[q.type],jobLevel:1,age:30,lng:n.lng,lat:n.lat,money:0,fun:70,home:n.home,work:n.work,workBiz:q.id,workName:q.name,onCall:true,trainLevel:0,proxy:n.nid,wage:0};
-  PROXY[px.id]=px;n.route=null;n.target=null;n.phase="resp";
-  return assign(c,px);
+  return assign(c,proxyCrew(n,q));
 }
 function npcByNidSafe(i){return state.npcs.filter(function(x){return x.nid===i})[0]}
 function populateNpcs(){
@@ -8142,7 +8176,7 @@ function tripDlg(p){
   openDlg("Plan trip - "+p.name,"",function(b,close){
     function draw(){
       var h='<div class="seg"><button data-tm="bus"'+(mode==="bus"?' class="on"':'')+'>Bus</button><button data-tm="train"'+(mode==="train"?' class="on"':'')+'>Train</button><button data-tm="fly"'+(mode==="fly"?' class="on"':'')+'>Flight</button></div>';
-      if(p.run499||p.trip||p.getaway)h+='<p>'+escapeHtml(p.name)+' is already travelling.</p>';
+      if(p.run499||p.tour||p.trip||p.getaway)h+='<p>'+escapeHtml(p.name)+' is already travelling.</p>';
       else if(mode==="fly"){
         var ap=nearestStop(p,"AIRPORT");
         if(!ap)h+='<p>There is no airport on the map. Add one from the long-press menu (Travel & transport) or import real places.</p>';
@@ -9551,10 +9585,28 @@ function advanceStage(c){
   c.resp.filter(function(r){return r.stage===2&&!nx.needs[r.svc]}).forEach(function(r){startBack(c,r)});
 }
 var DONEMSG={BREAKDOWN:"towed and fixed a broken-down car",FARE:"drove a passenger across town",CAT_TREE:"rescued the cat from the tree",STRUCTURE_FIRE:"and crew put out the fire",ALARM:"checked the fire alarm: all clear",ROBBERY:"stopped a robbery",NOISE:"handled a noise complaint",FIGHT:"broke up a fight",TRAFFIC:"finished a traffic stop",LOST_DOG:"returned a lost dog to its owner",CRASH:"cleared a car crash",MEDICAL:"treated a patient at the scene",SNOW_CRASH:"cleared an icy-road crash",STRANDED:"rescued a stranded resident",FLOOD_RESCUE:"and crew rescued people from the flood",DOWNED_LINE:"made a downed power line safe",STORM_DAMAGE:"and crew cleared a tree off a house",HEAT_STROKE:"treated a heat stroke patient",WAREHOUSE_FIRE:"and crew brought the warehouse fire under control",PILEUP:"and crews cleared the highway pile-up",GAS_LEAK:"and crew sealed the gas leak",STANDOFF:"and team ended the standoff safely"};
+function planAmbulance(c){
+ const why={MEDICAL:"Medical emergency",CRASH:"Crash injuries",SNOW_CRASH:"Crash injuries",HEAT_STROKE:"Heat stroke",STRANDED:"Hypothermia",PILEUP:"Crash injuries",FLOOD_RESCUE:"Near drowning",STRUCTURE_FIRE:"Smoke inhalation"}[c.kind];
+ if(!why||Math.random()>=(c.kind==="STRUCTURE_FIRE"?.4:.75))return;
+ const ems=c.resp.filter(r=>r.stage===2&&r.svc==="EMS");
+ if(!ems.length)return;
+ let hospital,d=30000;
+ for(const q of state.places)if(q.type==="URGENT"){
+  const distance=distM(c.x,c.y,q.x,q.y);
+  if(distance<d){d=distance;hospital=q}
+ }
+ if(!hospital)return;
+ const crew=ems.filter(r=>r.rigId===ems[0].rigId);
+ for(const r of crew)r.transfer={hospital:hospital.id,until:null};
+ const patient={name:uniqueName(Math.random()<.5?"Male":"Female"),why,hospital:hospital.id,crew:crew.map(r=>pById(r.pid)?.name).filter(Boolean).join(", "),start:state.minutes,end:state.minutes+(1+4*Math.random())*1440};
+ (state.patients??=[]).push(patient);
+ state.patients=state.patients.filter(a=>a.end>state.minutes-30*1440);
+ toast("Ambulance heading to "+hospital.name)
+}
 function completeCall(c){
   var d=ensureDisp();c.state=2;c.endAt=state.minutes;
   var on=c.resp.filter(function(r){return r.stage===2}).map(function(r){return pById(r.pid)}).filter(function(p){return p});
-  var lead=on[0];recallAll(c);callMarkerOff(c);if(!lead)return;
+  var lead=on[0];planAmbulance(c);recallAll(c);callMarkerOff(c);if(!lead)return;
   on.forEach(function(p){if(c.kind!=="FARE")p.money+=40;p.fun=Math.min(100,p.fun+10)});
   var extra=on.length>1?" (with "+(on.length-1)+" more)":"";
   var mtxt=lead.name+" "+(DONEMSG[c.kind]||"handled the call")+extra;toast(mtxt);if(MOMENTK.indexOf(c.kind)>=0)moment(mtxt);
@@ -9600,7 +9652,19 @@ function respStep(c,r,gm){
     else arrived=toward(c.x,c.y,120*gm);
     if(arrived){r.stage=2;stationArrived(r,c);if(c.firstArrival<0)c.firstArrival=state.minutes;if(c.kind==="FARE"){var fn=npcByNidSafe(c.culprit);if(fn)fn.hideUntil=1e12}}
   }else if(r.stage===3){
-    if(!r.pts){driving=true;if(toward(r.sx,r.sy,400*gm))respEnd(c,r)}
+    if(r.transfer){
+      const t=r.transfer,h=placeById(t.hospital);
+      if(!h||t.until!=null&&state.minutes>=t.until){
+       delete r.transfer;r.pts=null;r.leg=3
+      }else if(t.until==null){
+       driving=true;
+       if(!t.path)t.path=vehRoute(r.cx,r.cy,h.x,h.y,900)||[];
+       t.i??=0;
+       const waypoint=t.path[t.i];
+       if(waypoint){if(toward(waypoint[0],waypoint[1],driveSpeed("EMS")*gm))t.i++}
+       else if(toward(h.x,h.y,driveSpeed("EMS")*gm))t.until=state.minutes+12
+      }
+    }else if(!r.pts){driving=true;if(toward(r.sx,r.sy,400*gm))respEnd(c,r)}
     else if(r.leg===0){if(toward(r.pts[r.pts.length-1][0],r.pts[r.pts.length-1][1],120*gm)){r.leg=2}}
     else if(r.leg===2){driving=true;r.d-=driveSpeed(r.svc)*rigSpeed(r)*gm;if(r.d<=0){r.d=0;r.leg=3;r.cx=r.pts[0][0];r.cy=r.pts[0][1]}else{var q2=polyAt(r.pts,r.cum,r.d);r.cx=q2[0];r.cy=q2[1]}}
     else{driving=true;if(toward(r.sx,r.sy,driveSpeed(r.svc)*rigSpeed(r)*gm))respEnd(c,r)}
@@ -9623,7 +9687,14 @@ function dispFlush(){
     if(c.state<2&&!CALLMK[c.id])callMarker(c);
     for(const r of c.resp){
       if(r.stage===4)continue;
-      const p=pById(r.pid);
+      let p=pById(r.pid);
+      if(!p&&r.pid<=-1000000){
+       const n=npcByNidSafe(-1000000-r.pid);
+       if(n&&n.home){
+        p=proxyCrew(n,npcPlace(n)||{type:r.svc,id:n.workBiz,name:n.workName});
+        if(!p.job)p.job={FIRE:"FIREFIGHTER",EMS:"PARAMEDIC",POLICE:"POLICE"}[r.svc]
+       }
+      }
       if(!p||p.resp){r.stage=4;continue}
       r.veh=null;p.resp={c:c.id,r};
     }
@@ -10533,5 +10604,5 @@ document.addEventListener("visibilitychange",function(){if(document.hidden)save(
 new MutationObserver(function(){var s=m.textContent;if(!s){m.style.display="none";return}
 if(typeof SET!=="undefined"&&SET.pop===false){m.style.display="none";return}
 m.style.display="block";clearTimeout(t);t=setTimeout(function(){m.style.display="none"},Math.min(12000,3500+s.length*45))}).observe(m,{childList:true,characterData:true,subtree:true});
-m.onclick=function(){m.style.display="none"}})();</script><script src="./slots499.js?rev=13"></script>
+m.onclick=function(){m.style.display="none"}})();</script><script src="./slots499.js?rev=14"></script>
 </body></html>

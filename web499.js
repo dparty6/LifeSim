@@ -157,7 +157,7 @@ function liveActions(p){
  for(const m of MODES)btn(row,m,()=>{p.mode=m;p.route=null;save();liveActions(p)},p.mode===m);
  b.append(el("small","","Choose an activity or plan a trip."));
  const grid=el("div","life-row");b.append(grid);
- for(const [name,action] of [["Schedule",()=>openRoutine(p)],["Plan trip",()=>tripDlg(p)],["Plan an outing",()=>soloDlg(p)]])btn(grid,name,()=>{close();action()});
+ for(const [name,action] of [["Schedule",()=>openRoutine(p)],["Plan trip",()=>planTrip(p)],["Plan an outing",()=>soloDlg(p)]])btn(grid,name,()=>{close();action()});
  b.append(el("small","","At home"));
  const actions=el("div","life-row");b.append(actions);
  for(const label of validActions())btn(actions,label,()=>doAction(p,label));
@@ -243,7 +243,7 @@ function card(p,tabs){
   [following===p?"Stop following":"Follow",()=>{following=following===p?null:p;if(following)map.flyTo({center:[p.lng,p.lat],zoom:Math.max(16.5,map.getZoom())})}],
   ["Open home",()=>openHomeDlg(p)],[p.fav?"Remove favorite":"Add favorite",()=>{p.fav=!p.fav;save();buildChips()}],
   [p.id===state.mainId?"Clear main character":"Make main character",()=>main(p)],
-  ["Plan trip",()=>tripDlg(p)],["Customize",()=>openCreate(p)],["Delete",()=>confirmDelete(p)]
+  ["Plan trip",()=>planTrip(p)],["Customize",()=>openCreate(p)],["Delete",()=>confirmDelete(p)]
  ]));action.className="link499";
  const handle=el("div","sizeHandle");handle.setAttribute("role","separator");handle.setAttribute("aria-label","Resize character details");handle.tabIndex=0;
  const b=el("div");b.id="cbody";$("card").append(handle,b);
@@ -269,7 +269,7 @@ function extraSection(p,b){
    for(const [name,fn] of items)btn(row,name,fn).className="ob";
   };
   section("Home & hobbies",[["Grow & deliver",()=>farm(p)],["Night sky",()=>nightSky(p)],["Pets & Pawprints",()=>pawprints(p)],["Vacation homes",()=>retreats(p)],["Properties",()=>phone(p,false,"Homes")],["Music",()=>phone(p,false,"Music")],["Life",()=>phone(p,false,"Life")]]);
-  section("Travel & outings",[["Plan trip",()=>tripDlg(p)],["Planner",()=>phone(p,false,"Planner")],["Transit",()=>phone(p,false,"Transit")]]);
+  section("Travel & outings",[["Plan trip",()=>planTrip(p)],["Planner",()=>phone(p,false,"Planner")],["Transit",()=>phone(p,false,"Transit")]]);
   section("Friends & family",[["Family",()=>familyDlg(p)],["Romance",()=>phone(p,false,"Romance")],["Messages",()=>inbox(p)]]);
  }else if(CT.tab==="Personality"){
   b.append(el("h4","","What makes "+p.name+" tick"));
@@ -353,6 +353,14 @@ function move(p,dt){
  return true;
 }
 function status(p){
+ if(p.resp?.r?.transfer){const t=p.resp.r.transfer;return (t.until==null?"Taking a patient to ":"At ")+(placeById(t.hospital)?.name||"the hospital")}
+ if(p.tour?.party){
+  const t=p.tour,others=t.party.map(id=>personById(id)).filter(q=>q&&q!==p&&q.tour?.groupId===t.groupId&&q.tour.stage===t.stage&&distM(q.lng,q.lat,p.lng,p.lat)<60);
+  const pets=state.pets.filter(q=>q.owner===p.id&&t.animals?.includes(q.id));
+  const withNames=[...others,...pets].map(q=>q.name);
+  const action=t.breakUntil>state.minutes?"Roadside break":({toap:"Heading to the airport",fly:"Flying to "+t.dest,fly2:"Flying home",ride:"Going to "+t.base.name,ride2:"Leaving "+t.base.name,stay:p.tourAct||"Staying at "+t.base.name})[t.stage]||"Traveling";
+  return action+(withNames.length?" with "+withNames.join(", "):"")
+ }
  if(p.yard499)return outdoor[p.yard499.name];
  if(p.run499){const r=p.run499;return (r.phase==="back"?"Returning home":r.name)+(r.animal?" · "+r.animal:"")+(r.farm&&r.stops[r.index]?" · "+r.stops[r.index].name:"")}
  if(p.getaway){
@@ -1097,11 +1105,219 @@ function pawprints(p,q=petsOf(p)[0],tab="Care"){
   for(const a of contacts(owner).filter(a=>a.age>=16)){
    btn(sitters,a.name,()=>{if(a===sitter)delete owner.sitter491;else owner.sitter491=a.id;redraw()},a===sitter)
   }
-  b.append(el("p","",owner.getaway?(owner.getaway.pets?.includes(q.id)?"Traveling with "+owner.name:"Home care · Fed, watered and happy"):"Home care is free during vacations."));
+  b.append(el("p","",owner.tour||owner.getaway?((owner.tour?.animals||owner.getaway?.pets)?.includes(q.id)?"Traveling with "+owner.name:"Home care · Fed, watered and happy"):"Home care is free during vacations."));
   btn(b,"Vacation homes",()=>retreats(owner));
   btn(b,"Fetch",()=>{p.fun=Math.min(100,p.fun+10);q.happy=1;event("Played fetch with "+p.name)}).disabled=!home||k!==0
  }
 }
+function tripPeople(v){return [v.charId,...(v.companions||[])].map(id=>personById(id))}
+function tripBills(v){
+ const people=tripPeople(v),payers=people.filter(p=>p&&p.age>=18&&(v.payer===-1||p.id===(v.payer??v.charId)));
+ const cents=Math.round(v.cost*100);
+ return payers.map((p,i)=>[p,(Math.floor(cents/payers.length)+(i<cents%payers.length?1:0))/100])
+}
+function stayConflict(plan,v){
+ const start=plan.at,end=plan.today?start+1440-localAt(personById(plan.ids[0])?.lat??0,personById(plan.ids[0])?.lng??0)%1440:start+(plan.days||1)*1440;
+ return start<v.startAbs+v.days*1440&&v.startAbs<end&&tripPeople(v).some(q=>q&&plan.ids.includes(q.id))
+}
+function tripProblem(v){
+ const people=tripPeople(v),bills=tripBills(v);
+ if(!people.every(p=>p?.home)||new Set(people).size!==people.length)return "Every traveler needs a home.";
+ if((state.retreats||[]).some(h=>h.plan&&stayConflict(h.plan,v)))return "A traveler already has a vacation home stay booked.";
+ if(!bills.length)return "Choose an adult to pay.";
+ for(const [a,amount] of bills)if(a.money<amount)return a.name+" needs "+money(amount-a.money)+" more.";
+ if(!v.place)return "No destination in range. Try more days or add a vacation spot.";
+ if(v.flight&&(!v.ap||v.days<2))return "Flights need a departure airport and at least two days.";
+ if(!v.flight&&people.some(a=>trMins([a.home.lng,a.home.lat],[v.place.x,v.place.y])*2+180>v.days*1440))return "Allow more travel time for everyone.";
+ return ""
+}
+function plannedPlace(t,all,hour){
+  if(!t.itinerary)return;
+  const day=Math.max(0,Math.floor((state.minutes-t.t0)/1440));
+  for(const action of ["Visit","Eat"]){
+   const key=action+day;
+   if(!t.itinerary[key]||action==="Eat"&&hour<11)continue;
+   const target=all.find(q=>q.id===t.itinerary[key]);
+   if(target){t.pendingStop=key;return target}
+  }
+ }
+ function scheduleStops(b,base,days,plan,radius){
+  const options=state.places.filter(q=>!TR_SKIP[q.type]&&q.type!=="HOTEL"&&distM(base.x,base.y,q.x,q.y)<radius)
+    .sort((a,b)=>a.name.localeCompare(b.name));
+  if(!options.length){b.append(el("small","","No mapped stops nearby. Your party will explore on its own."));return}
+  const day=el("select");day.setAttribute("aria-label","Itinerary day");
+  for(let i=0;i<days;i++)day.add(new Option("Day "+(i+1),i));
+  const stops=el("div","trip-fields");b.append(day,stops);
+  function show(){
+   stops.replaceChildren();
+   for(const action of ["Visit","Eat"]){
+    const label=el("label","",action==="Visit"?"Visit":"Eat after 11 AM"),select=el("select"),key=action+day.value;
+    select.setAttribute("aria-label",action);select.add(new Option("Automatic",""));
+    for(const z of options)if(action==="Visit"||(BT[z.type]||[])[2]>0)select.add(new Option(z.name,z.id));
+    select.value=plan[key]||"";
+    select.onchange=()=>{if(select.value)plan[key]=select.value;else delete plan[key]};
+    label.append(select);stops.append(label)
+   }
+  }
+  day.onchange=show;show()
+ }
+function vacationPlans(b,p,redraw){
+ if(p.tour?.party){
+  const t=p.tour;
+  b.append(el("strong","",status(p)),el("small","","Return · "+dateText(t.end)+" · "+clockText(t.end)));
+  if(t.party[0]===p.id){
+   const members=t.party.map(id=>personById(id)).filter(q=>q?.tour?.groupId===t.groupId);
+   const price=vacCost(1)*members.length+(!t.road&&t.rental?55:0);
+   const ready=()=>members.every(q=>q.tour?.stage==="stay"&&q.tour.leaveAbs>state.minutes);
+   btn(b,"Extra night · "+money(price),()=>{
+    if(!ready()||p.money<price)return;
+    if((state.vacs||[]).some(v=>v.startAbs<t.end+1440&&tripPeople(v).some(q=>members.includes(q)))||(state.retreats||[]).some(h=>h.plan&&h.plan.at<t.end+1440&&members.some(q=>h.plan.ids.includes(q.id))))return toast("Overlapping vacation.");
+    p.money-=price;
+    for(const q of members){q.tour.leaveAbs+=1440;q.tour.end+=1440;q.tour.days++;if(q.stay)q.stay.until=q.tour.leaveAbs}
+    save();redraw()
+   }).disabled=!ready()||p.money<price;
+   btn(b,"Return together",()=>{
+   for(const id of t.party){const a=personById(id);if(a?.tour?.groupId===t.groupId)a.tour.leaveAbs=state.minutes}
+   save();redraw()
+  }).disabled=!ready()
+  }
+ }
+ for(const v of state.vacs||[]){
+  if(p.id!==v.charId&&!v.companions?.includes(p.id))continue;
+  const box=el("section","life-entry");b.append(box);
+  box.append(el("strong","",v.place?.name||v.dest),el("small","",dateText(v.startAbs)+" · "+clockText(v.startAbs)+" · "+v.days+" days"),
+    el("span","",tripPeople(v).filter(Boolean).map(a=>a.name).join(", ")),el("small","",tripBills(v).map(([a,amount])=>a.name+" "+money(amount)).join(" · ")));
+  if(p.id===v.charId&&v.place)btn(box,"Invite another traveler",()=>{
+   const picker=page("Invite another traveler",redraw),party=tripPeople(v);
+   const options=contacts(p).filter(q=>!party.includes(q));
+   if(!options.length)picker.append(el("small","","All contacts are already included."));
+   for(const q of options){
+    const updated={...v,companions:[...(v.companions||[]),q.id],cost:v.cost+vacPrice(q,v.days,v.dest)};
+    btn(picker,q.name+" · New total "+money(updated.cost),()=>{
+     if(!state.vacs.includes(v)||v.startAbs<=state.minutes)return redraw();
+     const reason=tripProblem(updated);
+     if(reason)return toast(reason);
+     if(state.vacs.some(t=>t!==v&&t.startAbs<v.startAbs+v.days*1440&&v.startAbs<t.startAbs+t.days*1440&&tripPeople(t).includes(q)))return toast("Already booked for another trip.");
+     Object.assign(v,updated);save();redraw()
+    })
+   }
+  });
+  if(p.id===v.charId&&v.place)btn(box,"Edit itinerary",()=>{
+   const editor=page(v.place.name,redraw),draft={...v.itinerary};
+   scheduleStops(editor,v.place,v.days,draft,v.flight&&!v.rent?2200:6000);
+   btn(editor,"Save itinerary",()=>{if(state.vacs.includes(v)){v.itinerary=draft;save()}redraw()},true)
+  });
+  if(p.id===v.charId)btn(box,"Cancel trip",()=>{state.vacs=state.vacs.filter(a=>a!==v);save();redraw()})
+ }
+}
+function planTrip(p){
+ const b=page("Plan a trip for "+p.name),nav=row(b);
+ btn(nav,"Bus, train or flight",()=>{close();tripDlg(p)});
+ btn(nav,"Vacation homes",()=>retreats(p));
+ vacationPlans(b,p,()=>planTrip(p));
+ if(!p.home){b.append(el("p","","Choose a home before planning a vacation."));return}
+ const guests=contacts(p),party=new Set(),animals=new Set(),places=new Map();
+ let days=3,dest=VSPOTS[0],flight=false,rent=false,payer=p.id,departure=0;
+ const head=el("div","trip-fields"),body=el("div","trip-fields"),summary=el("section","life-entry");b.append(head,body,summary);
+ let rest=false,optionsOpen=false,stops={},baseKey="",hotel=null;
+ const airports=flightList().filter(f=>mDist(p.home,f)>50000),ap=homeAirport(p);
+ const flights=el("select");flights.setAttribute("aria-label","Destination airport");
+ for(const f of airports)flights.add(new Option(f.label,f.label));
+ flights.onchange=()=>{dest=flights.value;draw()};
+ function selectedSpot(){
+  if(flight){
+   const target=flightOf(dest);if(!target)return null;
+   if(!places.has(dest))places.set(dest,tourBaseW(target.lng,target.lat)||{x:target.lng,y:target.lat,name:target.name});
+   return places.get(dest)
+  }
+  const k=spotKind(dest),key=k+days;
+  if(!places.has(key))places.set(key,k==="city"?citySpot(p.home,days):spotPick(k,p.home,days));
+  return places.get(key)
+ }
+ function draft(){
+  const chosen=hotel||selectedSpot(),people=[p,...guests.filter(a=>party.has(a.id))],local=localAt(p.lat,p.lng);
+  const startAbs=state.minutes+[60,360,(Math.floor(local/1440)+1)*1440+480-local][departure];
+  const cost=people.reduce((sum,a)=>sum+vacPrice(a,days,dest),0)+(flight&&rent?rentalCost(days):0);
+  return {rest:rest&&!flight,itinerary:{...stops},charId:p.id,companions:[...party],pets:[...animals],days,dest,startAbs,cost,payer,flight,rent:flight&&rent,
+   ap:flight&&ap?{name:ap.name,x:ap.x,y:ap.y}:null,place:chosen?{name:chosen.name||dest,x:chosen.x,y:chosen.y,id:chosen.id,hotel:!!hotel}:null}
+ }
+ function draw(){
+  head.replaceChildren(el("strong","","Where"));
+  choices(head,[...VSPOTS,"Fly somewhere"],flight?"Fly somewhere":dest,x=>{flight=x==="Fly somewhere";dest=flight?flights.value:x;draw()});
+  if(flight){
+   head.append(flights);btn(head,"Rent a car there · "+money(rentalCost(days)),()=>{rent=!rent;draw()},rent)
+  }
+  const z=selectedSpot();
+  if(z)head.append(el("small","",z.name||dest));
+  const key=z?.x+","+z?.y;
+  if(key!==baseKey){baseKey=key;stops={};hotel=null}
+  if(!flight){
+   const custom=(state.mySpots||[]).filter(s=>s.kind===spotKind(dest));
+   if(custom.length){
+    const r=row(head);for(const s of custom)btn(r,s.name,()=>{places.set(spotKind(dest)+days,s);draw()},s===z)
+   }
+  }
+  head.append(el("strong","","How many days"));choices(head,[1,2,3,4,5,6,7].map(String),String(days),x=>{days=+x;draw()});
+  head.append(el("strong","","Leaves"));const times=["In 1 hour","In 6 hours","Tomorrow 8 AM"];
+  choices(head,times,times[departure],x=>{departure=times.indexOf(x);draw()});
+  body.replaceChildren(el("strong","","Bring someone"));
+  function toggle(r,a,set){btn(r,a.name,()=>{if(set.has(a.id))set.delete(a.id);else set.add(a.id);draw()},set.has(a.id))}
+  const r=row(body);for(const a of guests)toggle(r,a,party);
+  if(!guests.length)r.append(el("small","","No contacts yet."));
+  const pets=state.pets.filter(q=>q.owner===p.id||party.has(q.owner));
+  for(const id of animals)if(!pets.some(q=>q.id===id))animals.delete(id);
+  if(pets.length){body.append(el("strong","","Pets"));const petsRow=row(body);for(const a of pets)toggle(petsRow,a,animals)}
+  if(!flight)btn(body,"15-minute roadside break",()=>{rest=!rest;draw()},rest);
+  if(z){
+   btn(body,"Daily itinerary",()=>{optionsOpen=!optionsOpen;draw()},optionsOpen);
+   if(optionsOpen){
+    const hotels=state.places.filter(q=>q.type==="HOTEL"&&distM(q.x,q.y,z.x,z.y)<6000);
+    if(hotels.length){
+     body.append(el("strong","","Hotel base · lodging included"));
+     const pick=row(body);
+     for(const h of [null,...hotels])btn(pick,h?.name||"Automatic",()=>{hotel=h;stops={};draw()},h===hotel)
+    }
+    scheduleStops(body,hotel||z,days,stops,flight&&!rent?2200:6000)
+   }
+  }
+  body.append(el("strong","","Who pays?"));
+  const adults=[p,...guests.filter(a=>party.has(a.id))].filter(a=>a.age>=18),payments=row(body);
+  if(payer!==-1&&!adults.some(a=>a.id===payer))payer=adults[0]?.id;
+  for(const a of adults)btn(payments,a.name,()=>{payer=a.id;draw()},payer===a.id);
+  if(adults.length>1)btn(payments,"Split between adults",()=>{payer=-1;draw()},payer===-1);
+  const v=draft(),msg=tripProblem(v);
+  summary.replaceChildren(el("strong","","Total "+money(v.cost)),el("small","",tripBills(v).map(([a,c])=>a.name+" "+money(c)).join(" · ")),el("small","",msg||"Charged at departure. Pets staying home receive automatic care."));
+  btn(summary,"Book it",()=>{
+   const plan=draft();if(tripProblem(plan)){draw();return}
+   if((state.vacs||[]).some(t=>t.startAbs<plan.startAbs+days*1440&&t.startAbs+t.days*1440>plan.startAbs&&tripPeople(t).some(q=>tripPeople(plan).includes(q))))return toast("A traveler has another trip at that time.");
+   plan.id=Date.now();(state.vacs??=[]).push(plan);save();phone(p,false,"Planner")
+  },true).disabled=!!msg
+ }
+ draw()
+}
+function departGroup(v){
+ const people=tripPeople(v),problem=tripProblem(v);
+ if(problem)return toast("Trip cancelled. "+problem);
+ const busy=people.find(a=>a.trip||a.tour||a.stay||a.run499||a.getaway||a.resp||a.yard499);
+ if(busy)return toast("Trip cancelled. "+busy.name+" is unavailable.");
+ const now=state.minutes,end=now+v.days*1440,base={...v.place},to=[base.x,base.y];
+ const airport=v.flight&&flightOf(v.dest),dp=airport?[airport.lng,airport.lat]:null;
+ if(v.flight&&!dp)return toast("Trip cancelled. Airport unavailable.");
+ const transfer=dp?planeMinutes([v.ap.x,v.ap.y],dp)+trMins(dp,to)+60:0;
+ const travel=Math.max(...people.map(a=>trMins([a.lng,a.lat],dp?[v.ap.x,v.ap.y]:to)),...people.map(a=>trMins([a.home.lng,a.home.lat],dp?[v.ap.x,v.ap.y]:to)))+transfer;
+ if(travel*2+120+(v.rest?15:0)>end-now)return toast("Trip cancelled. Allow more travel time.");
+ for(const [a,c] of tripBills(v))a.money-=c;
+ for(const a of people){
+  a.asleep=a.toBed=false;delete a.homeTask;a.tripDest=v.dest;a.fun=100;
+  tourMk(a,{dest:v.dest,full:true,road:!dp,days:v.days,base,stage:dp?"toap":"ride",ap:v.ap,dp,leaveAbs:end-travel,end,
+   rest:!!v.rest,itinerary:{...v.itinerary},rk:spotKind(v.dest),rental:!dp||v.rent,party:people.map(q=>q.id),groupId:v.id,animals:v.pets||[]});
+  if(dp)a.errand={kind:"air",x:v.ap.x,y:v.ap.y,name:v.ap.name};
+  else tourLeg(a,to,trMins([a.lng,a.lat],to));
+ }
+ toast(people.map(a=>a.name).join(", ")+" left for "+base.name)
+}
+
+
 function apps(p){
  const back=()=>phone(p),open=fn=>()=>{close();fn(p)},screen=name=>phoneScreen(p,name,back);
  const when=t=>dateText(t)+" · "+clockText(t);
@@ -1188,6 +1404,7 @@ function apps(p){
  }
  function planner(){
   const b=screen("Planner");
+  btn(b,"Plan trip",()=>planTrip(p));vacationPlans(b,p,planner);
   btn(b,"Open calendar",open(openCharCal));btn(b,"Plan an activity",open(soloDlg));
   btn(b,"Invite someone",()=>list("Plan with",state.people.filter(q=>q!==p),(box,q)=>btn(box,q.name,()=>meet(q)),planner));
   for(const pt of hangoutsOf(p)){
@@ -1223,8 +1440,8 @@ function apps(p){
   },townRecords,p));
   btn(b,"Hospital records",()=>{
    const body=phoneScreen(p,"Hospital records",townRecords),patients=state.patients||[];
-   if(!patients.length)body.append(el("small","","No imported records."));
-   for(const a of patients)line(body,a.name+" · "+a.why,(placeById(a.hospital)?.name||"Hospital")+" · "+(a.end<=state.minutes?"Released ":"Until ")+when(a.end))
+   if(!patients.length)body.append(el("small","","No hospital records yet."));
+   for(const a of patients.slice().reverse())line(body,a.name+" · "+a.why,(placeById(a.hospital)?.name||"Hospital")+" · "+(a.end<=state.minutes?"Released ":"Until ")+when(a.end)+(a.crew?" · "+a.crew:""))
   });
   btn(b,"Vacation spots",()=>list("Vacation spots",state.mySpots||[],(box,s)=>{
    btn(box,s.name+" · "+s.kind,()=>{close();following=null;map.flyTo({center:[s.x,s.y],zoom:16})})
@@ -1895,7 +2112,9 @@ function book(p,v){
   }
   const now=localAt(p.lat,p.lng);
   const at=state.minutes+[0,60,(Math.floor(now/1440)+1)*1440+480-now][+when.value];
-  v.plan={at,days:Number(days.value)||1,today:days.value==="today",open:days.value==="open",ids,pets};save();retreats(p)
+  const plan={at,days:Number(days.value)||1,today:days.value==="today",open:days.value==="open",ids,pets};
+  if((state.vacs||[]).some(trip=>stayConflict(plan,trip)))return toast("A traveler already has a trip booked.");
+  v.plan=plan;save();retreats(p)
  },true)
 }
 
@@ -2113,7 +2332,7 @@ function init(){
  stat.onkeydown=e=>{if(e.key==="Enter")stat.click()};toggle();
  $("everyone").onclick=people;theme();hud();pins();blockPins();toolbar();window.addEventListener('resize',toolbar);
 }
-return {init,admitted,hours,farm,pawprints,apartments,unitOf,releaseUnit,rentDay,vacationLayout,readFarm,statsProfile,mapDetails,petFace,limitChips,speedLabel,card,extraSection,hud,settings,theme,tick,move,status,el,btn,page,close,thread,phone,chat,quick,retreats,inside,focus,people};
+return {init,plannedPlace,planTrip,departGroup,admitted,hours,farm,pawprints,apartments,unitOf,releaseUnit,rentDay,vacationLayout,readFarm,statsProfile,mapDetails,petFace,limitChips,speedLabel,card,extraSection,hud,settings,theme,tick,move,status,el,btn,page,close,thread,phone,chat,quick,retreats,inside,focus,people};
 })();
 window.LifeUI=Life;
 Life.init();

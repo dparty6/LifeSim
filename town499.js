@@ -39,16 +39,19 @@ function importTownRecords(o,town,decode,point,num){
  }
  const towns=decode(o.town||{}),hosp=decode(o.hosp||{});
  town.neighborhoods=(towns.towns||[]).map(t=>({name:String(t.name||"Town"),county:String(t.county||""),rep:num(t.rep),res:t.res||[],news:(t.news||[]).filter(Array.isArray).map(([time,text])=>({time:num(time),text:String(text)})),event:String(t.evT||""),start:num(t.evS),done:!!t.evD}));
- town.patients=(hosp.p||[]).map(pt=>({name:String(pt.n),why:String(pt.w),hospital:String(pt.h),start:num(pt.a),end:num(pt.r)}))
+ town.patients=(hosp.p||[]).map(pt=>({name:String(pt.n),why:String(pt.w),hospital:String(pt.h),crew:String(pt.c||""),start:num(pt.a),end:num(pt.r)}))
 }
 function restoreCrew(c,record,town,point,num,assigned){
  for(const r of record.crew||[]){
-  const p=town.people.find(p=>p.id===r.id);
+  const p=town.people.find(p=>p.id===r.id)||(r.id<=-1000000&&town.npcs?.find(n=>n.nid===-1000000-r.id));
   if(!p||p.getaway||assigned.has(r.id)||!Object.hasOwn(EMERG,r.service)||![1,2,3].includes(r.stage)||p.tour||p.trip)continue;
   const from=point(r.from?.[0],r.from?.[1])||p.home;
   const pos=point(r.cur?.[0],r.cur?.[1])||from;
   const rig=town.disp.rigs.find(q=>q.id===r.rig);
   const response={pid:r.id,svc:r.service,stage:r.stage,disp:num(r.time,town.minutes),rigId:rig?.id??-1,vt:rig?.type||null,aid:!!r.aid,sx:from.lng,sy:from.lat,leg:0,d:0,tries:0,pts:null,cum:null,tot:0,cx:pos.lng,cy:pos.lat};
+  if(r.stage===3&&r.hospital&&r.phase<3){
+   response.transfer={hospital:String(r.hospital),until:r.phase===2?num(r.until):null}
+  }
   if(r.stage===1){
    const remaining=(r.route||[]).slice(Math.max(0,num(r.leg)+1)).filter(v=>point(v[0],v[1])).map(([y,x])=>[x,y]);
    if(remaining.length){
@@ -150,7 +153,7 @@ function importDistrict(o,a,town,decode,point,num){
   if(!point(n.lat,n.lng))continue;
   const home=point(n.hlat,n.hlng),work=point(n.wlat,n.wlng);
   const gender=n.gender==="FEMALE"?"F":"M";
-  town.npcs.push({name:String(n.name),gender,look:look(n.look,gender),lat:n.lat,lng:n.lng,home,work,homeName:n.hname,workName:n.wname,workBiz:n.wbiz,jobTitle:n.wtitle,
+  town.npcs.push({nid:Number.isSafeInteger(n.id)&&n.id>=0?n.id:undefined,name:String(n.name),gender,look:look(n.look,gender),lat:n.lat,lng:n.lng,home,work,homeName:n.hname,workName:n.wname,workBiz:n.wbiz,jobTitle:n.wtitle,
    mode:n.mode==="CAR"?"Car":"Walk",phase:home?"home":"new",shift:n.shift>=0&&n.shift<24?n.shift:9,wait:0,doing:"Settling in"});
  }
  town.set={panel:num(a.district475?.panel),npc:town.npcs.length,rel:a.autoRel!==false,death:!!a.allowDeath};
@@ -228,9 +231,10 @@ function importCivic(o,a,town,decode,point,num){
  importTownRecords(o,town,decode,point,num);
  town.importCalls=[];const assigned=new Set();
  for(const c of a.incidents||[]){
-  if(!point(c.lat,c.lng)||!Object.hasOwn(DK,c.kind)||c.state>=2||DK[c.kind].em===false)continue;
+  if(!point(c.lat,c.lng)||!Object.hasOwn(DK,c.kind)||c.state>=2&&!c.crew?.some(r=>r.stage===3)||DK[c.kind].em===false)continue;
   town.importCalls.push({id:town.disp.nid++,kind:c.kind,x:c.lng,y:c.lat,start:town.minutes,state:0,stage:Math.max(0,Math.min(Math.floor(num(c.stage)),DK[c.kind].st.length-1)),work:Math.max(0,num(c.work)),resp:[],firstArrival:-1,aid:{}});
-  restoreCrew(town.importCalls.at(-1),c,town,point,num,assigned)
+  restoreCrew(town.importCalls.at(-1),c,town,point,num,assigned);
+  if(c.state>=2)Object.assign(town.importCalls.at(-1),{state:2,endAt:town.minutes})
  }
  const disaster=String(a.disaster||"").toLowerCase();
  if(Object.hasOwn(DISK,disaster)&&num(a.disasterEnd)>town.minutes)town.dis={kind:disaster,until:a.disasterEnd,calls:num(a.disasterCalls),boost:DISK[disaster].boost,day:Math.floor(town.minutes/1440)};
@@ -244,7 +248,23 @@ function importCivic(o,a,town,decode,point,num){
     const guests=(v.companions||[]).filter(id=>town.people.some(p=>p.id===id));
     home.plan={at:v.s,days:v.d,ids:[...new Set([v.c,...guests])],open:!!opt.open493,today:!!opt.today493,pets:town.pets.filter(q=>(opt.pets494||[]).includes(q.id)&&(q.owner===v.c||guests.includes(q.owner))).map(q=>q.id)}
    }
-  }else if(!v.companions?.length&&typeof v.dest==="string"&&v.dest)town.vacs.push({id:num(v.id),charId:v.c,startAbs:v.s,days:v.d,cost:Math.max(0,num(v.cost)),dest:v.dest});
+  }else if(typeof v.dest==="string"&&v.dest){
+   const booking={id:num(v.id),charId:v.c,startAbs:v.s,days:v.d,cost:Math.max(0,num(v.cost)),dest:v.dest};
+   const companions=[...new Set((v.companions||[]).filter(id=>id!==v.c&&town.people.some(p=>p.id===id)))];
+   const flight=flightOf(plainDest(v.dest)),host=town.people.find(p=>p.id===v.c);
+   const coord=point(opt.lat,opt.lon);
+   const ap=flight&&town.places.filter(z=>z.type==="AIRPORT").sort((a,b)=>distM(a.x,a.y,host.lng,host.lat)-distM(b.x,b.y,host.lng,host.lat))[0];
+   if(coord||flight&&ap){
+    booking.rest=!!opt.rest495;
+    booking.itinerary=Object.fromEntries(Object.entries(opt).filter(([k,z])=>/^(Visit|Eat)\d+$/.test(k)&&typeof z==="string"&&!opt["done"+k]));
+    booking.companions=companions;booking.payer=opt.payer??v.c;booking.pets=opt.pets494||[];
+    booking.flight=!!flight;booking.rent=hasRental(v.dest);booking.dest=plainDest(v.dest);
+    if(ap)booking.ap={x:ap.x,y:ap.y,name:ap.name};
+    const lodging=opt.hotel&&town.places.find(h=>h.id===opt.hotel&&h.type==="HOTEL");
+    booking.place=lodging?{name:lodging.name,id:lodging.id,x:lodging.x,y:lodging.y,hotel:true}:{x:coord?.lng??flight.lng,y:coord?.lat??flight.lat,name:String(opt.spot||flight?.name||v.dest)}
+   }else if(companions.length)continue;
+   town.vacs.push(booking)
+  }
  }
  town.campusCenters=a.collegeCenters||[];
  const known=id=>town.people.some(p=>p.id===id);

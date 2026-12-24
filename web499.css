@@ -194,3 +194,8 @@ canvas.portrait499,#map .person.sel canvas.portrait499{outline:0!important;borde
 
 .yard-window{overflow:auto;flex:1 0 min(42dvh,360px);min-height:165px;overscroll-behavior:contain;border-radius:14px;background:#bada97}
 .yard-window canvas{display:block;max-width:none;cursor:crosshair}
+
+.trip-fields{display:flex;flex-direction:column;gap:10px;min-width:0}
+.trip-fields select{display:block;min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+.trip-fields strong{padding-top:5px}
+.trip-fields label select{margin-top:5px}

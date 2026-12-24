@@ -26,9 +26,15 @@ Run `node tests/properties.cjs` with the performance test dependencies. This iso
 
 Run `node tests/properties.cjs` for the previous checks plus apartment admission and expiry, yard activities, a queued vet appointment, a blocked equipment purchase, travel and emergency restoration, local records, a dog walking job and a delivery around a simulated street corner. Check imports in an empty slot. Android data added to the importer is only available to new imports.
 
+## Web revision 14, Android Beta 0.499 catch-up
+
+Plan a group vacation from a character or the phone planner. Bring pets, split costs or pick a payer, plan daily stops and meals, and manage the group's return. Supported Android bookings carry over on import. Emergency dispatch can use NPC crews and transfer patients to a hospital.
+
+Browser tests cover a narrow-screen booking, a road break, split charges at departure, group reload and a hospital handoff. Large-town tests use a blank map style.
+
 ## Known differences to revisit
 
 - Yard art and some outdoor activities differ. Compare the remaining nested actions and apartment editing screens on real phones.
-- Named character responders resume supported calls. NPC-only crews, hospital transfers and unsupported calls may need new dispatch. Hospital and neighborhood records are imported snapshots.
+- Unsupported calls may need new dispatch. Neighborhood records are imported snapshots. Compare imported hospital timelines against Android.
 - Check in-flight travel, grouped tours and offline road routing against real devices. Tour timing is approximate. A disconnected delivery can fall back to direct travel. Local map tile files are not in the Android cloud snapshot.
 - Validate large private towns separately. Browser regression fixtures use fictional residents and synthetic roads.
