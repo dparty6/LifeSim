@@ -79,7 +79,7 @@ const CloudMenu=(()=>{
     if(!u?.id)continue;
     const key="unit-"+u.id;
     const item={key,name:String(u.name||"Apartment"),floor:num(u.floor,1),rent:Math.max(0,num(u.rent,90)),pets:u.pets!==false,
-     repair:!!u.repair,mail:num(u.mail),parcels:num(u.parcels),lastDay:num(u.lastDay,-1),deposit:Math.max(0,num(u.deposit)),arrears:Math.max(0,num(u.arrears)),next:num(u.next,Math.floor(town.minutes/1440)+7)};
+     keys:Object.fromEntries(Object.entries(u.keys||{}).filter(([k,v])=>ids.has(Number(k))&&v===true)),repair:!!u.repair,mail:num(u.mail),parcels:num(u.parcels),lastDay:num(u.lastDay,-1),deposit:Math.max(0,num(u.deposit)),arrears:Math.max(0,num(u.arrears)),next:num(u.next,Math.floor(town.minutes/1440)+7)};
     for(const field of ["payer","condo"])if(ids.has(u[field]))item[field]=u[field];
     units.push(item);
     if(!homes[key]&&Object.hasOwn(layouts,u.id)){const raw=decode(layouts[u.id]);if(raw&&hbFromJson(raw))homes[key]=raw}
@@ -177,7 +177,7 @@ const CloudMenu=(()=>{
   const town=convert(o),body=page("Import a copy",open);
   body.append(el("h3","",town.people.length+" people · "+(town.places||[]).length+" places · "+(town.pets||[]).length+" pets · "+(town.retreats||[]).length+" vacation homes"),
     el("p","",town.people.slice(0,5).map(p=>p.name).join(", ")));
-  if(!o.web)body.append(el("small","",town.npcs.length+" townspeople · "+town.rail.lines.length+" rail lines · "+town.busLines.length+" bus routes · "+town.ferry.routes.length+" ferry routes · "+town.airfields.length+" airports · "+town.sigs.list.length+" traffic lights · "+town.landmarks.length+" landmarks · "+town.rides.length+" rides · "+town.blocks492.length+" apartment buildings · "+town.importCalls.length+" pending calls"),el("p","","Your copy starts paused. Open emergency calls need fresh dispatch. Some tours, group trips, custom maps and property details stay on Android."));
+  if(!o.web)body.append(el("small","",town.npcs.length+" townspeople · "+town.rail.lines.length+" rail lines · "+town.busLines.length+" bus routes · "+town.ferry.routes.length+" ferry routes · "+town.airfields.length+" airports · "+town.sigs.list.length+" traffic lights · "+town.landmarks.length+" landmarks · "+town.rides.length+" rides · "+town.blocks492.length+" apartment buildings · "+town.importCalls.length+" pending calls"),el("p","","Your copy starts paused. Named responders can resume calls. Some crews need fresh dispatch. Group trips, some tours, map details and property actions can differ on the web."));
   if(!o.web){
    const changes=matchingLooks(town);
    if(changes.length)btn(body,"Repair appearances · "+changes.length,()=>reviewLooks(changes,false,()=>preview(o)),true);

@@ -22,9 +22,13 @@ The test uses 92 added characters, over 1,000 relationships and 18,000 synthetic
 
 Run `node tests/properties.cjs` with the performance test dependencies. This isolated fictional town covers weekly rent, unit deposits, floor copying, repairs, walks, yard placement, van payout after reload and overnight business hours. It uses a blank map and no cloud credentials.
 
+## Web revision 13, Android Beta 0.499 catch-up
+
+Run `node tests/properties.cjs` for the previous checks plus apartment admission and expiry, yard activities, a queued vet appointment, a blocked equipment purchase, travel and emergency restoration, local records, a dog walking job and a delivery around a simulated street corner. Check imports in an empty slot. Android data added to the importer is only available to new imports.
+
 ## Known differences to revisit
 
-- Yard items use a labeled grid. Match Android artwork, outdoor activities and path validation. Review apartment keys, move checks and furnishings.
-- Review pet walks and companion movement, vet queueing, equipment budgets and delivery routing on real streets.
-- Android import restores supported scheduled stays and solo trips. Open emergency calls require new dispatch. In-progress tours, custom maps, active crews and some property details still need work.
-- Verify the remaining nested menus and phone actions against Android before declaring parity.
+- Yard art and some outdoor activities differ. Compare the remaining nested actions and apartment editing screens on real phones.
+- Named character responders resume supported calls. NPC-only crews, hospital transfers and unsupported calls may need new dispatch. Hospital and neighborhood records are imported snapshots.
+- Check in-flight travel, grouped tours and offline road routing against real devices. Tour timing is approximate. A disconnected delivery can fall back to direct travel. Local map tile files are not in the Android cloud snapshot.
+- Validate large private towns separately. Browser regression fixtures use fictional residents and synthetic roads.

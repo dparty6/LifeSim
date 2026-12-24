@@ -179,7 +179,7 @@ input,select,textarea{background:var(--row);color:var(--fg);border:1px solid var
 #buildp{background:var(--bg)!important;left:8px!important;right:8px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;border-radius:16px!important;padding:12px!important;font-size:14px!important;box-shadow:0 4px 18px rgba(0,0,0,.45)}.brow{display:flex;gap:6px;align-items:center;margin-bottom:6px}.bscroll{overflow-x:auto;scrollbar-width:none}.bttl{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:500}.bdone{background:none;border:0;color:var(--acc);font-size:16px;font-weight:600;padding:8px 10px}.bchip{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:15px}.bchip.on{background:var(--card)}.bbt{flex:none;height:40px;padding:0 22px;border-radius:20px;border:0;background:var(--acc);color:var(--onacc);font-size:15px;font-weight:600}.bbt:disabled{background:color-mix(in srgb,var(--fg) 12%,transparent);color:color-mix(in srgb,var(--fg) 38%,transparent)}.bbo{flex:none;height:40px;padding:0 20px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--acc);font-size:15px}.bbo:disabled{opacity:.4}.bhint{font-size:13px;margin-top:4px;line-height:1.35}
 #buildb{position:absolute;left:10px;bottom:92px;z-index:7;width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center}#sigp,#buildp{position:absolute;left:10px;right:10px;bottom:160px;z-index:9;background:var(--card);color:var(--fg);border-radius:14px;padding:10px;font-size:13px;display:none}.veh{will-change:transform}
 .callmk{position:relative;width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid #e53935;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}.callpulse{position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(229,57,53,.6);animation:cpulse 1.2s infinite}@keyframes cpulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.4);opacity:0}}
-</style><link rel="stylesheet" href="./web499.css?rev=12">
+</style><link rel="stylesheet" href="./web499.css?rev=13">
 </head><body>
 <div id="map"></div>
 <div id="top">
@@ -1868,7 +1868,7 @@ function inHere(c){
     var v=state.retreats?.find(h=>h.key===c.retreatKey);
     return v?state.people.filter(q=>q.getaway?.id===v.id&&q.getaway.phase==="stay"):[]
   }
-  return state.people.filter(function(q){return q.home&&!q.getaway&&(!q.unitKey&&!c.unitKey||sameUnit(c,q)||distM(q.home.lng,q.home.lat,c.home.lng,c.home.lat)>45)&&q.lng!=null&&distM(q.lng,q.lat,c.home.lng,c.home.lat)<45&&!(q.trip&&state.minutes<q.trip.until)&&!q.resp&&!(q.errand&&q.route&&q.route.length)&&!q.leash&&!q.toBed&&(!q.to||distM(q.lng,q.lat,c.home.lng,c.home.lat)<45)})}
+  return state.people.filter(function(q){return q.home&&!q.getaway&&!q.yard499&&(window.LifeUI?.admitted(q)?q.run499.inside===c.unitKey:!q.run499?.door&&(c.unitKey?c.unitKey===q.unitKey:!q.unitKey||distM(q.home.lng,q.home.lat,c.home.lng,c.home.lat)>45))&&q.lng!=null&&distM(q.lng,q.lat,c.home.lng,c.home.lat)<45&&!(q.trip&&state.minutes<q.trip.until)&&!q.resp&&!(q.errand&&q.route&&q.route.length)&&!q.leash&&!q.toBed&&(!q.to||distM(q.lng,q.lat,c.home.lng,c.home.lat)<45)})}
 function openHomeInside(c){
   if(!c.home){toast(c.name+" has no home yet.");return}
   var layout=hbLayoutOf(c),levels=hbLevelsOf(c),lvMap={};
@@ -6825,6 +6825,9 @@ function needsDrain(p,sim){          // Android tickNeeds: hunger, energy and fu
 function personTick(p,dt,el){
   if(p.resp){p.phase="RESPOND";return}
   if(window.LifeUI&&LifeUI.move(p,dt))return;
+  if(p.tour?.stage==="toap"&&!p.errand&&p.doing!=="air"){
+   const ap=p.tour.ap;p.errand={kind:"air",x:ap.x,y:ap.y,name:ap.name};p.route=routeXY(p,ap.x,ap.y);p.ri=0
+  }
   if(p.stay&&!p.tour&&hotelStayTick(p))return;
   if(p.trip){if(state.minutes>=p.trip.until&&p.trip.tour){if(el)el.style.visibility="";tourLanded(p);if(p.tour)return}else if(state.minutes>=p.trip.until){p.lng=p.trip.lng;p.lat=p.trip.lat;if(p.trip.home){p.fun=100}toast(p.name+" "+p.trip.msg);if(p.trip.vac)vacReturn(p);try{var hb=blockOf(p),nx=hb.list.filter(function(i){return i.s>hb.item.s})[0];if(hb.item.k!=="HOME"&&hb.item.k!=="SLEEP")p.hold={s:hb.item.s,exp:Math.floor(state.minutes/1440)*1440+(nx?nx.s:1440)}}catch(e){}p.trip=null;p.route=null;p.errand=null;p.doing=null;if(el)el.style.visibility="";save()}else{if(el)el.style.visibility="hidden";p.phase="TRAVEL";return}}
   if(p.tour&&p.tour.full&&p.tour.stage!=="toap"&&p.tour.stage!=="fly"&&p.tour.stage!=="fly2"){if(tourStep(p))return}
@@ -9613,8 +9616,18 @@ function respStep(c,r,gm){
   markers.forEach(function(o){if(o.p===p){o.m.setLngLat([p.lng,p.lat]);o.el.style.visibility=driving?"hidden":""}});
 }
 function dispFlush(){
-  var d=ensureDisp();d.calls.forEach(function(c){c.state=3;c.gone=true;callMarkerOff(c)});d.calls=[];state.people.forEach(function(p){p.resp=null});
-  for(const c of state.importCalls||[]){d.calls.push(c);callMarker(c)}
+  var d=ensureDisp();
+  state.people.forEach(function(p){p.resp=null});
+  d.calls.push(...(state.importCalls||[]));
+  for(const c of d.calls){
+    if(c.state<2&&!CALLMK[c.id])callMarker(c);
+    for(const r of c.resp){
+      if(r.stage===4)continue;
+      const p=pById(r.pid);
+      if(!p||p.resp){r.stage=4;continue}
+      r.veh=null;p.resp={c:c.id,r};
+    }
+  }
   delete state.importCalls;
 }
 function randomCallKind2(crews){
@@ -10454,7 +10467,7 @@ document.getElementById("calb").onclick=function(){CAL.sel=Math.floor(state.minu
 function clockText(m){if(SET.h24){var hh=Math.floor(m/60)%24,mn=Math.floor(m%60);return (hh<10?"0":"")+hh+":"+(mn<10?"0":"")+mn}
   var h=Math.floor(m/60)%24,mm=Math.floor(m%60),ap=h>=12?"PM":"AM",h12=h%12||12;return h12+":"+(mm<10?"0":"")+mm+" "+ap}
 var resetting=false;
-function saveRep(k,v){return (/Mk$/.test(k)||k==="route"||k==="errand"||k==="el"||k==="ci"||(v&&typeof v==="object"&&(v._map||v instanceof Node)))?undefined:v}
+function saveRep(k,v){return (k==="veh"&&this?.svc||/Mk$/.test(k)||k==="route"||k==="errand"||k==="el"||k==="ci"||(v&&typeof v==="object"&&(v._map||v instanceof Node)))?undefined:v}
 var saveWarned=false;
 // Large imported towns have thousands of plain place records. Use the native
 // JSON fast path for them only, retaining the runtime-field filter everywhere else.
@@ -10520,5 +10533,5 @@ document.addEventListener("visibilitychange",function(){if(document.hidden)save(
 new MutationObserver(function(){var s=m.textContent;if(!s){m.style.display="none";return}
 if(typeof SET!=="undefined"&&SET.pop===false){m.style.display="none";return}
 m.style.display="block";clearTimeout(t);t=setTimeout(function(){m.style.display="none"},Math.min(12000,3500+s.length*45))}).observe(m,{childList:true,characterData:true,subtree:true});
-m.onclick=function(){m.style.display="none"}})();</script><script src="./slots499.js?rev=12"></script>
+m.onclick=function(){m.style.display="none"}})();</script><script src="./slots499.js?rev=13"></script>
 </body></html>

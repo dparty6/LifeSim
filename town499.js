@@ -1,4 +1,91 @@
 // Translate Android's per-slot files to the web simulation's live data structures.
+function resumeTour(p,c,town,point,num){
+ const t=c.tour,now=town.minutes;
+ if(!t||t.done||!point(t.la,t.lo)||!Number.isFinite(t.lv))return;
+ const road=[10,11,12].includes(t.st),stage=({0:"toap",1:"fly",2:"ride",3:"stay",4:"ride2",5:"fly2",6:"ride2",7:"fly",8:"fly2",10:"ride",11:"ride2",12:"stay"})[t.st];
+ if(!stage||!road&&t.st!==6&&(!point(t.dla,t.dlo)||!point(t.pla,t.plo)))return;
+ const pos=point(c.tourPos494?.lat,c.tourPos494?.lon);
+ const base={x:t.lo,y:t.la,name:String(t.rn||t.dest||"Vacation")};
+ const ap={x:t.dlo,y:t.dla,name:"Airport"},dp=[t.plo,t.pla];
+ const back=t.st===6||road,returnTo=back?[p.home.lng,p.home.lat]:dp;
+ const start=pos||([12,3,4,11].includes(t.st)?{lat:t.la,lng:t.lo}:t.st===2?{lat:t.pla,lng:t.plo}:p.home);
+ p.lat=start.lat;p.lng=start.lng;
+ const origMode=MODES.find(m=>m.toUpperCase()===t.mode)||p.mode;
+ const dest=String(t.dest||base.name),end=Math.max(now,t.lv)+trMins([base.x,base.y],returnTo)+Math.max(0,num(t.fm))+180;
+ p.tripDest=dest;
+ const tour=p.tour={stage,road:back,full:true,dest,base,ap,dp,t0:now,leaveAbs:t.lv,end,days:Math.max(1,Math.ceil((end-now)/1440)),origMode,origFuel:num(t.fuel,p.fuel),rental:!!t.rent,rk:String(t.rk||"park"),amuse:t.rk==="amuse"};
+ if(stage==="ride"||stage==="ride2"){
+  const from=[p.lng,p.lat],to=stage==="ride"?[base.x,base.y]:returnTo;
+  tour.leg={a:from,b:to,s:now,e:now+trMins(from,to,p),w:now,rt:0,pts:null,sf:0}
+ }else if(stage==="fly"||stage==="fly2"){
+  const to=stage==="fly"?dp:[ap.x,ap.y];
+  tour.landAt=Math.max(now+1,([7,8].includes(t.st)?now:num(t.fs,now))+Math.max(1,num(t.fm,30)));
+  p.trip={tour:1,until:tour.landAt,lng:to[0],lat:to[1],msg:"",home:false}
+ }else if(stage==="toap"){p.errand={x:ap.x,y:ap.y,kind:"air",name:ap.name}}
+}
+function importTownRecords(o,town,decode,point,num){
+ const authored=decode(o.myspots||[]),nearby=decode(o.spots||{});
+ town.mySpots=[];
+ for(const [kind,name,lat,lng] of authored)if(point(lat,lng))town.mySpots.push({kind:String(kind).toLowerCase(),name:String(name),x:lng,y:lat});
+ town.spots={};
+ for(const [key,types] of Object.entries(nearby)){
+  if(!/^-?\d+,-?\d+$/.test(key))continue;
+  const spots=town.spots[key]={};
+  for(const [type,rows] of Object.entries(types)){
+   const kind=type.toLowerCase();
+   if(["beach","mountain","lake"].includes(kind)&&Array.isArray(rows))
+    spots[kind]=rows.filter(v=>Array.isArray(v)&&point(v[1],v[2])).map(([name,lat,lng])=>[String(name),lng,lat])
+  }
+ }
+ const towns=decode(o.town||{}),hosp=decode(o.hosp||{});
+ town.neighborhoods=(towns.towns||[]).map(t=>({name:String(t.name||"Town"),county:String(t.county||""),rep:num(t.rep),res:t.res||[],news:(t.news||[]).filter(Array.isArray).map(([time,text])=>({time:num(time),text:String(text)})),event:String(t.evT||""),start:num(t.evS),done:!!t.evD}));
+ town.patients=(hosp.p||[]).map(pt=>({name:String(pt.n),why:String(pt.w),hospital:String(pt.h),start:num(pt.a),end:num(pt.r)}))
+}
+function restoreCrew(c,record,town,point,num,assigned){
+ for(const r of record.crew||[]){
+  const p=town.people.find(p=>p.id===r.id);
+  if(!p||p.getaway||assigned.has(r.id)||!Object.hasOwn(EMERG,r.service)||![1,2,3].includes(r.stage)||p.tour||p.trip)continue;
+  const from=point(r.from?.[0],r.from?.[1])||p.home;
+  const pos=point(r.cur?.[0],r.cur?.[1])||from;
+  const rig=town.disp.rigs.find(q=>q.id===r.rig);
+  const response={pid:r.id,svc:r.service,stage:r.stage,disp:num(r.time,town.minutes),rigId:rig?.id??-1,vt:rig?.type||null,aid:!!r.aid,sx:from.lng,sy:from.lat,leg:0,d:0,tries:0,pts:null,cum:null,tot:0,cx:pos.lng,cy:pos.lat};
+  if(r.stage===1){
+   const remaining=(r.route||[]).slice(Math.max(0,num(r.leg)+1)).filter(v=>point(v[0],v[1])).map(([y,x])=>[x,y]);
+   if(remaining.length){
+    response.pts=[[pos.lng,pos.lat],...remaining];
+    response.cum=polyLen(response.pts);response.tot=response.cum.at(-1)
+   }else response.failed=true
+  }
+  if(r.stage===2)c.firstArrival=num(record.first,town.minutes);
+  assigned.add(r.id);c.resp.push(response);c.state=1;p.lng=pos.lng;p.lat=pos.lat
+ }
+}
+
+
+function restoreStays(a,town,point){
+ const groups=new Map();
+ for(const [i,c] of a.characters.entries()){
+  const data=c.connected473||{},leader=data.vacationLeader??c.id;
+  if(!groups.has(leader))groups.set(leader,[]);
+  groups.get(leader).push([town.people[i],c])
+ }
+ for(const [id,group] of groups){
+  const host=group.find(([p])=>p.id===id)?.[1],plan=host?.connected473?.trip485;
+  if(!plan?.house491||!(host.away>town.minutes||plan.open493))continue;
+  const v=town.retreats?.find(h=>h.androidId===String(plan.house491.id));
+  if(!v||plan.transport>0)continue;
+  const party=group.filter(([p,c])=>p.id===id||c.away>town.minutes||plan.open493).map(([p])=>p.id);
+  const pets=town.pets.filter(q=>party.includes(q.owner)&&plan.pets494?.includes(q.id)).map(q=>q.id);
+  for(const [p,c] of group){
+   if(!party.includes(p.id))continue;
+   const pos=point(c.tourPos494?.lat,c.tourPos494?.lon);
+   if(pos)Object.assign(p,pos);
+   const arrived=distM(p.lng,p.lat,v.lng,v.lat)<45;
+   delete p.tour;delete p.trip;delete p.errand;
+   p.getaway={id:v.id,name:v.name,phase:c.tour?.st===11?"back":arrived?"stay":"out",until:host.away,open:!!plan.open493,today:!!plan.today493,days:Math.max(1,Math.ceil((host.away-town.minutes)/1440)),party,pets,imported:true}
+  }
+ }
+}
 function importDistrict(o,a,town,decode,point,num){
  const coords=s=>String(s||"").split(";").map(v=>v.split(",").map(Number))
   .filter(([lat,lon])=>point(lat,lon)).map(([lat,lon])=>[lon,lat]);
@@ -73,6 +160,8 @@ function importDistrict(o,a,town,decode,point,num){
  town.people.forEach((p,i)=>{
   const c=a.characters[i],data=c.connected473||{};
   p.atlas490=data.atlas490||{};
+  if(Number.isInteger(data.town487?.sitter))p.sitter491=data.town487.sitter;
+  resumeTour(p,c,town,point,num);
   if(c.away>town.minutes&&Number.isFinite(c.away)&&!c.tour){
    p.trip={until:c.away,...p.home,msg:"is back home",home:true};
    p.tripDest=String(c.tripDest||c.awayLabel||"Away")
@@ -94,6 +183,7 @@ function importDistrict(o,a,town,decode,point,num){
   if(c.unit492)p.unitKey="unit-"+String(c.unit492);
   LifeUI.readFarm(town,p,a.district475?.homes?.[c.unit492||hbKey(p)]);
  });
+ restoreStays(a,town,point);
 }
 
 // Android stores paths as alternating latitude and longitude values, while
@@ -135,10 +225,12 @@ function importCivic(o,a,town,decode,point,num){
  town.disp={rigs,calls:[],auto:a.autoDispatch!==false,handled:num(a.handled),missed:num(a.missed),resp:num(a.respTotal),
   hist:a.callLog||[],ledger:a.ledger||[],eq:{FIRE:0,POLICE:0,EMS:0,...a.equip},nid:Math.max(num(a.rigSeq,1),...rigs.map(r=>num(r.id)+1)),
   stlv:a.stationLvl||{},scalls:Object.fromEntries(entries.map(([k,v])=>[k,[v.n,v.m]])),slog:Object.fromEntries(entries.map(([k,v])=>[k,v.log||[]]))};
- town.importCalls=[];
+ importTownRecords(o,town,decode,point,num);
+ town.importCalls=[];const assigned=new Set();
  for(const c of a.incidents||[]){
   if(!point(c.lat,c.lng)||!Object.hasOwn(DK,c.kind)||c.state>=2||DK[c.kind].em===false)continue;
-  town.importCalls.push({id:town.disp.nid++,kind:c.kind,x:c.lng,y:c.lat,start:town.minutes,state:0,stage:Math.max(0,Math.min(Math.floor(num(c.stage)),DK[c.kind].st.length-1)),work:Math.max(0,num(c.work)),resp:[],firstArrival:-1,aid:{}})
+  town.importCalls.push({id:town.disp.nid++,kind:c.kind,x:c.lng,y:c.lat,start:town.minutes,state:0,stage:Math.max(0,Math.min(Math.floor(num(c.stage)),DK[c.kind].st.length-1)),work:Math.max(0,num(c.work)),resp:[],firstArrival:-1,aid:{}});
+  restoreCrew(town.importCalls.at(-1),c,town,point,num,assigned)
  }
  const disaster=String(a.disaster||"").toLowerCase();
  if(Object.hasOwn(DISK,disaster)&&num(a.disasterEnd)>town.minutes)town.dis={kind:disaster,until:a.disasterEnd,calls:num(a.disasterCalls),boost:DISK[disaster].boost,day:Math.floor(town.minutes/1440)};
