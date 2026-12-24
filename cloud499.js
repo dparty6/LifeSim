@@ -76,36 +76,49 @@ const CloudMenu=(()=>{
   return town;
  }
  const slotKey=TownSlots.key;
+ const freeSlot=()=>[1,2,3,4,5,6].find(n=>n!==SLOT&&!localStorage.getItem(slotKey(n)));
+ async function playCopy(town,n){
+  if(!n||localStorage.getItem(slotKey(n)))throw Error("No empty slot available. Your current town has been kept.");
+  town.set={palette:SET.palette,theme:SET.theme,h24:SET.h24,...town.set};
+  save();await TownSlots.flush();
+  await TownSlots.install(n,JSON.stringify(town));
+  localStorage.setItem("lifesim-slot",String(n));
+  try{sessionStorage.setItem("loadedCopy",String(n))}catch{}
+  const url=new URL(location.href);url.searchParams.delete("cloud");url.searchParams.set("town",String(n));
+  resetting=true;location.replace(url.href);
+ }
  function preview(o){
   const town=convert(o),body=page("Import a copy",open);
   body.append(el("h3","",town.people.length+" people · "+(town.places||[]).length+" places · "+(town.pets||[]).length+" pets · "+(town.retreats||[]).length+" vacation homes"),
     el("p","",town.people.slice(0,5).map(p=>p.name).join(", ")));
   if(!o.web)body.append(el("small","",town.npcs.length+" townspeople · "+town.rail.lines.length+" rail lines · "+town.busLines.length+" bus routes · "+town.ferry.routes.length+" ferry routes · "+town.airfields.length+" airports · "+town.sigs.list.length+" traffic lights · "+town.landmarks.length+" landmarks · "+town.rides.length+" rides"),el("p","","Your copy starts paused at home. Active trips, incidents, custom maps, some property details and unsupported progress stay on Android."));
-  town.set={palette:SET.palette,theme:SET.theme,h24:SET.h24,...town.set};
-  const raw=JSON.stringify(town);
   body.append(el("small","","Choose a web slot below to finish importing and open this town. Your current slot stays intact."));
   let count=0;
   for(const n of [1,2,3,4,5,6])if((n<=3||!count)&&n!==SLOT&&!localStorage.getItem(slotKey(n))){
    count++;const activate=btn(body,"Import into web slot "+n,async()=>{
     activate.textContent="Saving and opening slot "+n+"…";for(const x of body.querySelectorAll("button"))x.disabled=true;
     try{
-     if(localStorage.getItem(slotKey(n)))throw Error("Slot is now occupied.");
-     save();await TownSlots.flush();await TownSlots.install(n,raw);localStorage.setItem("lifesim-slot",String(n));
-     try{sessionStorage.setItem("loadedCopy",String(n))}catch{}
-     resetting=true;location.reload();
+     await playCopy(town,n);
     }catch(e){resetting=false;activate.textContent="Import into web slot "+n;for(const x of body.querySelectorAll("button"))x.disabled=false;activate.after(el("p","","Could not import. "+e.message))}
    },true)
   }
   if(!count)body.append(el("p","","No empty slot. Export a backup before resetting a spare slot in Settings."));
  }
- let auth,lib,starting,user;
+ let auth,lib,starting,user,accountView;
  async function ready(){
   if(!starting)starting=(async()=>{
    const base="https://www.gstatic.com/firebasejs/11.10.0/";
    const [core,authLib]=await Promise.all([import(base+"firebase-app.js"),import(base+"firebase-auth.js")]);
    lib=authLib;
    const app=core.initializeApp(window.lifeFirebase);
-   auth=lib.initializeAuth(app,{persistence:lib.inMemoryPersistence,popupRedirectResolver:lib.browserPopupRedirectResolver});
+   auth=lib.initializeAuth(app,{persistence:[lib.indexedDBLocalPersistence,lib.browserLocalPersistence],popupRedirectResolver:lib.browserPopupRedirectResolver});
+   await auth.authStateReady();
+   user=auth.currentUser;
+   lib.onAuthStateChanged(auth,current=>{
+    const changed=user?.uid!==current?.uid;
+    user=current;
+    if(changed&&accountView?.isConnected&&accountView.closest("dialog")?.open)open();
+   });
   })();
   return starting;
  }
@@ -157,11 +170,24 @@ const CloudMenu=(()=>{
   await api(":commit",uid,{writes});
  }
  function open(){
-  const b=page("Cloud saves"),status=el("small"),actions=el("div","life-row");
-  b.append(el("p","","Import an Android town or back up this web slot. Manual web backups store a copy of your town in Firebase under your Google account. Google sign-in lasts until you sign out or reload."),actions,status);
+  const b=page("Cloud saves"),status=el("small"),actions=el("div","life-row");accountView=b;
+  b.append(el("p","","Import an Android town or back up this web slot. Manual web backups store a copy of your town in Firebase under your Google account. You stay signed in on this browser. Sign out on shared devices."),actions,status);
   const file=el("input");file.type="file";file.accept=".json,application/json";file.hidden=true;
   file.onchange=async()=>{try{if(file.files[0])preview(JSON.parse(await file.files[0].text()))}catch(e){status.textContent="Couldn’t import. "+e.message}file.value=""};
   btn(actions,"Import backup file",()=>file.click());b.append(file);
+  const slots=el("details"),summary=el("summary","","On this browser · playing slot "+SLOT+" · "+state.people.length+" people");
+  slots.append(summary);
+  for(let n=1;n<=6;n++)if(n===SLOT||localStorage.getItem(slotKey(n))){
+   btn(slots,n===SLOT?"Show my main character":"Open saved web slot "+n,async()=>{
+    if(n===SLOT){const person=personById(state.mainId)||state.people[0];if(person)Life.focus(person);return}
+    try{
+     save();await TownSlots.flush();
+     if(!localStorage.getItem(slotKey(n)))throw Error("Slot no longer available.");
+     localStorage.setItem("lifesim-slot",String(n));resetting=true;location.reload()
+    }catch(e){resetting=false;status.textContent=e.message}
+   });
+  }
+  b.append(slots);
   if(!window.lifeFirebase){status.textContent="Google sign-in is awaiting web configuration. You can import an Android or web backup file now.";return}
   async function run(action,notice=status){
    status.textContent="Working…";
@@ -172,14 +198,19 @@ const CloudMenu=(()=>{
   if(!user){
    const sign=btn(actions,"Sign in with Google",()=>run(async()=>{
     const credential=await lib.signInWithPopup(auth,new lib.GoogleAuthProvider());
-    user=credential.user;if(b.isConnected)open();
+    user=credential.user;if(b.isConnected&&b.closest("dialog")?.open)open();
    }),true);
-   sign.disabled=true;ready().then(()=>sign.disabled=false).catch(()=>{starting=null;status.textContent="Sign-in could not load. Check your internet connection."});
+   sign.disabled=true;sign.hidden=true;status.textContent="Restoring Google sign-in…";
+   ready().then(()=>{
+    if(!b.isConnected||!b.closest("dialog")?.open)return;
+    if(user){open();return}
+    sign.hidden=false;sign.disabled=false;status.textContent="";
+   }).catch(()=>{starting=null;status.textContent="Sign-in could not load. Check your internet connection."});
    return;
   }
   const uid=user.uid;
-  b.append(el("small","","Currently playing web slot "+SLOT+" · "+state.people.length+" people. Android import opens a preview first."));
-  btn(actions,"Sign out",()=>run(async()=>{await lib.signOut(auth);user=null;open()}));
+  b.append(el("small","","Currently playing web slot "+SLOT+" · "+state.people.length+" people. Load & play opens a separate copy. Your current town stays saved."));
+  btn(actions,"Sign out",()=>run(async()=>{await lib.signOut(auth);user=null;if(b.isConnected)open()}));
   status.textContent=user.email;
   for(const kind of ["s","w"]){
    b.append(el("h3","",kind==="s"?"Android · import only":"Web · manual backups"));
@@ -188,13 +219,19 @@ const CloudMenu=(()=>{
     const detail=el("small","","Checking…");b.append(detail);
     api(path(uid,key),uid).then(meta=>detail.textContent=meta?"Saved "+new Date(meta.updateTime).toLocaleString()+" · "+(meta.fields.preview?.stringValue||meta.fields.n.integerValue+" parts"):"Empty").catch(()=>detail.textContent="Could not check this slot.");
     const notice=el("strong");notice.setAttribute("role","status");row.after(notice);
-    btn(row,"Import slot "+i,()=>run(async()=>{
+    const download=play=>run(async()=>{
      const progress=text=>{notice.textContent=text;notice.scrollIntoView({block:"nearest"})};
      progress("Checking "+(kind==="s"?"Android":"web")+" slot "+i+"…");
      const o=await read(uid,key,progress);
      progress("Loading characters…");
-     if(b.isConnected)preview(o);
-    },notice));
+     if(!b.isConnected||!b.closest("dialog")?.open||user?.uid!==uid)return;
+     if(!play){preview(o);return}
+     const town=convert(o),n=freeSlot();
+     progress("Opening "+town.people.length+" people on the map…");
+     await playCopy(town,n);
+    },notice);
+    if(kind==="s")btn(row,"Load & play · "+i,()=>download(true),true);
+    btn(row,kind==="s"?"Preview slot "+i:"Import slot "+i,()=>download(false));
     if(kind==="w")btn(row,"Back up here",()=>run(async()=>{
      const meta=await api(path(uid,key),uid);
      if(!b.isConnected)return;
@@ -212,8 +249,16 @@ const CloudMenu=(()=>{
   if(sessionStorage.getItem("loadedCopy")===String(SLOT)){
    sessionStorage.removeItem("loadedCopy");
    const main=personById(state.mainId)||state.people[0];
-   if(main)Life.focus(main);
-   toast("Opened web slot "+SLOT+" · "+state.people.length+" people");
+   if(main){
+    map.resize();
+    map.jumpTo({center:[main.lng,main.lat],zoom:14});
+    layoutPeople();buildChips();
+    if(map.isStyleLoaded())refreshPlaces();
+    // A wide first view shows the neighborhood as well as the selected household.
+    const hud=document.getElementById("mainHUD");
+    if(hud)hud.title="Web slot "+SLOT;
+   }
+   const loaded=()=>toast("Opened web slot "+SLOT+" · "+state.people.length+" people · "+(state.speed?"Playing":"Paused"));if(map.loaded())loaded();else map.once("load",loaded);
   }
  }catch{}
  if(new URLSearchParams(location.search).get("cloud")==="1"){
