@@ -308,7 +308,7 @@ function inside(p){
  close();
  const v=p.getaway&&state.retreats?.find(h=>h.id===p.getaway.id);
  if(v&&p.getaway.phase==="stay")return openHomeInside(house(p,v));
- const resident=state.people.find(q=>q.home&&distM(q.home.lng,q.home.lat,p.lng,p.lat)<25);
+ const resident=p.home&&distM(p.home.lng,p.home.lat,p.lng,p.lat)<25?p:state.people.find(q=>q.home&&distM(q.home.lng,q.home.lat,p.lng,p.lat)<25);
  const z=state.places.filter(q=>piHas(q)&&distM(q.x,q.y,p.lng,p.lat)<45).sort((a,b)=>distM(a.x,a.y,p.lng,p.lat)-distM(b.x,b.y,p.lng,p.lat))[0];
  if(z&&(!resident||p.phase==="work"||p.phase==="visit"))return insideOpen(z);
  if(resident)return openHomeInside(resident);
@@ -340,7 +340,10 @@ function move(p,dt){
  return true;
 }
 function status(p){
- if(p.getaway)return ({out:"Going to ",stay:"Staying at ",back:"Heading home from "})[p.getaway.phase]+p.getaway.name;
+ if(p.getaway){
+   const others=(p.getaway.party||[]).filter(id=>id!==p.id).map(id=>personById(id)).filter(a=>a?.getaway?.id===p.getaway.id&&a.getaway.phase===p.getaway.phase);
+   return ({out:"Going to ",stay:"Staying at ",back:"Heading home from "})[p.getaway.phase]+p.getaway.name+(others.length?" with "+others.map(a=>a.name).join(", "):"");
+  }
  if(p.homeTask)return !p.homeTask.end?"Heading home":({Eat:"Eating",Rest:"Resting",Play:"Playing",Sleep:"Sleeping",Relax:"Relaxing","Watch TV":"Watching TV","Play games":"Playing games"})[p.homeTask.name]||p.homeTask.name;
 }
 const phoneApps={Messages:"loveletter",Contacts:"people",Calls:"phone",Feed:"news",Town:"city",Planner:"clipboard",Life:"family",Homes:"home",Order:"town_food",Romance:"heart",Pets:"paw",Calendar:"calendar",Bank:"purse",Gallery:"picture",Journal:"book",Autonomy:"gear",Music:"town_music_venue",Transit:"train"};
@@ -1093,36 +1096,137 @@ function house(p,v){
  for(const key of ["money","debtDays"])Object.defineProperty(proxy,key,{get:()=>p[key],set:x=>p[key]=x});
  return proxy;
 }
-function retreats(p){
- const body=page("Vacation homes",()=>phone(p));
- body.append(el("p","","Adults can buy a cabin. Center the map on the exact location before buying. Stays and driving are free. Food is separate."));
- btn(body,"Buy at map center · Cabin · $1,200",()=>{
-  const {lat,lng}=map.getCenter();
-  const deal=page("Buy a vacation home",()=>retreats(p)),name=el("input");
-  name.placeholder="Property name";name.maxLength=42;
-  deal.append(el("p","",lat.toFixed(5)+", "+lng.toFixed(5)+" · Available "+money(p.money)),name);
-  btn(deal,"Confirm purchase · $1,200",()=>{
-   if(p.money<1200||p.age<18)return;
-   const owned=(state.retreats||[]).filter(v=>v.owner===p.id);
-   if(owned.length>=12||owned.some(v=>distM(v.lng,v.lat,lng,lat)<5)){
-    deal.append(el("p","","You already own this site or have reached the limit of 12 vacation homes."));return;
-   }
-   const id=crypto.randomUUID();(state.retreats??=[]).push({id,key:"vac-"+id,owner:p.id,lat,lng,name:name.value.trim()||"Vacation home"});
-   p.money-=1200;save();pins();retreats(p)
-  },true).disabled=p.money<1200||p.age<18;
+const plans=[["Cabin",1200],["Cottage",2600],["Villa",4800]];
+function vacationLayout(price){
+ const l=hbStarter(),x=HG.OX+16,y=HG.OY;
+ l.furn.find(f=>f.type==="bed_s").type="bed_d";
+ for(const [cost,start,end] of [[2600,0,6],[4800,6,11]]){
+  if(price<cost)break;
+  hbAddRoom(l,0,x,y+start,x+6,y+end);
+  l.furn.push(newFurn("bed_d",x+1,y+start+1,0));
+ }
+ layAssign(l);return l
+}
+function purchase(p){
+ const b=page("Buy a vacation home",()=>retreats(p)),name=el("input"),center=map.getCenter();
+ let index=0;
+ name.placeholder="Property name";name.maxLength=42;
+ b.append(el("small","","Available "+money(p.money)),name);
+ const options=el("div"),info=el("p");
+ b.append(options,info);
+ function field(label,value){
+  const wrap=el("label","",label+" "),input=el("input");
+  input.type="number";input.step="any";input.value=value.toFixed(6);
+  wrap.append(input);b.append(wrap);return input
+ }
+ const lat=field("Latitude",center.lat),lng=field("Longitude",center.lng);
+ const moves=row(b);
+ for(const [label,y,x] of [["North",1,0],["South",-1,0],["West",0,-1],["East",0,1]]){
+  btn(moves,label,()=>{
+   lat.value=(+lat.value+y*5/111320).toFixed(6);
+   lng.value=(+lng.value+x*5/(111320*Math.cos(+lat.value*Math.PI/180))).toFixed(6);
+   preview()
+  });
+ }
+ btn(b,"Use map center",()=>{lat.value=center.lat;lng.value=center.lng;preview()});
+ b.append(el("small","","Each step moves the site about 5 m. Check the pin before buying."));
+ const warn=el("p");b.append(warn);
+ const pin=new maplibregl.Marker().setLngLat(center).addTo(map);
+ const dialog=b.closest("dialog");
+ let camera;
+ function restore(){
+  if(!camera)return;
+  dialog.classList.remove("site-preview");
+  map.jumpTo(camera);following=camera.follow;camera=null
+ }
+ const site=btn(b,"Preview site",()=>{
+  if(camera){restore();site.textContent="Preview site";return}
+  if(!preview())return;
+  camera={center:map.getCenter(),zoom:map.getZoom(),follow:following};
+  following=null;map.jumpTo({center:[+lng.value,+lat.value],zoom:18});
+  dialog.classList.add("site-preview");site.textContent="Back to purchase"
  });
+ site.classList.add("site-control");
+ const watch=new MutationObserver(()=>{if(!b.isConnected||!dialog.open){restore();pin.remove();watch.disconnect()}});
+ watch.observe(dialog,{childList:true,subtree:true,attributes:true,attributeFilter:["open"]});
+ const confirm=btn(b,"Confirm purchase",()=>{
+  if(!preview())return;
+  const [kind,price]=plans[index],id=crypto.randomUUID();
+  const v={id,key:"vac-"+id,owner:p.id,lat:+lat.value,lng:+lng.value,name:name.value.trim()||kind,price,food:0};
+  (state.retreats??=[]).push(v);
+  (state.homes??={})[v.key]=hbToJson(vacationLayout(price));
+  p.money-=price;pin.remove();save();pins();retreats(p)
+ },true);
+ function preview(){
+  const y=lat.valueAsNumber,x=lng.valueAsNumber,price=plans[index][1];
+  const owned=(state.retreats||[]).filter(v=>v.owner===p.id);
+  const valid=Math.abs(y)<=85&&Math.abs(x)<=180;
+  if(valid)pin.setLngLat([x,y]);
+  warn.textContent=!valid?"Check both coordinates.":p.age<18?"Choose an adult.":p.money<price?"Insufficient funds.":owned.length>=12?"You already own 12 vacation homes.":owned.some(v=>distM(v.lng,v.lat,x,y)<5)?"You already own this site.":"";
+  confirm.textContent="Confirm purchase · "+money(price);
+  site.disabled=!!warn.textContent;confirm.disabled=!!warn.textContent;return !confirm.disabled
+ }
+ lat.oninput=lng.oninput=preview;
+ function draw(){
+  options.replaceChildren();
+  const r=row(options);
+  plans.forEach(([kind,price],i)=>btn(r,kind+" · "+money(price),()=>{index=i;draw()},i===index));
+  info.textContent=(index+1)+" bedroom"+(index?"s":"")+" · "+(index+4)+" rooms";
+  preview()
+ }
+ draw()
+}
+function supplies(p,v){
+ const b=page(v.name,()=>retreats(p));
+ const here=()=>p.getaway?.id===v.id&&p.getaway.phase==="stay";
+ function refresh(){save();supplies(p,v)}
+ function buy(label,key,count,cost){
+  btn(b,label,()=>{if(p.money<cost)return;p.money-=cost;v[key]=(v[key]||0)+count;refresh()}).disabled=p.money<cost
+ }
+ b.append(el("h3","","Supplies · "+money(p.money)),el("p","","Pantry · "+(v.food||0)+" portions"));
+ buy("Order groceries · $12 for 4","food",4,12);
+ btn(b,"Cook a meal",()=>{if(here()&&v.food>0){v.food--;p.hunger=100;refresh()}}).disabled=!here()||!(v.food>0);
+ const guests=()=>state.pets.filter(a=>p.getaway?.pets?.includes(a.id)&&personById(a.owner)?.getaway?.phase==="stay"&&personById(a.owner).getaway.id===v.id);
+ for(const k of ["Spare clothes","Pet supplies"]){
+  if(!v[k])buy(k+" · Buy 3 for $8",k,3,8);
+  else btn(b,k+" · Use 1 of "+v[k],()=>{
+   if(!here()||!v[k])return;
+   if(k==="Spare clothes")p.hygiene=100;
+   else {const pets=guests();if(!pets.length)return;for(const a of pets)a.hunger=1}
+   v[k]--;refresh()
+  }).disabled=!here()||(k==="Pet supplies"&&!guests().length)
+ }
+ if(!here())b.append(el("small","","Start a stay to use these supplies."));
+ b.append(el("h3","","Favorite view"));
+ choices(b,["Water","Street","Garden","Sunset"],v.view||"Water",x=>{v.view=x;refresh()})
+}
+function retreats(p){
+ const body=page("Vacation homes",()=>phone(p,false,"Homes"));
+ body.append(el("p","","Choose a cabin, cottage or villa. Owner stays and driving are free. Buy supplies as needed."));
+ btn(body,"Buy at map center · From $1,200",()=>purchase(p));
+ const visiting=state.retreats?.find(v=>v.id===p.getaway?.id&&v.owner!==p.id);
+ if(visiting){
+  body.append(el("h3","",status(p)));
+  if(p.getaway.phase==="stay")btn(body,"Inside",()=>{close();openHomeInside(house(p,visiting))});
+  if(p.getaway.phase!=="back")btn(body,"Return home",()=>{if(p.getaway?.id===visiting.id)p.getaway.phase="back";save();close()})
+ }
+
  for(const v of state.retreats||[]){
   if(v.owner!==p.id)continue;
   body.append(el("h3","",v.name),el("small","",v.lat.toFixed(5)+", "+v.lng.toFixed(5)));
   const row=el("div","life-row");body.append(row);
+  btn(row,"Supplies",()=>supplies(p,v));
   btn(row,"Locate",()=>{close();following=null;map.flyTo({center:[v.lng,v.lat],zoom:17})});
   btn(row,"Renovate",()=>{close();openHomeBuild(house(p,v))});
   btn(row,"Inside",()=>{close();openHomeInside(house(p,v))});
   if(v.plan){
-   body.append(el("p","","Leaves "+dateText(v.plan.at)+" · "+clockText(v.plan.at)));
+   body.append(el("p","","Leaves "+dateText(v.plan.at)+" · "+clockText(v.plan.at)+" · "+duration(v.plan)+" · "+v.plan.ids.map(id=>personById(id)?.name).filter(Boolean).join(", ")));
    btn(row,"Cancel stay",()=>{delete v.plan;save();retreats(p)});
-  }else if(p.getaway?.id===v.id)btn(row,"Return together",()=>{for(const a of state.people)if(a.getaway?.id===v.id)a.getaway.phase="back";save();close()});
-  else btn(row,"Stay",()=>book(p,v),true);
+  }else if(p.getaway?.id===v.id){
+   body.append(el("p","",status(p)+" · "+duration(p.getaway)));
+   if(p.getaway.phase!=="back")btn(row,"Return together",()=>{for(const a of state.people)if(a.getaway?.id===v.id)a.getaway.phase="back";save();close()});
+  }else if(!state.people.some(q=>q.getaway?.id===v.id))btn(row,"Stay",()=>book(p,v),true);
+  else body.append(el("small","","Guests are returning home."));
  }
 }
 const shown=new Map();
@@ -1136,21 +1240,46 @@ function pins(){
  }
  for(const [id,m] of shown)if(!state.retreats?.some(v=>v.id===id&&personById(v.owner))){m.remove();shown.delete(id)}
 }
+function duration(plan){
+ return plan.open?"Until I leave":plan.today?"Today":plan.days+" night"+(plan.days===1?"":"s")
+}
 function book(p,v){
  const b=page(v.name,()=>retreats(p)),when=el("select"),days=el("select"),ids=[p.id],pets=[];
  ["Now","In one hour","Tomorrow at 8 AM"].forEach((s,i)=>when.add(new Option(s,i)));
- for(let i=1;i<=7;i++)days.add(new Option(i+" night"+(i>1?"s":""),i));
+ for(let i=1;i<=14;i++)days.add(new Option(i+" night"+(i>1?"s":""),i));
+ days.add(new Option("Today","today"));days.add(new Option("Until I leave","open"));
+ when.setAttribute("aria-label","Departure");days.setAttribute("aria-label","Length of stay");
+ days.onchange=()=>{when.disabled=days.value==="today";if(when.disabled)when.value="0"};
  b.append(el("h3","","Free owner stay"),when,days,el("h3","","Bring someone"));
- function check(a,arr){const label=el("label"),box=el("input");box.type="checkbox";label.append(box,document.createTextNode(" "+a.name));b.append(label);box.onchange=()=>box.checked?arr.push(a.id):arr.splice(arr.indexOf(a.id),1)}
- contacts(p).forEach(a=>check(a,ids));
- b.append(el("h3","","Pets"),el("small","","Pets staying home are automatically cared for."));
- (state.pets||[]).filter(a=>a.owner===p.id).forEach(a=>check(a,pets));
+ const animals=el("div","life-content");animals.style.flex="none";animals.style.overflow="visible";
+ function check(parent,a,arr,text){
+  const label=el("label"),box=el("input");box.type="checkbox";box.checked=arr.includes(a.id);
+  label.append(box,document.createTextNode(" "+text));parent.append(label);
+  box.onchange=()=>{
+   if(box.checked)arr.push(a.id);else arr.splice(arr.indexOf(a.id),1);
+   if(arr===ids)drawPets()
+  }
+ }
+ function drawPets(){
+  const eligible=(state.pets||[]).filter(a=>ids.includes(a.owner));
+  for(let i=pets.length-1;i>=0;i--)if(!eligible.some(a=>a.id===pets[i]))pets.splice(i,1);
+  animals.replaceChildren();
+  eligible.forEach(a=>check(animals,a,pets,a.name+" · "+personById(a.owner).name))
+ }
+ contacts(p).forEach(a=>check(b,a,ids,a.name));
+ b.append(el("h3","","Pets"),el("small","","Pets staying home are automatically cared for."),animals);
+ drawPets();
+ const msg=el("p");b.append(msg);
  btn(b,"Book free stay",()=>{
+  if(v.plan||ids.some(id=>personById(id)?.getaway)){
+   msg.textContent="Someone is already on a stay. Wait for their return or change your guests.";return
+  }
   const now=localAt(p.lat,p.lng);
   const at=state.minutes+[0,60,(Math.floor(now/1440)+1)*1440+480-now][+when.value];
-  v.plan={at,days:+days.value,ids,pets};save();retreats(p)
+  v.plan={at,days:Number(days.value)||1,today:days.value==="today",open:days.value==="open",ids,pets};save();retreats(p)
  },true)
 }
+
 function departures(){
  for(const v of state.retreats||[]){
   const plan=v.plan;if(!plan||state.minutes<plan.at)continue;
@@ -1161,7 +1290,7 @@ function departures(){
   }
   for(const p of party){
    delete p.homeTask;p.route=p.doing=p.errand=null;p.asleep=p.toBed=false;
-   p.getaway={id:v.id,name:v.name,phase:"out",days:plan.days,pets:plan.pets};
+   p.getaway={id:v.id,name:v.name,phase:"out",days:plan.days,pets:plan.pets,open:plan.open,today:plan.today,party:plan.ids};
   }
   toast("Leaving for "+v.name);save()
  }
@@ -1170,10 +1299,16 @@ function travel(p,dt){
  const g=p.getaway,v=state.retreats?.find(h=>h.id===g.id);
  if(!v||!p.home){delete p.getaway;return false}
  if(g.phase==="out"&&walkTo(p,dt,v.lng,v.lat,"stay"+v.id)){
-  g.phase="stay";g.until=state.minutes+g.days*1440;p.fun=100;
+  g.phase="stay";p.fun=100;
+  if(!g.open){
+   const party=state.people.filter(a=>a.getaway?.id===v.id);
+   const local=localAt(v.lat,v.lng);
+   const end=state.minutes+(g.today?1440-((local%1440+1440)%1440):g.days*1440);
+   for(const a of party)if(a.getaway.phase==="stay")a.getaway.until=end
+  }
  }
  if(g.phase==="stay"){
-  if(state.minutes>=g.until)g.phase="back";
+  if(!g.open&&state.minutes>=g.until&&!state.people.some(a=>a.getaway?.id===g.id&&a.getaway.phase==="out"))g.phase="back";
   else if(blockOf(p).k==="SLEEP")p.energy=Math.min(100,p.energy+dt/5);
  }
  if(g.phase==="back"&&walkHome(p,dt)){delete p.getaway;p.route=null;save()}
@@ -1328,7 +1463,7 @@ function init(){
  stat.onkeydown=e=>{if(e.key==="Enter")stat.click()};toggle();
  $("everyone").onclick=people;theme();hud();pins();toolbar();window.addEventListener('resize',toolbar);
 }
-return {init,readFarm,statsProfile,mapDetails,petFace,limitChips,speedLabel,card,extraSection,hud,settings,theme,tick,move,status,el,btn,page,close,thread,phone,chat,quick,retreats,inside,focus,people};
+return {init,vacationLayout,readFarm,statsProfile,mapDetails,petFace,limitChips,speedLabel,card,extraSection,hud,settings,theme,tick,move,status,el,btn,page,close,thread,phone,chat,quick,retreats,inside,focus,people};
 })();
 window.LifeUI=Life;
 Life.init();

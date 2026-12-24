@@ -179,7 +179,7 @@ input,select,textarea{background:var(--row);color:var(--fg);border:1px solid var
 #buildp{background:var(--bg)!important;left:8px!important;right:8px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;border-radius:16px!important;padding:12px!important;font-size:14px!important;box-shadow:0 4px 18px rgba(0,0,0,.45)}.brow{display:flex;gap:6px;align-items:center;margin-bottom:6px}.bscroll{overflow-x:auto;scrollbar-width:none}.bttl{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:500}.bdone{background:none;border:0;color:var(--acc);font-size:16px;font-weight:600;padding:8px 10px}.bchip{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:15px}.bchip.on{background:var(--card)}.bbt{flex:none;height:40px;padding:0 22px;border-radius:20px;border:0;background:var(--acc);color:var(--onacc);font-size:15px;font-weight:600}.bbt:disabled{background:color-mix(in srgb,var(--fg) 12%,transparent);color:color-mix(in srgb,var(--fg) 38%,transparent)}.bbo{flex:none;height:40px;padding:0 20px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--acc);font-size:15px}.bbo:disabled{opacity:.4}.bhint{font-size:13px;margin-top:4px;line-height:1.35}
 #buildb{position:absolute;left:10px;bottom:92px;z-index:7;width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center}#sigp,#buildp{position:absolute;left:10px;right:10px;bottom:160px;z-index:9;background:var(--card);color:var(--fg);border-radius:14px;padding:10px;font-size:13px;display:none}.veh{will-change:transform}
 .callmk{position:relative;width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid #e53935;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}.callpulse{position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(229,57,53,.6);animation:cpulse 1.2s infinite}@keyframes cpulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.4);opacity:0}}
-</style><link rel="stylesheet" href="./web499.css?rev=9">
+</style><link rel="stylesheet" href="./web499.css?rev=10">
 </head><body>
 <div id="map"></div>
 <div id="top">
@@ -1426,7 +1426,8 @@ function hbClose(){var w=document.getElementById("hbwrap");if(w)w.style.display=
 function hbLay(){return hbLevelLayout(HBU.p,HBU.level)}
 function hbChanged(){hbSave(HBU.p);hbRender();hbTop();hbCtl();hbFloorBar();try{if(selected===HBU.p)renderCard()}catch(e){}}
 function hbMsg(t){HBU.msg=t;hbCtl()}
-function hbResidents(p){return state.people.filter(function(q){return q.home&&p.home&&distM(q.home.lng,q.home.lat,p.home.lng,p.home.lat)<25}).sort(function(a,b){return a.id-b.id})}
+function sameUnit(p,q){return !(p.unitKey||q.unitKey||p.retreatKey||q.retreatKey)||hbKey(p)===hbKey(q)}
+function hbResidents(p){return state.people.filter(function(q){return q.home&&p.home&&sameUnit(p,q)&&distM(q.home.lng,q.home.lat,p.home.lng,p.home.lat)<25}).sort(function(a,b){return a.id-b.id})}
 function hbTop(){
   var U=HBU,p=U.p,lv=hbLevelsOf(p),res=hbResidents(p).length,beds=hbBedCount(hbLayoutOf(p));
   document.getElementById("hbtop").innerHTML='<div style="flex:1;min-width:0"><div class="t" style="font-size:16px">Build mode: '+escapeHtml(p.homeName||"Home")+(lv.length>1?" (floor "+hbLevelLabel(U.level)+")":"")+'</div><div class="s">'+escapeHtml(p.name)+' pays  •  '+(hbFree()?"free building":money(p.money))+'  •  '+res+' live here, '+beds+' sleeping spot'+(beds===1?"":"s")+'</div></div><button class="ob" data-a="addroom">+ Room</button><button class="ob on" data-a="done">Done</button>';
@@ -1859,7 +1860,11 @@ function inPetThink(w,layout,plan,solid,people,pets,hour){
 var IN_MEM={};
 var PETCOL={DOG:"#8D6E63",CAT:"#FB8C00",RABBIT:"#EC407A",BIRD:"#29B6F6"};
 function inHere(c){
-  return state.people.filter(function(q){return q.home&&q.lng!=null&&distM(q.lng,q.lat,c.home.lng,c.home.lat)<45&&!(q.trip&&state.minutes<q.trip.until)&&!q.resp&&!(q.errand&&q.route&&q.route.length)&&!q.leash&&!q.toBed&&(!q.to||distM(q.lng,q.lat,c.home.lng,c.home.lat)<45)})}
+  if(c.retreatKey){
+    var v=state.retreats?.find(h=>h.key===c.retreatKey);
+    return v?state.people.filter(q=>q.getaway?.id===v.id&&q.getaway.phase==="stay"):[]
+  }
+  return state.people.filter(function(q){return q.home&&!q.getaway&&(!q.unitKey&&!c.unitKey||sameUnit(c,q)||distM(q.home.lng,q.home.lat,c.home.lng,c.home.lat)>45)&&q.lng!=null&&distM(q.lng,q.lat,c.home.lng,c.home.lat)<45&&!(q.trip&&state.minutes<q.trip.until)&&!q.resp&&!(q.errand&&q.route&&q.route.length)&&!q.leash&&!q.toBed&&(!q.to||distM(q.lng,q.lat,c.home.lng,c.home.lat)<45)})}
 function openHomeInside(c){
   if(!c.home){toast(c.name+" has no home yet.");return}
   var layout=hbLayoutOf(c),levels=hbLevelsOf(c),lvMap={};
@@ -1986,7 +1991,7 @@ function inStep(dt){
     else{w.path=think(w)||[];if(!w.path.length&&w.wait<=0)w.wait=2}
     if(w.moving){w.pose="walk";w.phase+=dt*9;w.face=inTurnTo(w.face,w.wantFace,900*dt);w.hx=w.x;w.hy=w.y}else{var lvs2=lvOf(w.level);inSettle(w,lvs2.layout,lvs2.solid,dt)}});
   // pets
-  var base=lvOf(0),homePets=state.pets.filter(function(pt){var o=state.people.filter(function(z){return z.id===pt.owner})[0];if(c.retreatKey)return !!(o?.getaway?.phase==="stay"&&o.getaway.pets?.includes(pt.id)&&state.retreats?.some(v=>v.key===c.retreatKey&&v.id===o.getaway.id));if(o?.getaway?.pets?.includes(pt.id))return false;return o&&o.home&&distM(o.home.lng,o.home.lat,c.home.lng,c.home.lat)<3&&(pt.kind!=="DOG"||!pt.walking)}),pids={};
+  var base=lvOf(0),homePets=state.pets.filter(function(pt){var o=state.people.filter(function(z){return z.id===pt.owner})[0];if(c.retreatKey)return !!(o?.getaway?.phase==="stay"&&o.getaway.pets?.includes(pt.id)&&state.retreats?.some(v=>v.key===c.retreatKey&&v.id===o.getaway.id));if(o?.getaway?.pets?.includes(pt.id))return false;return o&&o.home&&sameUnit(c,o)&&distM(o.home.lng,o.home.lat,c.home.lng,c.home.lat)<3&&(pt.kind!=="DOG"||!pt.walking)}),pids={};
   homePets.forEach(function(pt){pids[pt.id]=1});
   Object.keys(U.pets).forEach(function(k){var pw=U.pets[k];if(pids[k]){pw.leaving=false;return}if(!pw.leaving){pw.leaving=true;pw.state="idle";pw.wait=0;pw.path=inWalkPath(base.plan,base.solid,inPetCell(pw),new Set([inDoorCell(U.layout)]),null)||[]}});
   homePets.forEach(function(pt){if(U.pets[pt.id])return;var dc=inDoorCell(U.layout),pw={pet:pt,x:(dc%HG.COLS)+0.5,y:Math.floor(dc/HG.COLS)+0.5,path:[],wait:Math.random()*3,state:"idle",leaving:false,phase:0};
@@ -10497,5 +10502,5 @@ document.addEventListener("visibilitychange",function(){if(document.hidden)save(
 new MutationObserver(function(){var s=m.textContent;if(!s){m.style.display="none";return}
 if(typeof SET!=="undefined"&&SET.pop===false){m.style.display="none";return}
 m.style.display="block";clearTimeout(t);t=setTimeout(function(){m.style.display="none"},Math.min(12000,3500+s.length*45))}).observe(m,{childList:true,characterData:true,subtree:true});
-m.onclick=function(){m.style.display="none"}})();</script><script src="./slots499.js?rev=9"></script>
+m.onclick=function(){m.style.display="none"}})();</script><script src="./slots499.js?rev=10"></script>
 </body></html>

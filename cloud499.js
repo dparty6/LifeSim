@@ -37,11 +37,11 @@ const CloudMenu=(()=>{
     const loc=point(h.lat,h.lon);
     if(!loc||!h.id)continue;
     const id=crypto.randomUUID(),key="vac-"+id;
-    (town.retreats??=[]).push({id,key,owner:p.id,...loc,name:String(h.name||"Vacation home")});
+    (town.retreats??=[]).push({id,key,owner:p.id,...loc,name:String(h.name||"Vacation home"),price:Number(h.price)||1200,view:String(h.view||"Water"),food:Math.max(0,Number(h.food)||0),...Object.fromEntries(["Spare clothes","Pet supplies"].map(k=>[k,Math.max(0,Number(h[k])||0)]))});
     if(h.plan){
      const plan=decode(h.plan);
      if(plan&&hbFromJson(plan))homes[key]=plan;
-    }
+    }else if(h.price){homes[key]=hbToJson(Life.vacationLayout(Number(h.price)))}
    }
    const coord=hbKey(p),key=c.unit492||coord;
    if(Object.hasOwn(layouts,key)){const raw=decode(layouts[key]);if(raw&&hbFromJson(raw))homes[c.unit492?"unit-"+c.unit492:coord]=raw}

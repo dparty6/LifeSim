@@ -187,3 +187,7 @@ canvas.portrait499,#map .person.sel canvas.portrait499{outline:0!important;borde
 .lookList canvas{width:48px;height:48px}
 .lookList input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--acc);padding:0;margin:0}
 #ccard button.sw.on{outline:2px solid var(--acc);outline-offset:2px}
+
+.life-box.site-preview[open]{margin:auto auto 4vh;height:auto}
+.life-box.site-preview::backdrop{background:transparent}
+.life-box.site-preview header,.life-box.site-preview .life-content>:not(.site-control){display:none}
