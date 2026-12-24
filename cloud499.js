@@ -37,7 +37,7 @@ const CloudMenu=(()=>{
     const loc=point(h.lat,h.lon);
     if(!loc||!h.id)continue;
     const id=crypto.randomUUID(),key="vac-"+id;
-    (town.retreats??=[]).push({id,key,owner:p.id,...loc,name:String(h.name||"Vacation home"),price:Number(h.price)||1200,view:String(h.view||"Water"),food:Math.max(0,Number(h.food)||0),...Object.fromEntries(["Spare clothes","Pet supplies"].map(k=>[k,Math.max(0,Number(h[k])||0)]))});
+    (town.retreats??=[]).push({id,key,owner:p.id,...loc,androidId:String(h.id),name:String(h.name||"Vacation home"),price:Number(h.price)||1200,view:String(h.view||"Water"),food:Math.max(0,Number(h.food)||0),...Object.fromEntries(["Spare clothes","Pet supplies"].map(k=>[k,Math.max(0,Number(h[k])||0)]))});
     if(h.plan){
      const plan=decode(h.plan);
      if(plan&&hbFromJson(plan))homes[key]=plan;
@@ -49,7 +49,11 @@ const CloudMenu=(()=>{
   const first=people[0];town.cam={lng:first.lng,lat:first.lat,z:16};town.mainId=first.id;
   for(const q of a.businesses||[]){
    if(!point(q.lat,q.lng)||!q.id||!Object.hasOwn(BT,q.type))continue;
-   places.push({id:String(q.id),name:String(q.name||q.type),x:q.lng,y:q.lat,type:q.type,kind:kindOfType(q.type),owner:q.owner});
+   places.push({id:String(q.id),name:String(q.name||q.type),x:q.lng,y:q.lat,type:q.type,kind:kindOfType(q.type),owner:ids.has(q.owner)?q.owner:null});
+   const z=places.at(-1);
+   if(q.hm===2)z.hrMode=2;
+   if(q.hm===1&&q.ho>=0&&q.ho<24&&q.hc>q.ho&&q.hc<=q.ho+24)Object.assign(z,{hrMode:1,hrOpen:num(q.ho,9),hrClose:num(q.hc,17)});
+   if(q.type==="HOTEL")Object.assign(z,{rate:num(q.rt,90),rateSum:num(q.rs),rateN:num(q.rn),dirty:num(q.dy),reviews:String(q.rv||"")});
   }
   for(const q of a.pets||[])if(ids.has(q.owner)&&PETKINDS.some(k=>k[0]===q.kind))
    pets.push({id:q.id,paw:q.paw491||{},owner:q.owner,name:String(q.name),kind:q.kind,hunger:num(q.hunger,.9),happy:num(q.happy,.8),born:num(q.born)});
@@ -67,6 +71,21 @@ const CloudMenu=(()=>{
    t.log.push({by:m.by,text:String(m.text||""),at:num(m.t),quote:String(m.quote||""),photo:!!m.selfie,react:Object.fromEntries(Object.entries(m.reactions||{}).filter(([id,v])=>members.includes(+id)&&typeof v==="string"))});
   }
   threads.forEach(t=>{t.log.sort((m,n)=>m.at-n.at);t.log=t.log.slice(-150)});
+  town.blocks492=[];
+  for(const block of a.district475?.buildings492||[]){
+   const pos=point(block.lat,block.lon);if(!pos||!block.id||!Array.isArray(block.units))continue;
+   const units=[];
+   for(const u of block.units){
+    if(!u?.id)continue;
+    const key="unit-"+u.id;
+    const item={key,name:String(u.name||"Apartment"),floor:num(u.floor,1),rent:Math.max(0,num(u.rent,90)),pets:u.pets!==false,
+     repair:!!u.repair,mail:num(u.mail),parcels:num(u.parcels),lastDay:num(u.lastDay,-1),deposit:Math.max(0,num(u.deposit)),arrears:Math.max(0,num(u.arrears)),next:num(u.next,Math.floor(town.minutes/1440)+7)};
+    for(const field of ["payer","condo"])if(ids.has(u[field]))item[field]=u[field];
+    units.push(item);
+    if(!homes[key]&&Object.hasOwn(layouts,u.id)){const raw=decode(layouts[u.id]);if(raw&&hbFromJson(raw))homes[key]=raw}
+   }
+   if(units.length)town.blocks492.push({...pos,id:String(block.id),name:String(block.name||"Apartments"),owner:block.owner,quiet:block.quiet!==false,auto:block.auto!==false,events:!!block.events,lift:!!block.lift,units});
+  }
   importDistrict(o,a,town,decode,point,num);
   importCivic(o,a,town,decode,point,num);
   return town;
@@ -158,7 +177,7 @@ const CloudMenu=(()=>{
   const town=convert(o),body=page("Import a copy",open);
   body.append(el("h3","",town.people.length+" people · "+(town.places||[]).length+" places · "+(town.pets||[]).length+" pets · "+(town.retreats||[]).length+" vacation homes"),
     el("p","",town.people.slice(0,5).map(p=>p.name).join(", ")));
-  if(!o.web)body.append(el("small","",town.npcs.length+" townspeople · "+town.rail.lines.length+" rail lines · "+town.busLines.length+" bus routes · "+town.ferry.routes.length+" ferry routes · "+town.airfields.length+" airports · "+town.sigs.list.length+" traffic lights · "+town.landmarks.length+" landmarks · "+town.rides.length+" rides"),el("p","","Your copy starts paused at home. Active trips, incidents, custom maps, some property details and unsupported progress stay on Android."));
+  if(!o.web)body.append(el("small","",town.npcs.length+" townspeople · "+town.rail.lines.length+" rail lines · "+town.busLines.length+" bus routes · "+town.ferry.routes.length+" ferry routes · "+town.airfields.length+" airports · "+town.sigs.list.length+" traffic lights · "+town.landmarks.length+" landmarks · "+town.rides.length+" rides · "+town.blocks492.length+" apartment buildings · "+town.importCalls.length+" pending calls"),el("p","","Your copy starts paused. Open emergency calls need fresh dispatch. Some tours, group trips, custom maps and property details stay on Android."));
   if(!o.web){
    const changes=matchingLooks(town);
    if(changes.length)btn(body,"Repair appearances · "+changes.length,()=>reviewLooks(changes,false,()=>preview(o)),true);

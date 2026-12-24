@@ -179,7 +179,7 @@ input,select,textarea{background:var(--row);color:var(--fg);border:1px solid var
 #buildp{background:var(--bg)!important;left:8px!important;right:8px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;border-radius:16px!important;padding:12px!important;font-size:14px!important;box-shadow:0 4px 18px rgba(0,0,0,.45)}.brow{display:flex;gap:6px;align-items:center;margin-bottom:6px}.bscroll{overflow-x:auto;scrollbar-width:none}.bttl{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:500}.bdone{background:none;border:0;color:var(--acc);font-size:16px;font-weight:600;padding:8px 10px}.bchip{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:15px}.bchip.on{background:var(--card)}.bbt{flex:none;height:40px;padding:0 22px;border-radius:20px;border:0;background:var(--acc);color:var(--onacc);font-size:15px;font-weight:600}.bbt:disabled{background:color-mix(in srgb,var(--fg) 12%,transparent);color:color-mix(in srgb,var(--fg) 38%,transparent)}.bbo{flex:none;height:40px;padding:0 20px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--acc);font-size:15px}.bbo:disabled{opacity:.4}.bhint{font-size:13px;margin-top:4px;line-height:1.35}
 #buildb{position:absolute;left:10px;bottom:92px;z-index:7;width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center}#sigp,#buildp{position:absolute;left:10px;right:10px;bottom:160px;z-index:9;background:var(--card);color:var(--fg);border-radius:14px;padding:10px;font-size:13px;display:none}.veh{will-change:transform}
 .callmk{position:relative;width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid #e53935;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}.callpulse{position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(229,57,53,.6);animation:cpulse 1.2s infinite}@keyframes cpulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.4);opacity:0}}
-</style><link rel="stylesheet" href="./web499.css?rev=10">
+</style><link rel="stylesheet" href="./web499.css?rev=12">
 </head><body>
 <div id="map"></div>
 <div id="top">
@@ -389,7 +389,7 @@ var CarArt=(function(){
     var cv=cvEl.getContext("2d");
     var SC={4:[250,190,20],6:[240,242,248],7:[205,32,32],8:[246,246,246],9:[245,124,0],10:[253,216,53]},color=SC[type]||rgb(colorInt),edge=darker(color,0.55),glass=[44,62,80];
     var colS=css(color),edgeS=css(edge),glassS=css(glass);
-    var cx=SIZE/2,w=(type===1||type===2||type===4||type===5||type===7||type===8||type===9)?46:42,len={0:84,6:84,10:84,1:88,2:96,4:116,5:124,7:112,8:100,9:104}[type]||80;
+    var cx=SIZE/2,w=(type===1||type===2||type===4||type===5||type===7||type===8||type===9)?46:42,len={0:84,6:84,10:84,1:88,2:96,4:116,5:124,7:112,8:100,9:104,11:102}[type]||80;
     var l=cx-w/2,r=cx+w/2,top=SIZE/2-len/2,bot=top+len;
     function y(f){return top+len*f}
     if(night){                                   // head beams first, so the car sits on top of them
@@ -443,6 +443,10 @@ var CarArt=(function(){
       windshield(y(0.10),y(0.19));roofPanel(y(0.19),y(0.31));
       fillRR(cv,l+4,y(0.36),r-4,bot-4,4,"rgb(69,90,100)");strokeRR(cv,l+4,y(0.36),r-4,bot-4,4,edgeS,1.4);
       for(k=0.42;k<0.93;k+=0.08)thin(l+6,y(k),r-6,y(k));
+    }else if(type===11){
+      windshield(y(.12),y(.23));roofPanel(y(.23),y(.88));
+      for(k=.38;k<.86;k+=.12)thin(l+7,y(k),r-7,y(k));
+      thin(cx,y(.89),cx,y(.98));
     }else if(type===10){                                                            // taxi
       thin(l+6,y(0.22),r-6,y(0.22));windshield(y(0.27),y(0.37));roofPanel(y(0.37),y(0.62));rearGlass(y(0.62),y(0.72));thin(l+6,y(0.78),r-6,y(0.78));
       fillRR(cv,cx-9,y(0.45),cx+9,y(0.54),3,"#fff");cv.fillStyle="rgb(30,30,30)";cv.fillRect(cx-6,y(0.48),12,y(0.51)-y(0.48));
@@ -1991,7 +1995,7 @@ function inStep(dt){
     else{w.path=think(w)||[];if(!w.path.length&&w.wait<=0)w.wait=2}
     if(w.moving){w.pose="walk";w.phase+=dt*9;w.face=inTurnTo(w.face,w.wantFace,900*dt);w.hx=w.x;w.hy=w.y}else{var lvs2=lvOf(w.level);inSettle(w,lvs2.layout,lvs2.solid,dt)}});
   // pets
-  var base=lvOf(0),homePets=state.pets.filter(function(pt){var o=state.people.filter(function(z){return z.id===pt.owner})[0];if(c.retreatKey)return !!(o?.getaway?.phase==="stay"&&o.getaway.pets?.includes(pt.id)&&state.retreats?.some(v=>v.key===c.retreatKey&&v.id===o.getaway.id));if(o?.getaway?.pets?.includes(pt.id))return false;return o&&o.home&&sameUnit(c,o)&&distM(o.home.lng,o.home.lat,c.home.lng,c.home.lat)<3&&(pt.kind!=="DOG"||!pt.walking)}),pids={};
+  var base=lvOf(0),homePets=state.pets.filter(function(pt){var o=state.people.filter(function(z){return z.id===pt.owner})[0];if(pt.walking)return false;if(c.retreatKey)return !!(o?.getaway?.phase==="stay"&&o.getaway.pets?.includes(pt.id)&&state.retreats?.some(v=>v.key===c.retreatKey&&v.id===o.getaway.id));if(o?.getaway?.pets?.includes(pt.id))return false;return o&&o.home&&sameUnit(c,o)&&distM(o.home.lng,o.home.lat,c.home.lng,c.home.lat)<3&&(pt.kind!=="DOG"||!pt.walking)}),pids={};
   homePets.forEach(function(pt){pids[pt.id]=1});
   Object.keys(U.pets).forEach(function(k){var pw=U.pets[k];if(pids[k]){pw.leaving=false;return}if(!pw.leaving){pw.leaving=true;pw.state="idle";pw.wait=0;pw.path=inWalkPath(base.plan,base.solid,inPetCell(pw),new Set([inDoorCell(U.layout)]),null)||[]}});
   homePets.forEach(function(pt){if(U.pets[pt.id])return;var dc=inDoorCell(U.layout),pw={pet:pt,x:(dc%HG.COLS)+0.5,y:Math.floor(dc/HG.COLS)+0.5,path:[],wait:Math.random()*3,state:"idle",leaving:false,phase:0};
@@ -2801,7 +2805,7 @@ function vacPrice(c,days,dest){
 }
 function destOkP(c,dest,days){var f=flightOf(plainDest(dest));if(f)return mDist(homeOf(c),f)>50000&&days>=2;return roadDestOk(c,dest,days)}
 function startVacation(c,days,cost,dest){
-  if(c.trip||c.getaway){toast(c.name+" is already away");return false}
+  if(c.run499||c.trip||c.getaway){toast(c.name+" is already away");return false}
   c.errand=null;c.doing=null;
   var f=flightOf(plainDest(dest)),hm=homeOf(c),place=plainDest(dest).replace(/^✈ /,"");
   c.money-=cost;c.fun=100;c.tripDest=dest;
@@ -3679,6 +3683,7 @@ function freeSuite(col,p){for(var k=0;k<200;k++){var s=suitePos(col,k),n=state.p
 function dormMates(p){return !p.dorm||!p.home?[]:state.people.filter(function(q){return q!==p&&q.dorm&&q.home&&distM(q.home.lng,q.home.lat,p.home.lng,p.home.lat)<2})}
 function moveToDorm(p){
   var col=collegeOf(p);if(p.job!=="STUDENT"||p.dorm||p.homeOwned||!col||p.age<17)return;
+  if(p.unitKey){toast("Move out of the apartment before moving to a dorm.");return}
   p.prevHome=p.home?{lng:p.home.lng,lat:p.home.lat,addr:p.homeAddr||null}:null;p.home=freeSuite(col,p);p.homeAddr="Campus dorms, "+col.name;p.homeReg=null;p.dorm=true;p.route=null;try{placeHomeMarker(p)}catch(e){}
   var m=dormMates(p);toast(p.name+" moved into a campus dorm"+(m.length?" with "+m.map(function(x){return x.name}).join(" and "):""));try{moment(p.name+" moved into the dorms")}catch(e){}save();
 }
@@ -4551,7 +4556,7 @@ function xPlan(z,day,weekend){
     if(xFood(z)){XBRK.forEach(function(g){var n=m<=0?0:xPoisson(rg,g[2]*m),len=g[1]-g[0];for(var i=0;i<n;i++){var a=g[0]+rg()*len*.5,d=Math.min(a+12+rg()*18,g[1]+8);out.push([a,Math.max(d,a+9)])}})}
     else{XPER.forEach(function(p,i){var n=m<=0?0:xPoisson(rg,7*m*(i>=4?.6:1));for(var k=0;k<n;k++)out.push([p[0]+rg()*10,p[1]+rg()*6])})}
   }else{
-    var hrs=hoursOf(z.type)||[0,24],rg2=xRng(h*31+day),r=(XRATE[z.type]||0)*xMult(),sr=XSTAY[z.type]||[40,80];
+    var hrs=placeHours(z)||[0,24],rg2=xRng(h*31+day),r=(XRATE[z.type]||0)*xMult(),sr=XSTAY[z.type]||[40,80];
     if(r>0)for(var hh=Math.floor(hrs[0]);hh<hrs[1];hh++){var n2=xPoisson(rg2,r*xShape(z.type,hh+.5));for(var j=0;j<n2;j++){var a2=hh*60+rg2()*60;out.push([a2,a2+sr[0]+rg2()*(sr[1]-sr[0])])}}
   }
   return XT.plans[z.id]={day:day,visits:out};
@@ -5217,6 +5222,7 @@ function carMarker(o,dt){         // a top-down car while this person is driving
   var drv=!!(can&&(o.still<0.5||sigRecent)&&(o.anT<1.2||(sigRecent&&o.anT<30)));
   if(drv){
     var ow=carOf(p),type=CarArt.typeFor(ow.id,ow.carBody==null?-1:ow.carBody),col=carColor(p),night=isNight(p),brake=!moved;
+    if(p.run499?.paint!=null){type=11;col=p.run499.paint}
     var key=type+"|"+col+"|"+night+"|"+brake;
     if(o.ck!==key){o.ck=key;o.ci.src=CarArt.url(type,col,night,brake)}
     o.ci.style.transform="rotate("+(o.hd-map.getBearing())+"deg)";
@@ -5391,12 +5397,12 @@ function targetOf(p){                       // where the schedule wants them: th
   return null;
 }
 function dailyTick(){
-  var day=state.day;ensureCity();try{govDay(Math.floor(state.minutes/1440))}catch(e){console.error(e)}dispDay();try{budgetDay()}catch(e){console.error(e)}try{eventDay(Math.floor(state.minutes/1440))}catch(e){console.error(e)}try{govNpcDay()}catch(e){}var dd=Math.floor(state.minutes/1440);socialDay(dd);dramaDay2(dd);try{datingDay(dd)}catch(e){console.error(e)}try{seasonalDay(dd)}catch(e){}try{recurDay(dd)}catch(e){}try{businessDay(dd)}catch(e){}try{educationDay(dd)}catch(e){}try{hotelDay();hotelTripDay();vacationDay2()}catch(e){console.error(e)}try{wishesDay();eventsDay2(Math.floor(state.minutes/1440))}catch(e){console.error(e)}disasterDay();recapDay();marketDay(day);petDay(day);
+  var day=state.day;ensureCity();try{govDay(Math.floor(state.minutes/1440))}catch(e){console.error(e)}dispDay();try{budgetDay()}catch(e){console.error(e)}try{eventDay(Math.floor(state.minutes/1440))}catch(e){console.error(e)}try{govNpcDay()}catch(e){}var dd=Math.floor(state.minutes/1440);socialDay(dd);dramaDay2(dd);try{datingDay(dd)}catch(e){console.error(e)}try{seasonalDay(dd)}catch(e){}try{recurDay(dd)}catch(e){}try{businessDay(dd)}catch(e){}try{educationDay(dd)}catch(e){}try{hotelDay();hotelTripDay();vacationDay2()}catch(e){console.error(e)}try{wishesDay();eventsDay2(Math.floor(state.minutes/1440))}catch(e){console.error(e)}disasterDay();recapDay();marketDay(day);petDay(day);window.LifeUI?.rentDay(dd);
   state.people.forEach(function(p){
     ensureEcon(p);
-    var sharing=state.people.filter(function(o){return p.home&&o.home&&Math.abs(o.home.lat-p.home.lat)<0.00003&&Math.abs(o.home.lng-p.home.lng)<0.00003}).length||1;
-    var ownedHere=state.people.some(function(o){return o.homeOwned&&o.home&&p.home&&Math.abs(o.home.lat-p.home.lat)<0.00003&&Math.abs(o.home.lng-p.home.lng)<0.00003});
-    if(p.age>=18){if(!ownedHere)p.money-=RENT_DAY*state.rentIdx/sharing}else if(p.age>=12)p.money+=10;
+    var sharing=state.people.filter(function(o){return p.home&&o.home&&sameUnit(p,o)&&Math.abs(o.home.lat-p.home.lat)<0.00003&&Math.abs(o.home.lng-p.home.lng)<0.00003}).length||1;
+    var ownedHere=state.people.some(function(o){return o.homeOwned&&o.home&&p.home&&sameUnit(p,o)&&Math.abs(o.home.lat-p.home.lat)<0.00003&&Math.abs(o.home.lng-p.home.lng)<0.00003});
+    if(p.age>=18){if(!ownedHere&&!window.LifeUI?.unitOf(p))p.money-=RENT_DAY*state.rentIdx/sharing}else if(p.age>=12)p.money+=10;
     if(p.homeOwned&&p.homeLoan>0){var pay=Math.min(p.homeLoan,p.homePrice/1200);p.money-=pay;p.homeLoan-=pay;if(p.homeLoan<1){p.homeLoan=0;toast(p.name+" paid off their mortgage!")}}
     homeEvents(p);healthDay(p,day);try{postDay(p,day)}catch(e){console.error(e)}
     if(p.age>=18&&p.job&&p.job!=="STUDENT"&&!p.retired&&p.workHrs>=4){var tx=Math.round((p.wage||12)*8*state.tax/100);}
@@ -6190,6 +6196,7 @@ function showPlace(id){
   card.style.display="block";
   card.innerHTML='<div class="t"><span class="ico">'+(q.type&&BTICON[q.type]?typeIcon(q.type,28):"")+'</span><span id="pt"></span></div><div class="s">'+escapeHtml(typ)+(String(q.id).indexOf("my-")===0?" (yours)":" (from OpenStreetMap)")+'</div>'+(q.type?'<div class="s">'+shopStatus(q)+'</div>':'')+'<div class="r"><button class="obtn" id="pren">Rename</button><button class="obtn" id="prem" style="color:var(--err)">Remove</button><button class="obtn" id="pcl">Close</button></div>';
   document.getElementById("pt").textContent=q.name;
+  if(q.type&&window.LifeUI)LifeUI.btn(card.querySelector(".r"),"Hours",()=>LifeUI.hours(q));
   if(q.type==="HOTEL")hotelPanel(card,q);
   ridePanelButton(card,q);
   if(q.type==="COLLEGE")collegePanel(card,q);
@@ -6236,6 +6243,7 @@ map.on("click",function(e){
     placeWorkMarker(p);save();select(p);
     document.getElementById("msg").textContent=p.name+" now works here.";return;
   }
+  if(window.LifeUI&&!LifeUI.releaseUnit(p))return;
   p.home={lng:e.lngLat.lng,lat:e.lngLat.lat};p.homeAddr=null;p.homeReg=null;p.route=null;p.asleep=false;p.to=null;
   placeHomeMarker(p);save();select(p);
   document.getElementById("msg").textContent=p.name+" has a home now. At night they'll walk back and sleep until morning.";
@@ -7479,8 +7487,8 @@ function relDialog(p,oid){
       var cn=document.getElementById("cendn");if(cn)cn.onclick=function(){RD.cend=false;drawOver()};
       var wc=document.getElementById("rcw");if(wc)wc.onclick=function(){cancelWedding(weddingOfP(p.id,o.id));drawOver()};
       var rw=document.getElementById("rwed");if(rw)rw.onclick=function(){weddingDlg(p,o,r)};
-      var m1=document.getElementById("mvme");if(m1)m1.onclick=function(){p.home={lng:o.home.lng,lat:o.home.lat};p.homeAddr=o.homeAddr;p.route=null;placeHomeMarker(p);save();close();renderCard();toast(p.name+" moved in with "+o.name+".")};
-      var m2=document.getElementById("mvo");if(m2)m2.onclick=function(){o.home={lng:p.home.lng,lat:p.home.lat};o.homeAddr=p.homeAddr;o.route=null;placeHomeMarker(o);save();close();renderCard();toast(o.name+" moved in with "+p.name+".")};
+      var m1=document.getElementById("mvme");if(m1)m1.onclick=function(){if(o.unitKey&&LifeUI.unitOf(o)?.pets===false&&petCountOf(p))return toast("No pets allowed.");if(!LifeUI.releaseUnit(p))return;p.unitKey=o.unitKey;p.homeName=o.homeName;p.homeType=o.homeType;p.home={lng:o.home.lng,lat:o.home.lat};p.homeAddr=o.homeAddr;p.route=null;placeHomeMarker(p);save();close();renderCard();toast(p.name+" moved in with "+o.name+".")};
+      var m2=document.getElementById("mvo");if(m2)m2.onclick=function(){if(p.unitKey&&LifeUI.unitOf(p)?.pets===false&&petCountOf(o))return toast("No pets allowed.");if(!LifeUI.releaseUnit(o))return;o.unitKey=p.unitKey;o.homeName=p.homeName;o.homeType=p.homeType;o.home={lng:p.home.lng,lat:p.home.lat};o.homeAddr=p.homeAddr;o.route=null;placeHomeMarker(o);save();close();renderCard();toast(o.name+" moved in with "+p.name+".")};
       document.getElementById("rdgo").onclick=function(){close();select(o);map.flyTo({center:[o.lng,o.lat],zoom:Math.max(map.getZoom(),16.5)})};
       document.getElementById("rdend").onclick=function(){if(!confirm("Remove this relationship?"))return;state.rels.splice(state.rels.indexOf(r),1);save();close();renderCard()};
     }
@@ -7557,12 +7565,17 @@ setInterval(sndTick,500);
 
 // ---- business hours and holidays (Android Awards.kt hours(), isOpenType, holidayClosed) ----
 var BHRS={PARK:null,HOTEL:null,POLICE:null,FIRE:null,EMS:null,JAIL:null,URGENT:null,GAS:null,TAXI:null,CONVENIENCE:[6,24],FOOD:[7,23],RESTAURANT:[11,22],CAFE:[6,18],FAST_FOOD:[6,24],CINEMA:[12,26],PHARMACY:[8,22],ICE_CREAM:[11,22],BAR:[16,26],LIQUOR:[16,26],GYM:[5,23],SCHOOL:[8,15],COLLEGE:[8,21],AMUSEMENT:[10,22],THEATER:[14,24],MUSIC_VENUE:[18,26],DANCE_STUDIO:[10,21],TOWN_HALL:[8,17],STATE_HOUSE:[8,17],NATIONAL_GOV:[8,17],COUNTY_BUILDING:[8,17],COURTHOUSE:[8,17],LIBRARY:[9,20],HARDWARE_STORE:[7,21],GARDEN_CENTER:[7,21],SALON:[9,19],BARBER:[9,19],NAIL_SALON:[9,19],TATTOO:[9,19],SPA:[10,20],LAUNDRY:[7,20],VET:[8,18],CLOTHING:[10,21],CONSTRUCTION:[7,16],LANDSCAPING:[7,16]};
+function placeHours(q){
+  if(q.hrMode===2)return null;
+  if(q.hrMode===1)return [q.hrOpen,q.hrClose];
+  return q.type?hoursOf(q.type):null
+}
 function hoursOf(t){return t in BHRS?BHRS[t]:[9,17]}
 function holidayOffOn(day){var h=holidayOn(dateOfDay(day));return h==="New Year's Day"||h==="Independence Day"||h==="Thanksgiving"||h==="Christmas"?h:null}
 function disClosed(){return !!(state.dis&&(state.dis.kind==="blizzard"||state.dis.kind==="flood"))}
 function hourLab(h){var x=((h%24)+24)%24,h12=(Math.floor(x)%12)||12,mn=Math.round((x-Math.floor(x))*60)%60;return h12+(mn?":"+(mn<10?"0":"")+mn:"")+" "+(x<12?"AM":"PM")}
 function isOpenAt(q,lm){          // lm: local game minutes at the place
-  var hrs=q.type?hoursOf(q.type):null;if(!hrs)return true;
+  var hrs=placeHours(q);if(!hrs)return true;
   if(disClosed())return false;
   var day=Math.floor(lm/1440);if(holidayClosedC(zoneCountry(q.y,q.x),day))return false;
   if((q.type==="SCHOOL"||q.type==="BANK")&&dowOf(lm)>=5)return false;
@@ -7571,14 +7584,14 @@ function isOpenAt(q,lm){          // lm: local game minutes at the place
 }
 function isOpenPlace(q){return isOpenAt(q,localAt(q.y,q.x,null))}
 function isOpenDuring(q,startAbs,dur){
-  var hrs=q.type?hoursOf(q.type):null;if(!hrs)return true;
+  var hrs=placeHours(q);if(!hrs)return true;
   if(startAbs-state.minutes<240&&disClosed())return false;
   var day=Math.floor(startAbs/1440);if(holidayClosedC(zoneCountry(q.y,q.x),day))return false;
   if((q.type==="SCHOOL"||q.type==="BANK")&&dowOf(startAbs)>=5)return false;
   var h=(startAbs-day*1440)/60;if(hrs[1]>24&&h<hrs[1]-24)h+=24;
   return h>=hrs[0]&&h+dur/60<=hrs[1];
 }
-function shopStatus(q){var hrs=q.type?hoursOf(q.type):null;if(!hrs)return "Open 24 hours";return hourLab(hrs[0])+" to "+hourLab(hrs[1])+"  •  "+(isOpenPlace(q)?"Open now":"Closed"+(disClosed()?" (disaster)":""))}
+function shopStatus(q){var hrs=placeHours(q);if(!hrs)return "Open 24 hours";return hourLab(hrs[0])+" to "+hourLab(hrs[1])+"  •  "+(isOpenPlace(q)?"Open now":"Closed"+(disClosed()?" (disaster)":""))}
 
 // ---- careers: boss, reviews, raises, demotion, firing, layoffs, unemployment (Android Careers.kt / Life2.kt) ----
 var BOSSM=["James","Liam","Noah","Mason","Ethan","Lucas","Aiden","Jackson","Caleb","Henry","Owen","Wyatt","Leo","Isaac","Gabriel","Nathan","Julian","Miles","Ezra","Jonah"],BOSSF=["Olivia","Emma","Ava","Sophia","Mia","Amelia","Harper","Evelyn","Abigail","Ella","Grace","Chloe","Nora","Hazel","Aria","Maya","Ruby","Iris","Lena","Priya"];
@@ -7674,6 +7687,7 @@ function homeEvents(p){
   }
 }
 function housingDlg(p){
+  if(window.LifeUI?.unitOf(p))return LifeUI.apartments(p);
   var price=housePrice(),down=price*.2;
   openDlg(p.name+"'s home","",function(b,close){
     function draw(){
@@ -7742,7 +7756,7 @@ function petTick(simMin){
     var o=state.people.filter(function(z){return z.id===q.owner})[0];if(!o||!o.home)return;
     var folks=state.people.filter(function(f){return f.age>=8&&!f.asleep&&f.home&&hbKey(f)===hbKey(o)&&homeDist(f)<30});
     const paw=q.paw??={};paw.water=folks.length?100:Math.max(0,(paw.water??100)-h*3);
-    if(o.getaway||o.trip||o.tour){paw.water=100;q.hunger=1;q.happy=1;q.warned=false;return}
+    if(q.walking||o.getaway||o.trip||o.tour){paw.water=100;q.hunger=1;q.happy=1;q.warned=false;return}
     if(folks.length){q.hunger=Math.min(1,q.hunger+.3*h);q.happy=Math.min(1,q.happy+.2*h);folks.forEach(function(f){f.fun=Math.min(100,f.fun+6*h)});if(q.hunger>.5)q.warned=false}
     else{q.hunger=Math.max(0,q.hunger-.04*h);q.happy=Math.max(0,q.happy-.03*h)}
     if(q.hunger<.15&&!q.warned&&!paw.mute){q.warned=true;toast(q.name+" is hungry")}
@@ -7758,6 +7772,7 @@ function petDay(day){
   });
 }
 function adoptDlg(p){
+  if(window.LifeUI?.unitOf(p)?.pets===false){toast("This apartment does not allow pets.");return}
   var kind=0,nm="";
   openDlg("Adopt a pet","",function(b,close){
     function draw(){
@@ -7919,6 +7934,7 @@ function canCarry(p){return p.gender!=="Male"&&p.age>=18&&p.age<=47&&!(p.pregUnt
 function makeChild(par,other,name,g,age){
   var look=randomLook(g==="Male"?"M":"F"),t=dateOfDay(Math.floor(state.minutes/1440));
   var c={lng:par.home?par.home.lng:par.lng,lat:par.home?par.home.lat:par.lat,name:name,look:look,hunger:80,energy:80,fun:70,gender:g,orient:"Straight",age:age,bm:t.getMonth(),bd:t.getDate(),job:"STUDENT",jobLevel:0,money:0};
+  if(par.unitKey)c.unitKey=par.unitKey;
   if(par.home)c.home={lng:par.home.lng,lat:par.home.lat};
   ensureEcon(c);c.job="STUDENT";state.people.push(c);addMarker(c);
   var parents=[par];if(other&&other!==par)parents.push(other);
@@ -8123,7 +8139,7 @@ function tripDlg(p){
   openDlg("Plan trip - "+p.name,"",function(b,close){
     function draw(){
       var h='<div class="seg"><button data-tm="bus"'+(mode==="bus"?' class="on"':'')+'>Bus</button><button data-tm="train"'+(mode==="train"?' class="on"':'')+'>Train</button><button data-tm="fly"'+(mode==="fly"?' class="on"':'')+'>Flight</button></div>';
-      if(p.trip||p.getaway)h+='<p>'+escapeHtml(p.name)+' is already travelling.</p>';
+      if(p.run499||p.trip||p.getaway)h+='<p>'+escapeHtml(p.name)+' is already travelling.</p>';
       else if(mode==="fly"){
         var ap=nearestStop(p,"AIRPORT");
         if(!ap)h+='<p>There is no airport on the map. Add one from the long-press menu (Travel & transport) or import real places.</p>';
@@ -9596,8 +9612,10 @@ function respStep(c,r,gm){
   if(p.proxy!=null){var nn=npcByNidSafe(p.proxy);if(nn){nn.lng=p.lng;nn.lat=p.lat;nn.rh=driving;nn.doing=r.stage===2?"At the scene: "+DK[c.kind].label:r.stage===3?"Heading back":"Responding: "+DK[c.kind].label}}
   markers.forEach(function(o){if(o.p===p){o.m.setLngLat([p.lng,p.lat]);o.el.style.visibility=driving?"hidden":""}});
 }
-function dispFlush(){          // after a load nobody is out
+function dispFlush(){
   var d=ensureDisp();d.calls.forEach(function(c){c.state=3;c.gone=true;callMarkerOff(c)});d.calls=[];state.people.forEach(function(p){p.resp=null});
+  for(const c of state.importCalls||[]){d.calls.push(c);callMarker(c)}
+  delete state.importCalls;
 }
 function randomCallKind2(crews){
   var disK=state.dis?state.dis.kind:null,list=[],tot=0;
@@ -10502,5 +10520,5 @@ document.addEventListener("visibilitychange",function(){if(document.hidden)save(
 new MutationObserver(function(){var s=m.textContent;if(!s){m.style.display="none";return}
 if(typeof SET!=="undefined"&&SET.pop===false){m.style.display="none";return}
 m.style.display="block";clearTimeout(t);t=setTimeout(function(){m.style.display="none"},Math.min(12000,3500+s.length*45))}).observe(m,{childList:true,characterData:true,subtree:true});
-m.onclick=function(){m.style.display="none"}})();</script><script src="./slots499.js?rev=10"></script>
+m.onclick=function(){m.style.display="none"}})();</script><script src="./slots499.js?rev=12"></script>
 </body></html>

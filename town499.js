@@ -73,6 +73,10 @@ function importDistrict(o,a,town,decode,point,num){
  town.people.forEach((p,i)=>{
   const c=a.characters[i],data=c.connected473||{};
   p.atlas490=data.atlas490||{};
+  if(c.away>town.minutes&&Number.isFinite(c.away)&&!c.tour){
+   p.trip={until:c.away,...p.home,msg:"is back home",home:true};
+   p.tripDest=String(c.tripDest||c.awayLabel||"Away")
+  }
   p.social=Math.round(num(data.company,.8)*100);p.hygiene=Math.round(num(data.wash,.9)*100);
   p.charge=num(data.charge,100);if(Number.isInteger(data.wallpaper))p.wallpaper=data.wallpaper;
   if(Array.isArray(data.pins499))p.quickPins=data.pins499.slice(0,4);
@@ -86,6 +90,7 @@ function importDistrict(o,a,town,decode,point,num){
   const xp=String(c.xp||"").split(",").map(Number);
   p.xp=Object.fromEntries(SKILLS.map(([key],j)=>[key,num(xp[j])]));
   if(Array.isArray(c.connected473?.bank))p.account={last:p.money,entries:c.connected473.bank.filter(e=>Number.isFinite(e.net)&&Number.isFinite(e.t)).slice(-100).map(e=>({net:e.net,t:e.t,label:String(e.label||"Balance change")}))};
+  if(c.homeType)p.homeType=String(c.homeType);
   if(c.unit492)p.unitKey="unit-"+String(c.unit492);
   LifeUI.readFarm(town,p,a.district475?.homes?.[c.unit492||hbKey(p)]);
  });
@@ -130,6 +135,25 @@ function importCivic(o,a,town,decode,point,num){
  town.disp={rigs,calls:[],auto:a.autoDispatch!==false,handled:num(a.handled),missed:num(a.missed),resp:num(a.respTotal),
   hist:a.callLog||[],ledger:a.ledger||[],eq:{FIRE:0,POLICE:0,EMS:0,...a.equip},nid:Math.max(num(a.rigSeq,1),...rigs.map(r=>num(r.id)+1)),
   stlv:a.stationLvl||{},scalls:Object.fromEntries(entries.map(([k,v])=>[k,[v.n,v.m]])),slog:Object.fromEntries(entries.map(([k,v])=>[k,v.log||[]]))};
+ town.importCalls=[];
+ for(const c of a.incidents||[]){
+  if(!point(c.lat,c.lng)||!Object.hasOwn(DK,c.kind)||c.state>=2||DK[c.kind].em===false)continue;
+  town.importCalls.push({id:town.disp.nid++,kind:c.kind,x:c.lng,y:c.lat,start:town.minutes,state:0,stage:Math.max(0,Math.min(Math.floor(num(c.stage)),DK[c.kind].st.length-1)),work:Math.max(0,num(c.work)),resp:[],firstArrival:-1,aid:{}})
+ }
+ const disaster=String(a.disaster||"").toLowerCase();
+ if(Object.hasOwn(DISK,disaster)&&num(a.disasterEnd)>town.minutes)town.dis={kind:disaster,until:a.disasterEnd,calls:num(a.disasterCalls),boost:DISK[disaster].boost,day:Math.floor(town.minutes/1440)};
+ town.vacs=[];
+ for(const v of a.vacations||[]){
+  if(num(v.s)<town.minutes||!town.people.some(p=>p.id===v.c)||!Number.isInteger(v.d)||v.d<1)continue;
+  const opt=v.choices485||{},target=opt.house491;
+  if(target){
+   const home=town.retreats?.find(h=>h.androidId===String(target.id)&&h.owner===v.c);
+   if(home&&!home.plan&&!opt.air&&!opt.flight&&!num(opt.transport)&&!num(v.cost)){
+    const guests=(v.companions||[]).filter(id=>town.people.some(p=>p.id===id));
+    home.plan={at:v.s,days:v.d,ids:[...new Set([v.c,...guests])],open:!!opt.open493,today:!!opt.today493,pets:town.pets.filter(q=>(opt.pets494||[]).includes(q.id)&&(q.owner===v.c||guests.includes(q.owner))).map(q=>q.id)}
+   }
+  }else if(!v.companions?.length&&typeof v.dest==="string"&&v.dest)town.vacs.push({id:num(v.id),charId:v.c,startAbs:v.s,days:v.d,cost:Math.max(0,num(v.cost)),dest:v.dest});
+ }
  town.campusCenters=a.collegeCenters||[];
  const known=id=>town.people.some(p=>p.id===id);
  town.weds=(a.weddings||[]).filter(w=>w.s>=town.minutes&&known(w.a)&&known(w.b)).map(w=>({a:w.a,b:w.b,start:w.s}));

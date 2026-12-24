@@ -315,11 +315,12 @@ function inside(p){
  toast("No accessible interior at this location.");
 }
 function task(p,name){
- if(!p.home||p.trip||p.tour||p.resp||p.getaway||p.stay)return toast("A home and a free character are needed.");
+ if(!p.home||p.run499||p.trip||p.tour||p.resp||p.getaway||p.stay)return toast("A home and a free character are needed.");
  if(name==="Eat"&&!(p.meals>0)&&p.money<5)return toast("A meal costs $5.");
  p.homeTask={name};p.route=null;save();toast("Heading home · "+name);
 }
 function move(p,dt){
+ if(p.run499)return progressRun(p,dt);
  if(p.getaway)return travel(p,dt);
  const t=p.homeTask;if(!t||p.trip||p.tour||p.stay)return false;
  if(!p.home){delete p.homeTask;return false}
@@ -340,6 +341,7 @@ function move(p,dt){
  return true;
 }
 function status(p){
+ if(p.run499){const r=p.run499;return (r.phase==="back"?"Returning home":r.name)+(r.animal?" · "+r.animal:"")+(r.farm&&r.stops[r.index]?" · "+r.stops[r.index].name:"")}
  if(p.getaway){
    const others=(p.getaway.party||[]).filter(id=>id!==p.id).map(id=>personById(id)).filter(a=>a?.getaway?.id===p.getaway.id&&a.getaway.phase===p.getaway.phase);
    return ({out:"Going to ",stay:"Staying at ",back:"Heading home from "})[p.getaway.phase]+p.getaway.name+(others.length?" with "+others.map(a=>a.name).join(", "):"");
@@ -445,8 +447,8 @@ function harvest(f,p){
  return n;
 }
 function readFarm(town,p,home){
- const d=home?.farm490;
- if(!d||!p.home)return;
+ const d=home?.farm490||(home?.plot?.length?{}:null);
+ if(!p.home||!d)return;
  const key=hbKey(p),farms=town.farms490??={};
  if(Object.hasOwn(farms,key))return;
  const count=(v,max=100000)=>Number.isFinite(v)?Math.max(0,Math.min(max,Math.floor(v))):0;
@@ -454,9 +456,12 @@ function readFarm(town,p,home){
  const has=name=>plot.some(a=>a[0]===name);
  const f=farms[key]={...p.home,owner:d.owner??p.id,hour:Math.floor(town.minutes/60),beds:[],seeds:{},keep:{},stock:{},prices:{},show:{},log:[],meals:[],
   open:count(d.open??8,12),close:Math.max(13,count(d.close??18,24)),rain:count(d.rain,8),compost:count(d.compost),scraps:count(d.scraps),starter:!!d.starter,barrel:has("Rain barrel"),sprinkler:has("Sprinkler")};
- for(const [name,x,y] of plot){
+ f.margin=Math.max(6,Math.min(18,count(home.margin)||6));f.plot=[];if(Number.isInteger(d.van)&&d.van>=0&&d.van<4)f.van=d.van;
+ for(const [name,x,y,t] of plot){
+  if(!Object.hasOwn(pieces,name)||!Number.isInteger(x)||!Number.isInteger(y))continue;
+  const item=[name,x,y,!!t];f.plot.push(item);
   if(name!=="Greenhouse"&&name!=="Raised bed")continue;
-  const bed={greenhouse:name==="Greenhouse"},old=d.beds?.[x+","+y];
+  const bed={greenhouse:name==="Greenhouse",plotId:item[4]=crypto.randomUUID()},old=d.beds?.[x+","+y];
   if(crops.includes(old?.crop))Object.assign(bed,{crop:old.crop,growth:count(old.growth,hoursFor(old.crop)),water:count(old.water,100),bonus:!!old.bonus});
   f.beds.push(bed)
  }
@@ -470,6 +475,192 @@ function readFarm(town,p,home){
   f.meals.push({dish:m.dish,expires:m.expires,frozen:Number.isFinite(m.frozen)?m.frozen:null});
  if(Array.isArray(d.ledger))for(const l of d.ledger.slice(-100))if(l&&Number.isFinite(l.t)&&Number.isFinite(l.value))f.log.unshift({at:l.t,label:String(l.label||"Farm"),value:l.value})
 }
+
+const pieces={Path:[1,1],Driveway:[3,2],Parking:[2,4],Fence:[3,1],Gate:[2,1],Tree:[2,2],Flowers:[2,1],Lamp:[1,1],Garden:[3,2],Pool:[6,4],Trampoline:[3,3],Swings:[3,2],Slide:[2,3],Grill:[2,1],"Patio set":[3,3],Porch:[4,2],Deck:[3,3],Sunroom:[4,3],"Outdoor shower":[1,1],Balcony:[4,2],"Fire pit":[2,2],Bench:[2,1],"Raised bed":[3,2],Greenhouse:[5,4],Sprinkler:[1,1],"Rain barrel":[1,1],Composter:[2,1],"Potting bench":[2,1],"Seed shed":[3,2],Crate:[1,1],Cooler:[3,3],"Farm stand":[3,2],"Loading bay":[3,4],Gravel:[1,1]};
+function yard(p,f){
+ const b=page("Edit yard",()=>farm(p)),tools=row(b),pick=el("select"),note=el("small"),wrap=el("div","yard-window"),canvas=el("canvas");
+ const plot=f.plot??=[],undo=[];
+ let turn=false,selectedPiece=-1,margin=f.margin||6,size=17;
+ const bounds=([name,x,y,t])=>{
+  const [w,h]=pieces[name];return {x,y,w:t?h:w,h:t?w:h}
+ };
+ function valid(piece){
+  const {x,y,w,h}=bounds(piece);
+  if(x< -margin||y< -margin||x+w>32+margin||y+h>24+margin||x<32&&y<24&&x+w>0&&y+h>0)return false;
+  return !plot.some((v,i)=>{if(i===selectedPiece)return false;const z=bounds(v);return x<z.x+z.w&&x+w>z.x&&y<z.y+z.h&&y+h>z.y})
+ }
+ const count=name=>plot.filter(v=>v[0]===name).length;
+ for(const bed of f.beds){
+  const type=bed.greenhouse?"Greenhouse":"Raised bed";
+  if(!bed.plotId)bed.plotId=crypto.randomUUID();
+  if(!plot.some(v=>v[4]===bed.plotId))plot.push([type,null,null,false,bed.plotId])
+ }
+ const inventory=plot.filter(v=>v[1]==null);
+ for(const v of inventory)plot.splice(plot.indexOf(v),1);
+ for(const name of ["Rain barrel","Sprinkler"])if(f[name==="Sprinkler"?"sprinkler":"barrel"]&&!count(name))inventory.push([name,null,null,false]);
+ for(const piece of inventory){
+  search:for(let y=-margin;y<24+margin;y++)for(let x=-margin;x<32+margin;x++){
+   const v=[piece[0],x,y,false,piece[4]];if(valid(v)){plot.push(v);break search}
+  }
+ }
+ pick.setAttribute("aria-label","Yard item");
+ for(const name of Object.keys(pieces))if(!["Raised bed","Greenhouse","Rain barrel","Sprinkler"].includes(name))pick.add(new Option(name,name));
+ pick.onchange=()=>{selectedPiece=-1;turn=false;draw()};
+ tools.append(pick);
+ btn(tools,"Rotate",()=>{turn=!turn;draw()});
+ btn(tools,"Remove",()=>{
+  if(selectedPiece<0)return;
+  if(["Raised bed","Greenhouse","Rain barrel","Sprinkler"].includes(plot[selectedPiece][0])){note.textContent="Move growing equipment to keep your plants and supplies.";return}
+  remember();plot.splice(selectedPiece,1);finish()
+ });
+ function remember(){undo.push(structuredClone(plot));if(undo.length>20)undo.shift()}
+ function finish(){selectedPiece=-1;turn=false;save();draw()}
+ btn(tools,"Undo",()=>{if(undo.length){plot.splice(0,plot.length,...undo.pop());finish()}});
+ btn(tools,"Expand lot",()=>{if(margin<18){f.margin=margin+=2;finish()}});
+ btn(tools,"Zoom",()=>{size=size===17?26:17;draw()});
+ b.append(note,wrap);wrap.append(canvas);
+ function draw(){
+  const active=selectedPiece<0?pick.value:plot[selectedPiece][0];
+  note.textContent=(selectedPiece<0?"Place ":"Move ")+active+(turn?" · rotated":"")+" · Tap an item to select it or tap grass to place. Scroll to pan.";
+  canvas.width=(32+2*margin)*size;canvas.height=(24+2*margin)*size;
+  const c=canvas.getContext("2d");c.scale(size,size);c.translate(margin,margin);
+  c.fillStyle="#bada97";c.fillRect(-margin,-margin,canvas.width,canvas.height);
+  c.fillStyle="#a4c989";for(let x=-margin;x<32+margin;x++)for(let y=-margin;y<24+margin;y++)if((x+y)%2)c.fillRect(x,y,1,1);
+  c.fillStyle="#f8e6c7";c.fillRect(0,0,32,24);c.fillStyle="#715646";c.font="bold 1px sans-serif";c.fillText("Home",14,12);
+  plot.forEach((v,i)=>{
+   const {x,y,w,h}=bounds(v),bed=f.beds.find(d=>d.plotId===v[4]);
+   c.fillStyle=bed?"#805039":({Tree:"#237445",Flowers:"#bf4f77",Pool:"#338cbe",Fence:"#785535","Loading bay":"#435967"})[v[0]]||"#61746e";
+   c.fillRect(x,y,w,h);c.strokeStyle=i===selectedPiece?"#fff130":"#31473b";c.lineWidth=i===selectedPiece?.22:.06;c.strokeRect(x,y,w,h);
+   c.fillStyle="white";c.font="bold .65px sans-serif";c.fillText(bed?.crop||v[0],x+.08,y+h*.56,w-.16)
+  })
+ }
+ canvas.onclick=e=>{
+  const rect=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-rect.left)/rect.width*canvas.width/size)-margin,y=Math.floor((e.clientY-rect.top)/rect.height*canvas.height/size)-margin;
+  const hit=plot.findIndex(v=>{const z=bounds(v);return x>=z.x&&x<z.x+z.w&&y>=z.y&&y<z.y+z.h});
+  if(hit!==-1&&hit!==selectedPiece){selectedPiece=hit;turn=plot[hit][3];draw();return}
+  const value=selectedPiece<0?[pick.value,x,y,turn]:[plot[selectedPiece][0],x,y,turn,plot[selectedPiece][4]];
+  if(!valid(value)){note.textContent="Keep the house clear and stay inside the lot without overlapping.";return}
+  remember();if(selectedPiece<0)plot.push(value);else plot[selectedPiece]=value;finish()
+ };
+ draw();save()
+}
+
+function available(p){
+ return !!p?.home&&!p.resp&&!p.trip&&!p.tour&&!p.stay&&!p.getaway&&!p.run499&&!p.homeTask&&!p.asleep&&homeDist(p)<35
+}
+function startRun(p,run){
+ p.run499={...run,phase:"out",index:0,oldMode:p.mode};
+ p.mode=run.mode;p.route=p.to=null;
+ save()
+}
+function stopRun(p){
+ const run=p.run499;if(!run)return;
+ p.mode=run.oldMode;p.route=p.to=null;delete p.run499;
+ if(run.pet!=null){
+  const q=state.pets.find(q=>q.id===run.pet);
+  if(q){
+   q.walking=false;q.happy=1;
+   const d=q.paw??={};d.why=run.name+" with "+p.name;
+   (d.trail??=[]).push({t:state.minutes,why:d.why});d.trail=d.trail.slice(-120)
+  }
+ }
+ p.fun=Math.min(100,p.fun+10);save()
+}
+function progressRun(p,dt){
+ const run=p.run499;
+ if(!p.home){stopRun(p);return true}
+ const target=run.stops[run.index];
+ if(run.phase==="back"||!target){
+  if(walkHome(p,dt))stopRun(p);
+ }else if(run.phase==="out"){
+  if(walkTo(p,dt,target.x,target.y,"run499:"+run.index)){
+   run.phase="visit";run.end=state.minutes+run.duration;p.route=null;save()
+  }
+ }else if(state.minutes>=run.end){
+  if(run.farm){
+   const f=state.farms490?.[run.farm];
+   if(f)earn(f,p,target.name+" · "+run.crop,run.pay);else p.money+=run.pay;
+   toast("Delivered "+run.crop+" to "+target.name)
+  }
+  run.index++;run.phase=run.index===run.stops.length?"back":"out";save()
+ }
+ return true
+}
+function outings(b,p,q,group){
+ const busy=state.people.find(a=>a.run499?.pet===q.id);
+ if(busy){b.append(el("strong","",status(busy)));return}
+ const nearby=(type,radius)=>state.places.filter(z=>z.type===type&&distM(p.home.lng,p.home.lat,z.x,z.y)<=radius).sort((a,b)=>distM(p.home.lng,p.home.lat,a.x,a.y)-distM(p.home.lng,p.home.lat,b.x,b.y))[0];
+ let guest;
+ const msg=el("small");b.append(msg);
+ if(!available(p))msg.textContent="Start from home with a free character.";
+ function leave(name,minutes,place,cost,walk=false){
+  const plus=walk?guest:null;
+  if(!available(p)||plus&&!available(plus)||p.money<cost||q.walking||personById(q.owner)?.getaway){msg.textContent="Check funds, pet and companion availability at home.";return}
+  const stops=[{name:place.name,x:place.x,y:place.y}],mode=walk?"Walk":p.mode;
+  p.money-=cost;q.walking=true;
+  if(plus)startRun(plus,{name,stops,mode,duration:minutes});
+  startRun(p,{name,stops,mode,duration:minutes,pet:q.id,animal:q.name});
+  close();toast(name+" · "+q.name)
+ }
+ if(q.kind==="DOG"){
+  b.append(el("strong","","Walking companion"));
+  const guests=row(b);
+  function draw(){
+   guests.replaceChildren();
+   for(const g of [null,...group.filter(a=>a!==p&&a.age>=5&&available(a))])btn(guests,g?.name||"Just us",()=>{guest=g;draw()},!g?!guest:g===guest)
+  }
+  draw();
+  for(const [name,time] of [["Short walk",12],["Long walk",30]]){
+   const offset=time===12?.0015:.0038;
+   btn(b,name,()=>leave(name,time,{name:"Neighborhood",x:p.home.lng,y:p.home.lat+(p.home.lat>84?-offset:offset)},0,true))
+  }
+  const park=nearby("PARK",3000);
+  if(park)btn(b,"Fetch · "+park.name,()=>leave("Fetch",30,park,0,true))
+ }
+ const vet=nearby("VET",20000)||{name:"Mobile clinic",x:p.home.lng,y:p.home.lat};
+ b.append(el("strong","","Appointments for "+q.name+" · "+vet.name));
+ for(const [name,cost] of [["Vet checkup",30],["Grooming",15]])btn(b,name+" · "+money(cost),()=>leave(name,25,vet,cost)).disabled=p.money<cost
+}
+const paints=[0xf6ad3c,0x37b695,0x3979be,0xdf6857];
+function routes(b,p,f,crop,redraw){
+ if(p.run499){b.append(el("strong","",status(p)));return}
+ const van=f.van>=0;
+ if(!van)btn(b,"Buy van · $420",()=>{if(earn(f,p,"Cargo van",-420)){f.van=0;redraw()}}).disabled=p.money<420;
+ else{
+  const colors=row(b);
+  ["Gold","Mint","Blue","Red"].forEach((label,i)=>btn(colors,label,()=>{f.van=i;redraw()},i===f.van));
+ }
+ const bay=f.plot?.some(v=>v[0]==="Loading bay");
+ if(van&&!bay){btn(b,"Place a loading bay",()=>yard(p,f));return}
+ const list=state.places.filter(x=>/CAFE|RESTAURANT|FAST_FOOD|DINER|BAKERY/.test(x.type)&&distM(x.x,x.y,f.lng,f.lat)<=30000);
+ const dist=z=>distM(z.x,z.y,f.lng,f.lat);
+ const chosen=[],pay=2*(f.prices[crop]||5),limit=van?6:2;
+ b.append(el("small","",(van?"Cargo van":"Car")+" · "+limit+" stops · 2 "+crop+" per stop · "+money(pay)+" per crate"));
+ if(!list.length){b.append(el("small","","No nearby restaurants within 30 km."));return}
+ const note=el("small");b.append(note);
+ function fuel(){
+  const home={x:f.lng,y:f.lat},all=[home,...chosen,home];
+  return Math.max(1,Math.ceil(all.slice(1).reduce((sum,z,i)=>sum+distM(all[i].x,all[i].y,z.x,z.y),0)/1609.344*.28))
+ }
+ function ready(){
+  note.textContent=!available(p)||p.age<16?"Choose an available driver at home.":!chosen.length?"Choose stops in delivery order.":(f.stock[crop]||0)-(f.keep[crop]||0)<2*chosen.length?"Not enough unreserved produce.":p.money<fuel()?"Not enough for fuel.":"";
+  start.disabled=!!note.textContent;start.textContent="Start route · "+chosen.length+" stops · "+money(fuel())+" fuel";return !start.disabled
+ }
+ const start=btn(b,"Start route",()=>{
+  if(!ready())return;
+  earn(f,p,"Fuel",-fuel());removeFood(f,crop,chosen.length*2);
+  startRun(p,{name:"Delivering "+crop,mode:"Car",paint:van?paints[f.van]:null,farm:hbKey(p),crop,pay,duration:5,stops:chosen.map(({name,x,y})=>({name,x,y}))});
+  close()
+ },true);
+ for(const z of list.sort((a,b)=>dist(a)-dist(b)).slice(0,16)){
+  const button=btn(b,z.name+" · "+(dist(z)/1000).toFixed(1)+" km",()=>{
+   if(chosen.includes(z))chosen.splice(chosen.indexOf(z),1);else if(chosen.length<limit)chosen.push(z);
+   button.classList.toggle("primary",chosen.includes(z));ready()
+  })
+ }
+ ready()
+}
+
 
 function activityTick(){
  const hour=Math.floor(state.minutes/60);
@@ -522,7 +713,7 @@ function farm(p,tab="Garden",crop=crops[0],note=""){
  if(note)b.append(el("small","",note));
  const selectCrop=()=>choices(b,crops,crop,k=>farm(p,tab,k));
  if(tab==="Garden"){
-  selectCrop();const seeds=row(b);
+  btn(b,"Edit yard",()=>yard(p,f));selectCrop();const seeds=row(b);
   b.append(el("small","",crop+" · "+hoursFor(crop)+"h · "+(f.seeds[crop]||0)+" seeds · Gardening level "+skillLevel(p,"GARDENING")));
   const packet=()=>f.seeds[crop]=(f.seeds[crop]||0)+1;
   if(!f.starter)btn(seeds,"Free starter · "+crop,()=>{packet();f.starter=true;redraw()});
@@ -577,19 +768,7 @@ function farm(p,tab="Garden",crop=crops[0],note=""){
    btn(r,"Price $"+(f.prices[k]||5),()=>{f.prices[k]=(f.prices[k]||5)%10+1;redraw()})
   }
  }
- if(tab==="Routes"){
-  selectCrop();
-  const stops=state.places.filter(x=>/CAFE|RESTAURANT|FAST_FOOD|DINER|BAKERY/.test(x.type)&&distM(x.x,x.y,f.lng,f.lat)<=30000);
-  b.append(el("small","","Deliver two unreserved units · $12 before fuel"));
-  if(!stops.length)b.append(el("p","","No dining businesses within 30 km."));
-  for(const q of stops.slice(0,20)){
-   const km=distM(q.x,q.y,f.lng,f.lat)/1000,fuel=Math.ceil(km/5);
-   btn(b,q.name+" · "+km.toFixed(1)+" km · $"+fuel+" fuel",()=>{
-    if((f.stock[crop]||0)-(f.keep[crop]||0)<2)return;
-    removeFood(f,crop,2);earn(f,p,q.name+" · "+crop,12-fuel);redraw("Delivered "+crop)
-   }).disabled=(f.stock[crop]||0)-(f.keep[crop]||0)<2
-  }
- }
+ if(tab==="Routes"){selectCrop();routes(b,p,f,crop,redraw)}
  if(tab==="Work"){
   b.append(el("strong","","One-hour paid shifts · starts now"));
   if(p.shift490)b.append(el("p","",p.shift490.role+" · until "+clockText(p.shift490.end)));
@@ -722,6 +901,7 @@ function pawprints(p,q=petsOf(p)[0],tab="Care"){
   btn(b,"Groom",()=>{q.happy=1;event("Groomed by "+p.name)}).disabled=!home
  }
  if(tab==="Outings"){
+  outings(b,p,q,group);
   b.append(el("p","",owner.getaway?(owner.getaway.pets?.includes(q.id)?"Traveling with "+owner.name:"Home care · Fed, watered and happy"):"Home care is free during vacations."));
   btn(b,"Vacation homes",()=>retreats(owner));
   btn(b,"Fetch",()=>{p.fun=Math.min(100,p.fun+10);q.happy=1;event("Played fetch with "+p.name)}).disabled=!home||k!==0
@@ -885,7 +1065,7 @@ function apps(p){
  function homes(){
   const b=screen("Homes");line(b,p.homeName||"Home",p.homeAddr||"");
   if(p.home){btn(b,"Open home",open(openHomeDlg));btn(b,"Rent and ownership",open(housingDlg))}
-  btn(b,"Vacation homes",()=>retreats(p));
+  btn(b,"Vacation homes",()=>retreats(p));btn(b,"Apartment buildings",()=>apartments(p));
  }
  function autonomy(){
   const b=screen("Autonomy");
@@ -1089,6 +1269,183 @@ function tick(){
  departures();
 }
 
+// Unit IDs use the same prefix as cloud499's home-layout keys.
+function unitOf(p){
+ if(!p.unitKey)return;
+ for(const block of state.blocks492||[]){
+  const u=block.units.find(u=>u.key===p.unitKey);if(u)return u
+ }
+}
+function tenants(u){return state.people.filter(q=>q.unitKey===u.key)}
+function payRent(block,u,amount){
+ const payer=personById(u.payer),owner=personById(block.owner);
+ if(!payer||payer.unitKey!==u.key||payer===owner||u.condo!=null)return;
+ u.arrears=amount;
+ if(payer.money>=amount){
+  payer.money-=amount;if(owner)owner.money+=amount;
+  u.arrears=0;toast(payer.name+" paid "+money(amount)+" rent")
+ }else toast(payer.name+" owes "+money(amount)+" rent")
+}
+function rentDay(day){
+ for(const block of state.blocks492||[])for(const u of block.units){
+  const p=personById(u.payer);
+  if(!p||p.unitKey!==u.key||u.lastDay>=day)continue;
+  u.lastDay=day;
+  if(day%5===0)u.mail=(u.mail||0)+1;
+  if(day%7===0)u.parcels=(u.parcels||0)+1;
+  if(block.events&&(!(day%5)||!(day%7)))toast("Delivery · "+p.homeName);
+  if(block.auto)u.repair=false;else if(day%13===0)u.repair=true;
+  if(!block.quiet&&day%4===0&&homeDist(p)<30&&!p.asleep)p.fun=Math.max(0,p.fun-2.5);
+  if(u.next==null||day<u.next)continue;
+  payRent(block,u,u.rent+(u.arrears||0));u.next=day+7
+ }
+}
+function releaseUnit(p){
+ const u=unitOf(p);
+ if(u?.payer===p.id){
+  if(u.arrears||tenants(u).length>1){toast("Settle rent and move the lease together in Properties.");return false}
+  p.money+=u.deposit||0;u.deposit=0;delete u.payer
+ }
+ if(p.unitKey){delete p.unitKey;p.homeName="Home";p.homeType="HOUSE"}
+ return true
+}
+function copyFloor(p,h,from,to){
+ if(h.owner!==p.id||p.money<900||to>12)return;
+ const original=h.units.filter(u=>u.floor===from);
+ if(original.length!==2)return;
+ const copies=original.map((u,i)=>{
+  const key="unit-"+crypto.randomUUID(),layout=hbLoad(u.key)||hbStarter();
+  for(const l of [layout,...Object.values(layout.levels)]){
+   l.furn=l.furn.filter(a=>a.type.startsWith("stair"));l.sleepers.clear();l.garage.clear()
+  }
+  const raw=hbToJson(layout);raw.L=Object.fromEntries(Object.entries(layout.levels).map(([k,l])=>[k,hbToJson(l)]));
+  (state.homes??={})[key]=raw;
+  return {floor:to,name:String(to*100+1+i),pets:u.pets,rent:u.rent,key}
+ });
+ h.units.push(...copies);p.money-=900;save();apartments(p,h,to)
+}
+function apartments(p,block,level){
+ const b=page(block?.name||"Apartment buildings",()=>block?apartments(p):phone(p,false,"Homes"));
+ const note=el("p");b.append(el("strong","",p.name+" · "+money(p.money)),note);
+ function refresh(){save();apartments(p,block,level)}
+ if(!block){
+  btn(b,"Build new",()=>buildBlock(p));
+  if(p.home&&p.homeType==="APARTMENT"&&!p.unitKey)btn(b,"Convert existing apartment",()=>buildBlock(p,true));
+  for(const h of state.blocks492||[]){
+   const free=h.units.filter(u=>!tenants(u).length&&(u.condo==null||u.condo===p.id));
+   btn(b,h.name+" · "+free.length+" available"+(h.owner===p.id?" · Owner":""),()=>apartments(p,h),h.units.some(u=>u.key===p.unitKey))
+  }
+  return
+ }
+ const owner=p.id===block.owner;
+ const floors=[...new Set(block.units.map(u=>u.floor))].sort((a,b)=>a-b);
+ level??=block.units.find(u=>u.key===p.unitKey)?.floor??floors[0];
+ const nav=row(b);
+ for(const n of floors)btn(nav,"Floor "+n,()=>apartments(p,block,n),n===level);
+ b.append(el("small","","Shared hall · stairs"+(block.lift?" · elevator":"")));
+ if(owner){
+  const controls=row(b);
+  for(const [key,label] of [["lift","Elevator"],["quiet","Quiet hours 10 PM–7 AM"],["auto","Auto repairs"],["events","Tenant alerts"]])
+   btn(controls,label,()=>{block[key]=!block[key];refresh()},!!block[key]);
+  btn(controls,"Copy empty floor · $900",()=>copyFloor(p,block,level,floors.at(-1)+1)).disabled=p.money<900||floors.at(-1)>=12||block.units.filter(u=>u.floor===level).length!==2;
+ }
+ btn(b,"Locate",()=>{close();following=null;map.flyTo({center:[block.lng,block.lat],zoom:18})});
+ for(const u of block.units){
+  if(u.floor!==level)continue;
+  const group=tenants(u),mine=owner||u.condo===p.id,here=p.unitKey===u.key;
+  const box=el("section","life-entry");b.append(box);
+  box.append(el("strong","","Floor "+u.floor+" · "+u.name),el("small","",(group.map(q=>q.name).join(", ")||"Vacant")+" · "+(u.condo!=null?"Condo":money(u.rent)+"/week")+" · "+(u.pets?"Pets welcome":"No pets")));
+  const r=row(box),proxy=()=>house(p,{...block,name:u.name,key:u.key});
+  if(here){
+   btn(r,"Inside",()=>{close();openHomeInside(p)});
+   btn(r,"Collect mail · "+(u.mail||0)+" letters, "+(u.parcels||0)+" packages",()=>{u.mail=u.parcels=0;refresh()});
+   btn(r,u.repair?"Repair requested":"Request repair",()=>{u.repair=true;refresh()}).disabled=!!u.repair
+  }
+  if(owner&&u.repair)btn(r,"Repair "+u.name+" · $20",()=>{if(p.money>=20){p.money-=20;u.repair=false;refresh()}}).disabled=p.money<20;
+  if(here||mine&&!group.length)btn(r,"Renovate",()=>{close();openHomeBuild(here?p:proxy())});
+  if(u.payer===p.id){
+   box.append(el("small","","Deposit "+money(u.deposit||0)+(mine?"":" · Due day "+u.next)));
+   if(u.arrears)btn(box,"Settle rent · "+money(u.arrears),()=>{payRent(block,u,u.arrears);refresh()}).disabled=p.money<u.arrears;
+  }
+  if(group.length)continue;
+  if(owner&&u.condo==null){
+   btn(r,u.pets?"Disallow pets":"Allow pets",()=>{u.pets=!u.pets;refresh()});
+   for(const delta of [-10,10])btn(r,delta<0?"Rent −$10":"Rent +$10",()=>{u.rent+=delta;refresh()}).disabled=u.rent+delta<10||u.rent+delta>999
+  }
+  if(u.condo!=null&&u.condo!==p.id)continue;
+  if(mine)btn(r,"Move in",()=>lease(p,block,u,false));
+  else{
+   btn(r,"Rent · "+money(u.rent*2),()=>lease(p,block,u,false));
+   btn(r,"Buy condo · "+money(u.rent*20),()=>lease(p,block,u,true))
+  }
+ }
+}
+function buildBlock(p,convert=false){
+ const b=page(convert?"Convert apartment":"Build apartments",()=>apartments(p));
+ const pos=convert?p.home:map.getCenter(),name=el("input"),note=el("p");
+ name.placeholder="Building name";name.maxLength=48;
+ b.append(name,el("small","",(convert?"Current address":"Map center")+" · "+pos.lat.toFixed(5)+", "+pos.lng.toFixed(5)),note);
+ for(const [kind,floors] of [["Duplex",1],["Four apartments",2],["Mid-rise",5]]){
+  if(convert&&floors!==1)continue;
+  const cost=convert?0:900*floors;
+  btn(b,kind+" · "+money(cost),()=>{
+   const blocks=state.blocks492??=[];
+   if(blocks.length>=60||blocks.some(h=>distM(h.lng,h.lat,pos.lng,pos.lat)<5)){note.textContent="Choose a different site or check the 60 building limit.";return}
+   if(p.money<cost||p.age<18)return;
+   const h={id:crypto.randomUUID(),owner:p.id,name:name.value.trim()||kind,lat:pos.lat,lng:pos.lng,units:[],quiet:true,auto:true,lift:floors>1};
+   for(let floor=1;floor<=floors;floor++)for(let n=1;n<=2;n++)h.units.push({floor,name:String(floor*100+n),key:"unit-"+crypto.randomUUID(),pets:true,rent:90});
+   if(convert){
+    const group=household(p),old=hbKey(p),u=h.units[0];
+    if(group.some(a=>a.homeTask||a.homeLoan||a.getaway||a.dorm)){note.textContent="Finish activities and pay off any mortgage first.";return}
+    u.condo=u.payer=p.id;
+    if(state.homes?.[old])state.homes[u.key]=structuredClone(state.homes[old]);
+    if(state.farms490?.[old]){state.farms490[u.key]=state.farms490[old];delete state.farms490[old]}
+    for(const a of group){a.unitKey=u.key;a.homeName=h.name+" · "+u.name;a.homeOwned=false;placeHomeMarker(a)}
+   }
+   blocks.push(h);p.money-=cost;save();blockPins();apartments(p,h)
+  }).disabled=p.money<cost||p.age<18
+ }
+}
+const blockMarkers=new Map();
+function blockPins(){
+ for(const h of state.blocks492||[]){
+  if(blockMarkers.has(h.id))continue;
+  const button=el("button");button.title=h.name;button.setAttribute("aria-label",h.name);button.innerHTML=iconSvg("city",24);
+  button.onclick=e=>{e.stopPropagation();const p=selected||personById(state.mainId)||personById(h.owner);if(p)apartments(p,h)};
+  blockMarkers.set(h.id,new maplibregl.Marker({element:button}).setLngLat([h.lng,h.lat]).addTo(map))
+ }
+}
+function lease(p,h,u,buy){
+ const b=page(h.name+" · "+u.name,()=>apartments(p,h)),ids=new Set([p.id]);
+ const mine=h.owner===p.id||u.condo===p.id,cost=mine?0:u.rent*(buy?20:2);
+ b.append(el("strong","",mine?"Owner move":buy?"Buy condo":"First week and refundable deposit"),el("small","","Move with"));
+ const prev=unitOf(p);
+ for(const a of household(p))if(a!==p){
+  const label=el("label"),input=el("input");input.type="checkbox";
+  if(prev?.payer===p.id){input.checked=true;ids.add(a.id)}
+  input.onchange=()=>input.checked?ids.add(a.id):ids.delete(a.id);
+  label.append(input,document.createTextNode(" "+a.name));b.append(label)
+ }
+ const note=el("p");b.append(note);
+ btn(b,"Confirm move · "+money(cost),()=>{
+  const group=Array.from(ids,personById),fail=t=>note.textContent=t;
+  if(p.age<18||p.money<cost||tenants(u).length)return fail("Choose an adult with enough funds and an empty unit.");
+  if(group.some(a=>!a||a.trip||a.stay||a.getaway||a.tour||a.dorm||a.homeTask||a.run499||a.resp||a.prevHome||a.homeOwned))return fail("Finish trips and activities, leave dorms and sell any primary home first.");
+  if(!u.pets&&state.pets.some(q=>ids.has(q.owner)))return fail("Choose a pet-friendly unit.");
+  if(prev?.arrears||prev&&ids.has(prev.payer)&&(prev.payer!==p.id||tenants(prev).some(a=>!ids.has(a.id))))return fail("Settle rent first and have the leaseholder move everyone together.");
+  if(prev?.payer===p.id){p.money+=prev.deposit||0;prev.deposit=0;delete prev.payer}
+  u.deposit=mine||buy?0:u.rent;u.next=Math.floor(state.minutes/1440)+7;u.payer=p.id;
+  if(buy)u.condo=p.id;
+  p.money-=cost;const owner=personById(h.owner);if(owner)owner.money+=cost-u.deposit;
+  for(const a of group){
+   a.unitKey=u.key;a.home={lat:h.lat,lng:h.lng};a.homeType="APARTMENT";a.homeName=h.name+" · "+u.name;
+   a.homeAddr=a.homeReg=a.to=a.route=null;a.asleep=false;placeHomeMarker(a)
+  }
+  save();apartments(p,h)
+ },true)
+}
+
+
 function house(p,v){
  // Let the existing builder edit a different layout without moving the primary home.
  const proxy=Object.create(p);
@@ -1285,7 +1642,7 @@ function departures(){
   const plan=v.plan;if(!plan||state.minutes<plan.at)continue;
   const party=plan.ids.map(personById);
   delete v.plan;
-  if(party.some(p=>!p||p.trip||p.stay||p.tour||p.resp||p.getaway||!p.home)){
+  if(party.some(p=>!p||p.run499||p.trip||p.stay||p.tour||p.resp||p.getaway||!p.home)){
    toast("Stay cancelled. Each guest needs a home and must be available.");save();continue
   }
   for(const p of party){
@@ -1420,6 +1777,30 @@ function markerPrefs(){
  if(map.getLayer("ex-lm-pin"))map.setLayoutProperty("ex-lm-pin","icon-size",.85*(sizes.landmarks||100)/100);
  for(const id of ["sig-ns","sig-ew"])if(map.getLayer(id))map.setPaintProperty(id,"circle-radius",5*(sizes.traffic||100)/100);
 }
+function hours(q){
+ const b=page("Opening hours"),modes=["Usual hours","Custom hours","Open 24/7"];
+ let mode=q.hrMode||0;
+ const buttons=el("div"),times=row(b),msg=el("p");b.prepend(el("strong","",q.name),buttons);
+ function field(label,t){
+  const l=el("label","",label+" "),a=el("input");a.type="time";
+  a.value=new Date(Math.round(t*60)*60000).toISOString().slice(11,16);
+  l.append(a);times.append(l);return a
+ }
+ const open=field("Opens",q.hrOpen??9),end=field("Closes",q.hrClose??17);
+ function render(){
+  buttons.replaceChildren();choices(buttons,modes,modes[mode],x=>{mode=modes.indexOf(x);render()});
+  times.style.display=mode===1?"flex":"none";msg.textContent=mode===1?"Earlier closing times mean the following morning.":""
+ }
+ render();b.append(msg);
+ btn(b,"Save hours",()=>{
+  if(mode===1){
+   const x=open.valueAsNumber/3600000,y=end.valueAsNumber/3600000;
+   if(!Number.isFinite(x+y)||x===y){msg.textContent="Choose two different times or use Open 24/7.";return}
+   q.hrOpen=x;q.hrClose=y<x?y+24:y
+  }
+  q.hrMode=mode;save();close();showPlace(q.id)
+ },true)
+}
 function mapDetails(b){
  const box=el("section","markerDetails");b.prepend(box);
  const sizes=SET.markerSizes??={biz:Math.round((SET.iscale||1)*100)};
@@ -1461,9 +1842,9 @@ function init(){
  const toggle=()=>{$("top").classList.toggle("minimal",!!SET.collapse);stat.title=SET.collapse?"Expand toolbar":"Collapse toolbar"};
  stat.tabIndex=0;stat.setAttribute("role","button");stat.onclick=()=>{SET.collapse=!SET.collapse;toggle();save()};
  stat.onkeydown=e=>{if(e.key==="Enter")stat.click()};toggle();
- $("everyone").onclick=people;theme();hud();pins();toolbar();window.addEventListener('resize',toolbar);
+ $("everyone").onclick=people;theme();hud();pins();blockPins();toolbar();window.addEventListener('resize',toolbar);
 }
-return {init,vacationLayout,readFarm,statsProfile,mapDetails,petFace,limitChips,speedLabel,card,extraSection,hud,settings,theme,tick,move,status,el,btn,page,close,thread,phone,chat,quick,retreats,inside,focus,people};
+return {init,hours,farm,pawprints,apartments,unitOf,releaseUnit,rentDay,vacationLayout,readFarm,statsProfile,mapDetails,petFace,limitChips,speedLabel,card,extraSection,hud,settings,theme,tick,move,status,el,btn,page,close,thread,phone,chat,quick,retreats,inside,focus,people};
 })();
 window.LifeUI=Life;
 Life.init();

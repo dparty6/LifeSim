@@ -18,9 +18,13 @@ Run `node tests/town-performance.cjs` and repeat with `--day`. Use Playwright wi
 
 The test uses 92 added characters, over 1,000 relationships and 18,000 synthetic places. It compares saved data with the original serializer, checks spatial search results and verifies marker movement. Compare runs on the same machine. Real map tiles, connectivity and physical device performance require separate checks.
 
+## Web revision 12, Android Beta 0.499 catch-up
+
+Run `node tests/properties.cjs` with the performance test dependencies. This isolated fictional town covers weekly rent, unit deposits, floor copying, repairs, walks, yard placement, van payout after reload and overnight business hours. It uses a blank map and no cloud credentials.
+
 ## Known differences to revisit
 
-- Web garden beds use a list. Yard placement and delivery vans need the Android workflow.
-- Compare apartment management, travel and pet outings against Android.
-- Active trips, incidents and custom map data have incomplete Android import support.
+- Yard items use a labeled grid. Match Android artwork, outdoor activities and path validation. Review apartment keys, move checks and furnishings.
+- Review pet walks and companion movement, vet queueing, equipment budgets and delivery routing on real streets.
+- Android import restores supported scheduled stays and solo trips. Open emergency calls require new dispatch. In-progress tours, custom maps, active crews and some property details still need work.
 - Verify the remaining nested menus and phone actions against Android before declaring parity.
