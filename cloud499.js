@@ -56,7 +56,7 @@ const CloudMenu=(()=>{
    places.push({id:String(q.id),name:String(q.name||q.type),x:q.lng,y:q.lat,type:q.type,kind:kindOfType(q.type),owner:q.owner});
   }
   for(const q of a.pets||[])if(ids.has(q.owner)&&PETKINDS.some(k=>k[0]===q.kind))
-   pets.push({id:q.id,owner:q.owner,name:String(q.name),kind:q.kind,hunger:num(q.hunger,.9),happy:num(q.happy,.8),born:num(q.born)});
+   pets.push({id:q.id,paw:q.paw491||{},owner:q.owner,name:String(q.name),kind:q.kind,hunger:num(q.hunger,.9),happy:num(q.happy,.8),born:num(q.born)});
   for(const r of a.relations||[])if(ids.has(r.a)&&ids.has(r.b)){
    const k=r.married?"SPOUSE":r.kind;
    rels.push({a:r.a,b:r.b,k:RELK.some(row=>row[0]===k)?k:"RELATIVE",bond:num(r.bond,50)});

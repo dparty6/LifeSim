@@ -78,6 +78,7 @@ function importDistrict(o,a,town,decode,point,num){
  for(const k of ["taxRate","reserve","taxLast","snowDay"])if(Number.isFinite(a[k]))town[k]=a[k];
  town.people.forEach((p,i)=>{
   const c=a.characters[i],data=c.connected473||{};
+  p.atlas490=data.atlas490||{};
   p.social=Math.round(num(data.company,.8)*100);p.hygiene=Math.round(num(data.wash,.9)*100);
   p.charge=num(data.charge,100);if(Number.isInteger(data.wallpaper))p.wallpaper=data.wallpaper;
   if(Array.isArray(data.pins499))p.quickPins=data.pins499.slice(0,4);
@@ -92,6 +93,7 @@ function importDistrict(o,a,town,decode,point,num){
   p.xp=Object.fromEntries(SKILLS.map(([key],j)=>[key,num(xp[j])]));
   if(Array.isArray(c.connected473?.bank))p.account={last:p.money,entries:c.connected473.bank.filter(e=>Number.isFinite(e.net)&&Number.isFinite(e.t)).slice(-100).map(e=>({net:e.net,t:e.t,label:String(e.label||"Balance change")}))};
   if(c.unit492)p.unitKey="unit-"+String(c.unit492);
+  LifeUI.readFarm(town,p,a.district475?.homes?.[c.unit492||hbKey(p)]);
  });
 }
 

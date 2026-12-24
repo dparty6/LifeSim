@@ -146,3 +146,38 @@ body button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media(max-width:460px){#top .map-head #stat{flex-wrap:wrap;row-gap:1px}}
 .phone499:has(.thread){top:var(--visualTop,50dvh);bottom:auto;transform:translateY(-50%);margin-block:0}
 @media(max-height:500px){.phone499:has(.thread) :is(header,.life-content,.dialogDone){padding-block:4px}.phone499:has(.thread) .life-content{gap:4px}}
+/* Android MenuFrame */
+:is(#dlgwrap,#setwrap,#calwrap,#addwrap){padding:0}
+:is(#dlgcard,#setcard,#calcard,#addcard){width:96%;height:88dvh;max-height:88dvh;position:absolute;inset:0;margin:auto;border-radius:24px;padding:10px 12px}
+:is(#dlgtabs,#settabs,#caltabs,#addtabs){padding-bottom:6px;gap:6px}
+:is(#dlgtabs,#settabs,#caltabs,#addtabs) .tab{height:34px;line-height:18px;padding:0 12px;font-size:14px;border-radius:20px;font-weight:750}
+:is(#dlgx,#setx,#calx,#addx){font-size:24px;color:var(--acc);min-width:40px;min-height:40px}
+:is(#dlgbody,#setbody,#calbody,#addbody){font-size:14px;line-height:1.45;overscroll-behavior:contain;overflow-wrap:anywhere}
+:is(#dlgbody,#setbody,#calbody,#addbody) h4{margin:14px 0 7px;font-size:16px}
+:is(#dlgbody,#setbody,#calbody,#addbody) .seg{gap:6px}
+:is(#dlgbody,#setbody,#calbody,#addbody) :is(.seg button,.wide){font-size:14px;min-height:38px;padding:7px 12px;max-width:100%;height:auto}
+#dlgbody .need{min-height:26px}
+#dlgbody .need i{height:8px;border-radius:8px}
+#dlgbody .need b{background:var(--meter,var(--acc));border-radius:8px}
+#dlgbody p{white-space:pre-line}
+#dlgbody button[type=button]{border:1px solid var(--line);color:var(--acc);background:transparent;border-radius:22px;padding:7px 12px;min-height:36px;font-size:14px}
+#dlgbody button.profileBack{border:0;padding-left:0}
+.range499{display:grid;grid-template-columns:1fr auto;gap:4px;margin:10px 0}
+.range499 input{width:100%;grid-column:1/-1;accent-color:var(--acc)}
+.markerDetails{margin-bottom:16px}
+#map .person:not(.npc) canvas{scale:var(--marker-people,1)}
+#map .person.npc canvas{scale:var(--marker-npc,1)}
+#map .person.drv .carimg{scale:var(--marker-car,1)}
+#map .home.pin canvas{scale:var(--marker-pins,1);transform-origin:bottom center}
+#map .callmk>*{scale:var(--marker-incident,1)}
+.life-box .life-row button{max-width:100%;overflow-wrap:anywhere}
+.life-box .life-row:has(canvas) canvas{flex:none}
+#filter499{position:absolute;bottom:calc(36px + env(safe-area-inset-bottom));right:12px;z-index:7;display:grid;place-items:center;color:#434343;background:#fff;border:none;width:46px;height:46px;border-radius:15px;box-shadow:0 3px 10px #0004}
+#dlgbody .range499 input{box-sizing:border-box;padding:0;min-width:0;height:28px;margin:0;border:none;background:none}
+#dlgbody button.primary,.androidDrop button.primary{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+#ccard{width:min(100%,540px);max-height:92dvh;padding:16px;border-radius:28px}
+#ccard h2{font-size:22px;margin-bottom:6px}
+#ccard .obtn{height:auto;min-height:36px;font-weight:700;white-space:normal;padding:6px 11px;max-width:100%}
+#ccard #cscroll{overscroll-behavior:contain}
+@media(max-height:540px){#ccard{overflow:auto;display:block}#ccard #cbtns{position:sticky;bottom:0;background:var(--bg);padding-top:4px}}
+@media(max-width:400px){#ctabs .obtn{padding:4px 7px;font-size:13px}}

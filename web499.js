@@ -50,12 +50,12 @@ if(window.visualViewport){
  fitKeyboard();
 }
 document.body.append(dialog);
-let live=null;
+let live=null,activityRefresh=null;
 function close(){live=null;dialog.close()}
 dialog.addEventListener("close",()=>{if(!dialog.open)live=null});
 function page(title,back){
  dialog.classList.remove("phone499");
- live=null;
+ live=null;activityRefresh=null;
  const header=el("header"),body=el("div","life-content");
  if(back)btn(header,"Back",back);
  header.append(el("strong","",title));btn(header,"Done",close);
@@ -268,8 +268,8 @@ function extraSection(p,b){
    b.append(el("h4","",label));const row=el("div","life-row");b.append(row);
    for(const [name,fn] of items)btn(row,name,fn).className="ob";
   };
-  section("Home & hobbies",[["Properties",()=>phone(p,false,"Homes")],["Pets",()=>phone(p,false,"Pets")],["Music",()=>phone(p,false,"Music")],["Life",()=>phone(p,false,"Life")]]);
-  section("Travel & outings",[["Plan trip",()=>tripDlg(p)],["Vacation homes",()=>retreats(p)],["Planner",()=>phone(p,false,"Planner")],["Transit",()=>phone(p,false,"Transit")]]);
+  section("Home & hobbies",[["Grow & deliver",()=>farm(p)],["Night sky",()=>nightSky(p)],["Pets & Pawprints",()=>pawprints(p)],["Vacation homes",()=>retreats(p)],["Properties",()=>phone(p,false,"Homes")],["Music",()=>phone(p,false,"Music")],["Life",()=>phone(p,false,"Life")]]);
+  section("Travel & outings",[["Plan trip",()=>tripDlg(p)],["Planner",()=>phone(p,false,"Planner")],["Transit",()=>phone(p,false,"Transit")]]);
   section("Friends & family",[["Family",()=>familyDlg(p)],["Romance",()=>phone(p,false,"Romance")],["Messages",()=>inbox(p)]]);
  }else if(CT.tab==="Personality"){
   b.append(el("h4","","What makes "+p.name+" tick"));
@@ -413,6 +413,317 @@ function updateNeeds(){
  }
 }
 
+// Household activities use simulation hours and the same save as the map.
+const crops=["Tomatoes","Carrots","Strawberries","Peppers","Lettuce","Pumpkins"];
+const hoursFor=k=>[24,18,30,36,12,48][crops.indexOf(k)];
+const recipes={"Tomato sauce":["Tomatoes"],"Stuffed peppers":["Peppers","Rice"],"Berry jam":["Strawberries"],"Pumpkin soup":["Pumpkins","Broth"],Salad:["Lettuce","Tomatoes"],"Carrot cake":["Carrots","Eggs"]};
+const seasons=["Spring","Summer","Autumn","Winter"];
+const seasonAt=q=>Climate.season(q.lat,Math.floor(localAt(q.lat,q.lng)/1440));
+const household=p=>state.people.filter(q=>q.home&&p.home&&hbKey(q)===hbKey(p));
+function row(b){const x=el("div","life-row");b.append(x);return x}
+function choices(b,options,active,act){
+ const r=row(b);for(const option of options)btn(r,option,()=>act(option),active===option);
+}
+function earn(f,p,label,value){
+ if(p.money+value<0&&value<0)return false;
+ p.money+=value;f.log.unshift({at:state.minutes,label,value});f.log.length=Math.min(100,f.log.length);return true
+}
+function removeFood(f,k,n){
+ f.stock[k]-=n;f.keep[k]=Math.min(f.keep[k]||0,f.stock[k]);f.show[k]=Math.min(f.show[k]||0,f.stock[k]-f.keep[k])
+}
+function harvest(f,p){
+ let n=0;
+ for(const bed of f.beds)if(bed.crop&&bed.growth>=hoursFor(bed.crop)){
+  const k=bed.crop,q=bed.bonus?8:6;n+=q;f.stock[k]=(f.stock[k]||0)+q;
+  p.xp??={};p.xp.GARDENING=(p.xp.GARDENING||0)+6;
+  if(skillLevel(p,"GARDENING"))f.seeds[k]=(f.seeds[k]||0)+1;
+  delete bed.crop;
+ }
+ return n;
+}
+function readFarm(town,p,home){
+ const d=home?.farm490;
+ if(!d||!p.home)return;
+ const key=hbKey(p),farms=town.farms490??={};
+ if(Object.hasOwn(farms,key))return;
+ const count=(v,max=100000)=>Number.isFinite(v)?Math.max(0,Math.min(max,Math.floor(v))):0;
+ const plot=Array.isArray(home.plot)?home.plot.filter(Array.isArray):[];
+ const has=name=>plot.some(a=>a[0]===name);
+ const f=farms[key]={...p.home,owner:d.owner??p.id,hour:Math.floor(town.minutes/60),beds:[],seeds:{},keep:{},stock:{},prices:{},show:{},log:[],meals:[],
+  open:count(d.open??8,12),close:Math.max(13,count(d.close??18,24)),rain:count(d.rain,8),compost:count(d.compost),scraps:count(d.scraps),starter:!!d.starter,barrel:has("Rain barrel"),sprinkler:has("Sprinkler")};
+ for(const [name,x,y] of plot){
+  if(name!=="Greenhouse"&&name!=="Raised bed")continue;
+  const bed={greenhouse:name==="Greenhouse"},old=d.beds?.[x+","+y];
+  if(crops.includes(old?.crop))Object.assign(bed,{crop:old.crop,growth:count(old.growth,hoursFor(old.crop)),water:count(old.water,100),bonus:!!old.bonus});
+  f.beds.push(bed)
+ }
+ if(!f.beds.length)f.beds.push({});
+ for(const k of [...crops,"Rice","Broth","Eggs"]){
+  f.stock[k]=count(home.ingredients?.[k]);f.keep[k]=count(d.reserve?.[k],f.stock[k]);
+  f.seeds[k]=count(d.seeds?.[k]);f.prices[k]=count(d["price"+k],10)||5;
+  f.show[k]=count(d.display?.[k],f.stock[k]-f.keep[k])
+ }
+ if(Array.isArray(d.meals))for(const m of d.meals)if(m&&Object.hasOwn(recipes,m.dish)&&Number.isFinite(m.expires)&&(m.expires>town.minutes||Number.isFinite(m.frozen)))
+  f.meals.push({dish:m.dish,expires:m.expires,frozen:Number.isFinite(m.frozen)?m.frozen:null});
+ if(Array.isArray(d.ledger))for(const l of d.ledger.slice(-100))if(l&&Number.isFinite(l.t)&&Number.isFinite(l.value))f.log.unshift({at:l.t,label:String(l.label||"Farm"),value:l.value})
+}
+
+function activityTick(){
+ const hour=Math.floor(state.minutes/60);
+ for(const f of Object.values(state.farms490||{})){
+  if(hour<=f.hour)continue;
+  const p=personById(f.owner);
+  if(!p||!p.home||state.farms490[hbKey(p)]!==f){f.hour=hour;continue}
+  const wet=weatherAt(f.lat,f.lng)==="RAIN",hot=tempAt(f.lat,f.lng)>29;
+  for(let h=Math.max(f.hour+1,hour-167);h<=hour;h++){
+   if(wet&&f.barrel)f.rain=Math.min(8,f.rain+1);
+   for(const b of f.beds){
+    if(!b.crop||b.growth>=hoursFor(b.crop))continue;
+    if(wet&&!b.greenhouse)b.water=100;
+    if(b.water<35&&f.sprinkler&&f.rain){b.water=100;f.rain--}
+    if(b.water>0){b.water=Math.max(0,b.water-(hot?7:4));b.growth++;
+     if(b.growth===hoursFor(b.crop))toast(b.crop+" ready")}
+   }
+   const local=(h+zoneDiff(f.lat,f.lng)+24)%24;
+   if(local>=f.open&&local<f.close){
+    const k=crops.find(k=>f.show[k]>0&&(f.prices[k]||5)<=7);
+    if(k){removeFood(f,k,1);earn(f,p,"Stand · "+k,f.prices[k]||5)}
+   }
+  }
+  f.hour=hour;
+  f.meals=f.meals.filter(m=>m.frozen!=null||m.expires>state.minutes);
+ }
+ for(const p of state.people){
+  const job=p.shift490;
+  if(!job||state.minutes<job.end)continue;
+  delete p.shift490;
+  const f=state.farms490?.[job.key];
+  if(!f)continue;
+  if(job.role==="Gardener"){for(const bed of f.beds)bed.water=100;harvest(f,p)}
+  if(job.role==="Kitchen prep")f.compost++;
+  earn(f,p,job.role+" shift",job.role==="Delivery"?28:22);toast(p.name+" finished a "+job.role.toLowerCase()+" shift");save()
+ }
+}
+function farm(p,tab="Garden",crop=crops[0],note=""){
+ const b=page("Grow & deliver");
+ const stamp=Math.floor(state.minutes/60);
+ activityRefresh=()=>{if(stamp!==Math.floor(state.minutes/60)){const pos=b.scrollTop;farm(p,tab,crop);dialog.querySelector(".life-content").scrollTop=pos}};
+ if(!p.home){b.append(el("p","","Choose a home to start growing."));btn(b,"Open home",()=>{close();openHomeDlg(p)});return}
+ const key=hbKey(p);
+ const f=(state.farms490??={})[key]??={...p.home,owner:p.id,hour:Math.floor(state.minutes/60),beds:[{}],seeds:{},keep:{},stock:{},prices:{},show:{},log:[],meals:[],open:8,close:18,rain:0,compost:0,scraps:0};
+ if(!household(p).some(q=>q.id===f.owner))f.owner=p.id;
+ const redraw=(msg="")=>{save();farm(p,tab,crop,msg)};
+ const buy=(r,label,cost,act)=>btn(r,label+" · $"+cost,()=>{if(earn(f,p,label,-cost)){act();redraw(label)}}).disabled=p.money<cost;
+ choices(b,["Garden","Kitchen","Stand","Routes","Work","Money"],tab,k=>farm(p,k,crop));
+ b.append(el("strong","",p.name+" · "+money(p.money)+" · "+seasons[seasonAt(p.home)]));
+ if(note)b.append(el("small","",note));
+ const selectCrop=()=>choices(b,crops,crop,k=>farm(p,tab,k));
+ if(tab==="Garden"){
+  selectCrop();const seeds=row(b);
+  b.append(el("small","",crop+" · "+hoursFor(crop)+"h · "+(f.seeds[crop]||0)+" seeds · Gardening level "+skillLevel(p,"GARDENING")));
+  const packet=()=>f.seeds[crop]=(f.seeds[crop]||0)+1;
+  if(!f.starter)btn(seeds,"Free starter · "+crop,()=>{packet();f.starter=true;redraw()});
+  buy(seeds,"Seed packet",2,packet);
+  const inSeason=[[0,1],[0,2],[0,1],[0,1],[0,2],[1,2]][crops.indexOf(crop)].includes(seasonAt(p.home));
+  if(!inSeason)b.append(el("small","","Out of season · use a greenhouse."));
+  for(const [i,bed] of f.beds.entries()){
+   const r=row(b);r.append(el("strong","",(bed.greenhouse?"Greenhouse":"Raised bed")+" "+(i+1)));
+   if(!bed.crop)btn(r,"Plant "+crop,()=>{
+    f.seeds[crop]--;Object.assign(bed,{crop,growth:0,water:100,bonus:f.compost>0});if(bed.bonus)f.compost--;redraw()
+   }).disabled=!f.seeds[crop]||(!bed.greenhouse&&!inSeason);
+   else{
+    r.append(el("span","",bed.crop+" · "+bed.growth+"/"+hoursFor(bed.crop)+"h · "+bed.water+"% water"));
+    btn(r,"Water",()=>{if(f.rain)f.rain--;else if(!earn(f,p,"Tap water",-1))return;bed.water=100;redraw()}).disabled=bed.water===100||(!f.rain&&p.money<1);
+   }
+  }
+  btn(b,"Harvest all ripe beds",()=>redraw("Picked "+harvest(f,p)+" units"),true).disabled=!f.beds.some(d=>d.crop&&d.growth>=hoursFor(d.crop));
+  b.append(el("small","","Stored rain · "+f.rain+" · Tap water $1 · Compost "+f.compost));
+  const tools=row(b);
+  if(f.beds.length<12){buy(tools,"Raised bed",12,()=>f.beds.push({}));buy(tools,"Greenhouse",40,()=>f.beds.push({greenhouse:true}))}
+  if(!f.barrel)buy(tools,"Rain barrel",15,()=>f.barrel=true);
+  else if(!f.sprinkler)buy(tools,"Sprinkler",20,()=>f.sprinkler=true);
+  btn(tools,"Compost 2 scraps · "+f.scraps,()=>{f.scraps-=2;f.compost++;redraw()}).disabled=f.scraps<2
+ }
+ if(tab==="Kitchen"){
+  b.append(el("strong","","Pantry · reserved food stays off sale"));
+  for(const [k,n] of Object.entries(f.stock))if(n){
+   const r=row(b);r.append(el("span","",k+" × "+n+" · Reserved "+(f.keep[k]||0)));
+   for(const v of [-1,1])btn(r,v<0?"−":"+",()=>{f.keep[k]=(f.keep[k]||0)+v;removeFood(f,k,0);redraw()}).disabled=v<0?!f.keep[k]:f.keep[k]===n;
+  }
+  for(const [dish,list] of Object.entries(recipes)){
+   btn(b,dish+" · "+list.join(" + "),()=>{
+    list.forEach(k=>removeFood(f,k,1));f.scraps++;f.meals.push({dish,expires:state.minutes+4320});redraw("Prepared "+dish)
+   }).disabled=!list.every(k=>f.stock[k]>0)
+  }
+  for(const m of f.meals){
+   const r=row(b);r.append(el("span","",m.dish));
+   btn(r,m.frozen==null?"Freeze":"Thaw",()=>{if(m.frozen==null)m.frozen=state.minutes;else{m.expires+=state.minutes-m.frozen;delete m.frozen}redraw()});
+   if(m.frozen==null)btn(r,"Reheat",()=>{if(m.expires>state.minutes)p.hunger=Math.min(100,p.hunger+60);f.meals=f.meals.filter(x=>x!==m);redraw()})
+  }
+  b.append(el("strong","","Wholesale depot · 4 units for $16"));
+  const r=row(b);for(const k of ["Rice","Broth","Eggs"])buy(r,k,16,()=>f.stock[k]=(f.stock[k]||0)+4);
+ }
+ if(tab==="Stand"){
+  const r=row(b);
+  btn(r,"Open "+clockText(f.open*60),()=>{f.open=(f.open+1)%13;redraw()});
+  btn(r,"Close "+clockText(f.close*60),()=>{f.close=13+(f.close-12)%12;redraw()});
+  b.append(el("small","","Hourly sales go to "+personById(f.owner).name+". Prices above $7 may deter shoppers."));
+  for(const k of crops){
+   const n=(f.stock[k]||0)-(f.keep[k]||0),r=row(b);r.append(el("span","",k+" × "+n));
+   btn(r,"Show "+(f.show[k]||0)+" +",()=>{f.show[k]=((f.show[k]||0)+1)%(n+1);redraw()}).disabled=!n;
+   btn(r,"Price $"+(f.prices[k]||5),()=>{f.prices[k]=(f.prices[k]||5)%10+1;redraw()})
+  }
+ }
+ if(tab==="Routes"){
+  selectCrop();
+  const stops=state.places.filter(x=>/CAFE|RESTAURANT|FAST_FOOD|DINER|BAKERY/.test(x.type)&&distM(x.x,x.y,f.lng,f.lat)<=30000);
+  b.append(el("small","","Deliver two unreserved units · $12 before fuel"));
+  if(!stops.length)b.append(el("p","","No dining businesses within 30 km."));
+  for(const q of stops.slice(0,20)){
+   const km=distM(q.x,q.y,f.lng,f.lat)/1000,fuel=Math.ceil(km/5);
+   btn(b,q.name+" · "+km.toFixed(1)+" km · $"+fuel+" fuel",()=>{
+    if((f.stock[crop]||0)-(f.keep[crop]||0)<2)return;
+    removeFood(f,crop,2);earn(f,p,q.name+" · "+crop,12-fuel);redraw("Delivered "+crop)
+   }).disabled=(f.stock[crop]||0)-(f.keep[crop]||0)<2
+  }
+ }
+ if(tab==="Work"){
+  b.append(el("strong","","One-hour paid shifts · starts now"));
+  if(p.shift490)b.append(el("p","",p.shift490.role+" · until "+clockText(p.shift490.end)));
+  for(const role of ["Gardener","Kitchen prep","Delivery"])btn(b,role+" · $"+(role==="Delivery"?28:22),()=>{
+   p.shift490={key,role,end:state.minutes+60};redraw()
+  }).disabled=!!p.shift490||p.age<16||!!p.getaway||homeDist(p)>30||p.asleep||p.phase==="work";
+ }
+ if(tab==="Money"){
+  b.append(el("strong","","Receipts"));
+  if(!f.log.length)b.append(el("small","","No transactions yet."));
+  for(const l of f.log)b.append(el("span","",dateText(l.at)+" · "+l.label+" · "+money(l.value)))
+ }
+}
+function nightSky(p){
+ const i=seasonAt(p),names=["The Kite","The Sailboat","The Fox","The Lantern"],name=names[i];
+ const pts=[[50,14,73,37,50,59,27,37,50,14,50,59,57,72,45,87],[47,12,69,58,47,58,47,12,23,58,47,58,47,68,82,68,67,83,31,83,16,68,47,68],[15,18,42,36,58,36,85,18,77,57,50,84,23,57,15,18],[49,11,71,30,29,30,49,11,29,30,35,76,63,76,71,30,49,53,29,30]][i];
+ const album=p.atlas490??={},b=page("Night sky · "+seasons[i]),c=el("canvas"),g=c.getContext("2d"),status=el("small"),list=el("div");
+ const night=()=>{const h=localAt(p.lat,p.lng)%1440;return h>=1140||h<300};
+ c.width=c.height=600;c.style.cssText="width:100%;max-width:44dvh;aspect-ratio:1;border-radius:20px;align-self:center;cursor:crosshair";
+ c.setAttribute("aria-label","Trace the highlighted stars in order");
+ b.append(status,c,list);let n=0;
+ function draw(){
+  const grad=g.createLinearGradient(0,0,0,600);
+  grad.addColorStop(0,"#07132b");grad.addColorStop(.5,"#303663");grad.addColorStop(1,"#97596c");g.fillStyle=grad;g.fillRect(0,0,600,600);
+  g.fillStyle="#ffffff88";for(let j=1;j<120;j++)g.fillRect(j*131%600,j*j*19%600,2,2);
+  g.lineWidth=4;g.strokeStyle="#ffde91";g.beginPath();
+  for(let j=0;j<n;j+=2)g.lineTo(pts[j]*6,pts[j+1]*6);g.stroke();
+  for(let j=0;j<pts.length;j+=2){
+   g.beginPath();g.arc(pts[j]*6,pts[j+1]*6,9,0,7);g.fillStyle=j<n?"#ffde91":"white";g.fill()
+  }
+  if(n<pts.length){g.beginPath();g.arc(pts[n]*6,pts[n+1]*6,24,0,7);g.stroke()}
+  status.textContent=n===pts.length?name+" · "+(album[name]!=null?"Collected":"Practice complete"):night()?"Tap each highlighted star.":"Practice during daylight. Return at night to collect.";
+  list.replaceChildren(el("strong","","Star album · "+names.filter(k=>album[k]!=null).length+" / 4"));
+  for(const k of names)if(album[k]!=null)list.append(el("p","",k+" · "+dateText(album[k])));
+ }
+ c.onclick=e=>{
+  const r=c.getBoundingClientRect();
+  if(n>=pts.length||Math.hypot((e.clientX-r.left)/r.width*100-pts[n],(e.clientY-r.top)/r.height*100-pts[n+1])>=9)return;
+  n+=2;if(n===pts.length&&night()&&album[name]==null){album[name]=state.minutes;save()}draw()
+ };
+ btn(b,"Start again",()=>nightSky(p));draw()
+}
+const coatNames=["Honey","Cocoa","Snow","Slate","Ginger","Cream","Blue","Mint"];
+const coats=["#DFA768","#805039","#FFF8E5","#575769","#F18445","#F6D29B","#72BBE5","#82C6A8"];
+const faces=new WeakMap();
+function petFace(q){
+ const a=q.paw?.look||{},key=JSON.stringify(a),cache=faces.get(q);
+ if(cache?.key===key)return cache.canvas;
+ const canvas=el("canvas");canvas.width=canvas.height=192;const g=canvas.getContext("2d");g.scale(2,2);
+ const fur=coats[a.fur??q.id%6]||coats[0],trim=coats[a.patch??2],ink="#302133";
+ function oval(x,y,w,h,c,rot=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,w,h,rot,0,7);g.fill()}
+ function tri(x,y,w,h,c){g.fillStyle=c;g.beginPath();g.moveTo(x,y);g.lineTo(x-w,y+h);g.lineTo(x+w,y+h);g.fill()}
+ if(a.collar!==false){oval(48,79,24,9,coats[a.band??6]);oval(48,88,6,6,"#f6be43")}
+ for(const s of [-1,1]){
+  if(q.kind==="RABBIT")oval(48+s*15,24,10,23,fur,a.ear===(s<0?1:2)?s*-1.1:s*.14);
+  else if(q.kind==="BIRD")oval(48+s*5,20,6,[10,14,18][a.ear||0],fur,-s*(a.ear===1?.8:.25));
+  else if(q.kind==="CAT"&&!a.ear||q.kind==="DOG"&&a.ear===2)tri(48+s*25,10,14,32,fur);
+  else oval(48+s*29,38,14,a.ear===1?14:23,trim,s*.37)
+ }
+ oval(48,52,34,30,fur);
+ if(a.pattern===1)oval(32,47,15,16,trim);
+ if(a.pattern===2)for(const x of [37,48,59])tri(x,42,4,-16,trim);
+ if(a.pattern===3)for(const x of [28,44,62])oval(x,x===44?32:40,5,5,trim);
+ for(const x of [34,62]){oval(x,54,6,7,ink);oval(x,54,4,5,coats[a.eyes??1]);oval(x,54,3,4,ink);oval(x-1,52,1,1,"white")}
+ if(q.kind==="BIRD")tri(48,72,10,-12,"#ffb132");else{oval(48,66,13,9,trim);oval(48,63,5,3,ink)}
+ faces.set(q,{canvas,key});return canvas;
+}
+function pawprints(p,q=petsOf(p)[0],tab="Care"){
+ const b=page("Pets & Pawprints",()=>phone(p));
+ const group=household(p),pets=petsOf(p);
+ if(!p.home){b.append(el("p","","Choose a home before adopting a pet."));return}
+ const nav=row(b);
+ btn(nav,"Shelter",()=>{close();adoptDlg(p)});
+ for(const pet of pets)btn(nav,pet.name,()=>pawprints(p,pet),pet===q);
+ if(!q){b.append(el("small","","Visit the shelter to adopt a pet."));return}
+ const d=q.paw??={},a=d.look??={},k=PETKINDS.findIndex(t=>t[0]===q.kind),owner=personById(q.owner);
+ const redraw=()=>{save();pawprints(p,q,tab)};
+ const header=row(b),face=petFace(q);face.style.width="76px";header.append(face,el("strong","",q.name),el("small","",d.why||"Getting settled"));
+ choices(b,["Care","Pawprints","Looks","Home","Outings"],tab,t=>pawprints(p,q,t));
+ function event(why){
+  d.why=why;(d.trail??=[]).push({t:state.minutes,why});d.trail=d.trail.slice(-120);redraw()
+ }
+ const home=homeDist(p)<30&&!p.getaway&&!p.asleep&&!owner.getaway;
+ if(tab==="Care"){
+  b.append(el("strong","","Food "+Math.round(q.hunger*100)+"% · Water "+Math.round(d.water??100)+"% · Joy "+Math.round(q.happy*100)+"%"));
+  const trick=["Shake","High five","Hop through hoop","Whistle"][k];
+  const r=row(b);
+  for(const label of ["Feed","Refill water",["Tug","Chase ribbon","Find carrot","Sing together"][k],trick,...(k===0?["Recall"]:[])]){
+   btn(r,label,()=>{
+    if(label==="Feed")q.hunger=1;
+    if(label==="Feed"||label==="Refill water")d.water=100;
+    if(label===trick||label==="Recall")d[label.toLowerCase()]=Math.min(3,(d[label.toLowerCase()]||0)+1);
+    q.happy=Math.min(1,q.happy+.14);p.fun=Math.min(100,p.fun+8);
+    const care=d.care??={};care[p.id]=(care[p.id]||0)+1;
+    event(label+" with "+p.name)
+   }).disabled=!home
+  }
+  if(!home)b.append(el("small","","Care actions are available at home."));
+  b.append(el("span","","Trick · "+trick+" "+(d[trick.toLowerCase()]||0)+"/3"),el("strong","","Caregiver · "+owner.name),el("small","","Care moments · tap to transfer care"));
+  for(const c of group)btn(b,c.name+" · "+(d.care?.[c.id]||0),()=>{q.owner=c.id;event("Care transferred to "+c.name)},c===owner).disabled=!!owner.getaway||!!c.getaway;
+  btn(b,"Mute routine alerts",()=>{d.mute=!d.mute;redraw()},d.mute)
+ }
+ if(tab==="Looks"){
+  const input=el("input");input.maxLength=24;input.value=q.name;input.setAttribute("aria-label","Pet name");b.append(input);
+  btn(b,"Save name",()=>{if(input.value.trim()){q.name=input.value.trim();redraw()}});
+  const ears=[["Floppy","Round","Pointed"],["Pointed","Fluffy","Folded"],["Tall","Left lop","Right lop"],["Short crest","Fan","Tall crest"]][k];
+  for(const [key,opts,v] of [["ear",ears,0],["pattern",["Solid","Patch","Stripes","Spots"],0],["fur",coatNames,q.id%6],["patch",coatNames,2],["eyes",coatNames,1],["band",coatNames,6]]){
+   b.append(el("strong","",key[0].toUpperCase()+key.slice(1)));
+   choices(b,opts,opts[a[key]??v],n=>{a[key]=opts.indexOf(n);redraw()})
+  }
+  btn(b,"Wear collar and tag",()=>{a.collar=a.collar===false;redraw()},a.collar!==false);
+  b.append(el("strong","","Personality · choose two"));
+  const traits=["Playful","Sleepy","Affectionate","Independent","Timid","Brave"],r=row(b);
+  d.a??=traits[q.id%3];d.b??=q.id%2?"Timid":"Brave";
+  for(const t of traits)btn(r,t,()=>{if(t!==d.a&&t!==d.b){d.a=d.b;d.b=t;redraw()}},t===d.a||t===d.b);
+  btn(b,"Save look",()=>{(state.petLooks??={})[q.kind]={...a};redraw()});
+  if(state.petLooks?.[q.kind])btn(b,"Use saved look",()=>{d.look={...state.petLooks[q.kind]};redraw()})
+ }
+ if(tab==="Pawprints"){
+  b.append(el("strong","","Last 24 hours"));
+  for(const m of (d.trail||[]).slice().reverse())if(m.t>=state.minutes-1440)b.append(el("span","",clockText(m.t)+" · "+m.why));
+  b.append(el("strong","","Keepsakes"));
+  const input=el("input");input.maxLength=140;input.placeholder="A moment to remember";b.append(input);
+  btn(b,"Save moment",()=>{if(input.value.trim()){(d.webMemories??=[]).unshift({t:state.minutes,text:input.value.trim()});redraw()}});
+  for(const m of d.webMemories||[])b.append(el("p","",dateText(m.t)+" · "+m.text))
+ }
+ if(tab==="Home"){
+  b.append(el("span","","Home · "+(owner.homeName||owner.name)),el("small","","Food costs $3 a day. Household members help while they’re home."));
+  btn(b,"Open home",()=>{close();openHomeDlg(owner)});
+  btn(b,"Groom",()=>{q.happy=1;event("Groomed by "+p.name)}).disabled=!home
+ }
+ if(tab==="Outings"){
+  b.append(el("p","",owner.getaway?(owner.getaway.pets?.includes(q.id)?"Traveling with "+owner.name:"Home care · Fed, watered and happy"):"Home care is free during vacations."));
+  btn(b,"Vacation homes",()=>retreats(owner));
+  btn(b,"Fetch",()=>{p.fun=Math.min(100,p.fun+10);q.happy=1;event("Played fetch with "+p.name)}).disabled=!home||k!==0
+ }
+}
 function apps(p){
  const back=()=>phone(p),open=fn=>()=>{close();fn(p)},screen=name=>phoneScreen(p,name,back);
  const when=t=>dateText(t)+" · "+clockText(t);
@@ -517,17 +828,7 @@ function apps(p){
   btn(b,"Relationship",()=>{close();relDialog(p,q.id)});
   btn(b,"Family",open(familyDlg));
  }
- function pets(){
-  const b=screen("Pets");
-  btn(b,"Adopt a pet",open(adoptDlg));
-  for(const pet of petsOf(p)){
-   const box=line(b,pet.name,"Fed "+Math.round(100*pet.hunger)+"% · Happy "+Math.round(100*pet.happy)+"%");
-   if(homeDist(p)<30&&!p.getaway){
-    btn(box,"Feed · $3",()=>{if(p.money<3||pet.hunger>=1)return;p.money-=3;pet.hunger=1;save();pets()}).disabled=p.money<3||pet.hunger>=1;
-    btn(box,"Play",()=>{pet.happy=1;p.fun=Math.min(100,p.fun+5);save();pets()}).disabled=pet.happy>=1;
-   }
-  }
- }
+ function pets(){pawprints(p)}
  function feed(){
   const b=screen("Feed"),input=el("input");input.placeholder="Share an update";input.maxLength=180;b.append(input);
   btn(b,"Post",()=>{if(input.value.trim()){postFor(p,input.value.trim());save();feed()}},true);
@@ -770,6 +1071,7 @@ function chat(p,t){
 function tick(){
  updateNeeds();checkWatch();hud();if(selected)entryButton(selected);const t=$("mind499");if(t&&selected)t.textContent="“"+thought(selected)+"”";
  if(!state.speed)return;
+ activityTick();if(dialog.open)activityRefresh?.();
  for(const t of state.threads||[]){
   const m=t.pending;if(!m||m.due>state.minutes)continue;
   delete t.pending;const p=personById(m.by),q=personById(m.to);if(!p||!q)continue;
@@ -918,7 +1220,107 @@ function toolbar(){
  buildChips();
 }
 
+function statsProfile(b,p){
+ b.replaceChildren();b.scrollTop=0;
+ function text(t){if(t!=null&&t!=="")b.append(el("p","",String(t)))}
+ function section(t){b.append(el("h4","",t))}
+ btn(b,"‹ All people",()=>{renderStatPeople(b);b.scrollTop=0}).className="profileBack";
+ const head=row(b);head.append(portrait(p),el("strong","",p.name));
+ btn(head,"Locate",()=>{dlgShow(false);focus(p)});
+ text(p.age+" · "+ageStage(p.age)+" · "+moodLabel(moodOf(p))[0]);text(statusText(p));
+ if(p.sickUntil>state.minutes)text("Sick");if(p.rx)text("Has a prescription to pick up at a pharmacy");
+ section("Needs");
+ for(const name of ["Hunger","Energy","Fun","Health"]){
+  const val=Math.round(meterValue(p,name)),r=el("div","need");r.dataset.need=name;
+  const track=el("i"),fill=el("b");fill.style.width=val+"%";track.append(fill);r.append(el("span","",name),track,el("em","",val+"%"));b.append(r)
+ }
+ if(state.recaps?.[p.id]){section("Yesterday");text(state.recaps[p.id])}
+ if(p.age>=5&&p.age<18&&Number.isFinite(p.grade))text("Grades · "+Math.round(p.grade*100)+"%");
+ section("Money and work");text(money(p.money));text(p.retired?"Retired":p.jobless?"Looking for work":[p.jobTitle||p.job,p.workName].filter(Boolean).join(" · "));
+ if(p.daysWorked>0)text(p.daysWorked+" days worked"+(Number.isFinite(p.perf)?" · Work performance "+Math.round(100*p.perf)+"%":""));
+ if(p.education)text("Education · "+p.education);
+ section("Home");text(p.homeName||"No home yet");text(p.homeAddr);
+ for(const member of household(p))if(member!==p)btn(b,member.name,()=>statsProfile(b,member));
+ section("Getting around");text(p.mode||"Walk");
+ section("Personality and skills");
+ for(const k of p.traits||[])text(gi(TRAITS,k)?.[1]||k);
+ text(p.hobby?gi(SKILLS,p.hobby)?.[1]||p.hobby:"No hobby yet");
+ for(const [k,label] of SKILLS)if(skillLevel(p,k))text(label+" · Level "+skillLevel(p,k));
+ section("Family and friends");
+ const links=state.rels.filter(r=>r.a===p.id||r.b===p.id);
+ if(!links.length)text("No relationships yet.");
+ for(const r of links){const q=relOther(r,p);if(q)btn(b,q.name+" · "+relTitle(r,q)+" · "+r.bond,()=>statsProfile(b,q))}
+ const pets=petsOf(p);
+ if(pets.length){section("Pets");for(const q of pets)btn(b,q.name,()=>pawprints(p,q))}
+}
+const markerLabels={people:"Your characters",npc:"Townspeople",pins:"Home and work pins",biz:"Businesses",landmarks:"Landmarks",incident:"Incidents",car:"Cars",traffic:"Traffic lights"};
+const presets=["Family","Travel","Emergency","All town"];
+const roadDefaults=new Map();
+function roadLabels(){
+ const style=map.getStyle();if(!style?.layers)return;
+ for(const l of style.layers){
+  if(l.type!=="symbol"||!l.layout?.["text-field"]||!(/road|highway|shield|route|street/i.test(l.id)||l["source-layer"]==="transportation_name"))continue;
+  if(!roadDefaults.has(l.id))roadDefaults.set(l.id,{size:l.layout["text-size"]??16,visibility:l.layout.visibility||"visible"});
+  const orig=roadDefaults.get(l.id),n=SET.streetScale??1;
+  map.setLayoutProperty(l.id,"visibility",n===0?"none":orig.visibility);
+  if(!n)continue;
+  const scale=v=>typeof v==="number"?v*n:["*",v,n];
+  let size=orig.size;
+  if(n!==1){
+   if(size.stops)size={...size,stops:size.stops.map(([x,y])=>[x,scale(y)])};
+   else if(Array.isArray(size)&&["step","interpolate"].includes(size[0])){
+    const first=size[0]==="step"?2:4;
+    size=size.map((v,j)=>j>=first&&(j-first)%2===0?scale(v):v)
+   }else size=scale(size)
+  }
+  map.setLayoutProperty(l.id,"text-size",size)
+ }
+}
+function markerPrefs(){
+ const sizes=SET.markerSizes||{};
+ for(const k of Object.keys(markerLabels))document.documentElement.style.setProperty("--marker-"+k,(sizes[k]||100)/100);
+ SET.iscale=(sizes.biz||Math.round((SET.iscale||1)*100))/100;
+ if(!map.getStyle())return;
+ applyPins();
+ if(map.getLayer("ex-lm-pin"))map.setLayoutProperty("ex-lm-pin","icon-size",.85*(sizes.landmarks||100)/100);
+ for(const id of ["sig-ns","sig-ew"])if(map.getLayer(id))map.setPaintProperty(id,"circle-radius",5*(sizes.traffic||100)/100);
+}
+function mapDetails(b){
+ const box=el("section","markerDetails");b.prepend(box);
+ const sizes=SET.markerSizes??={biz:Math.round((SET.iscale||1)*100)};
+ const view=SET.markerView||"All town";
+ const views=SET.markerViews??={};
+ const store=()=>{views[view]={sizes:{...sizes},vs:{...SET.vs}};save()};
+ box.append(el("h4","","Map details"),el("p","","Street names and route numbers"));
+ const road=row(box);
+ for(const [name,n] of [["Off",0],["Small",.85],["Normal",1],["Large",1.3]])btn(road,name,()=>{SET.streetScale=n;roadLabels();save();renderIcons(b)},n===(SET.streetScale??1));
+ box.append(el("p","","Marker presets · changes stay with this view"));
+ choices(box,presets,view,name=>{
+  store();SET.markerView=name;
+  const big=name==="Family"?["people","pins"]:name==="Travel"?["car","traffic"]:name==="Emergency"?["incident"]:null;
+  SET.markerSizes=views[name]?.sizes||Object.fromEntries(Object.keys(markerLabels).map(k=>[k,big?big.includes(k)?100:40:100]));
+  SET.vs=views[name]?.vs||Object.fromEntries(["train","bus","plane","emerg"].map(k=>[k,name==="All town"||(name==="Travel"&&k!=="emerg")||(name==="Emergency"&&k==="emerg")?100:40]));
+  markerPrefs();vehRescale();save();renderIcons(b)
+ });
+ box.append(el("h4","","Marker sizes"));
+ for(const [k,label] of Object.entries({...markerLabels,train:"Trains",bus:"Buses",plane:"Planes",emerg:"Emergency and service vehicles"})){
+  const r=el("label","range499"),input=el("input"),value=el("strong"),target=markerLabels[k]?sizes:SET.vs;
+  input.type="range";input.min=25;input.max=160;input.step=5;input.value=target[k]??100;value.textContent=input.value+"%";
+  input.oninput=()=>{target[k]=+input.value;value.textContent=input.value+"%";if(markerLabels[k])markerPrefs();else vehRescale()};
+  input.onchange=store;r.append(el("span","",label),value,input);box.append(r)
+ }
+ btn(box,"Reset all sizes to 100%",()=>{
+  for(const k of Object.keys(markerLabels))sizes[k]=100;
+  for(const k of Object.keys(SET.vs))SET.vs[k]=100;
+  store();markerPrefs();vehRescale();renderIcons(b)
+ })
+}
+
 function init(){
+ const filter=btn(document.body,"",()=>{DLG.kind="icons";DLG.tab="Map details";renderDlg();dlgShow(true)});
+ filter.id="filter499";filter.setAttribute("aria-label","Map details");filter.innerHTML='<svg viewBox="0 0 32 32" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5H23L15 15V26L10 23V15Z M20 16H30 M20 21H30 M20 26H30"/></svg>';
+ const restoreMap=()=>{markerPrefs();if(SET.streetScale!=null)roadLabels()};
+ if(map.loaded())restoreMap();else map.once("load",restoreMap);
  state.people.forEach(p=>balance(p));
  const stat=$("stat"),box=el("div");box.id="mainHUD";$("top").append(box);
  const toggle=()=>{$("top").classList.toggle("minimal",!!SET.collapse);stat.title=SET.collapse?"Expand toolbar":"Collapse toolbar"};
@@ -926,7 +1328,7 @@ function init(){
  stat.onkeydown=e=>{if(e.key==="Enter")stat.click()};toggle();
  $("everyone").onclick=people;theme();hud();pins();toolbar();window.addEventListener('resize',toolbar);
 }
-return {init,limitChips,speedLabel,card,extraSection,hud,settings,theme,tick,move,status,el,btn,page,close,thread,phone,chat,quick,retreats,inside,focus,people};
+return {init,readFarm,statsProfile,mapDetails,petFace,limitChips,speedLabel,card,extraSection,hud,settings,theme,tick,move,status,el,btn,page,close,thread,phone,chat,quick,retreats,inside,focus,people};
 })();
 window.LifeUI=Life;
 Life.init();
