@@ -65,7 +65,7 @@ const Replay501=(()=>{
    body.replaceChildren(node("h3","While You Were Away"));
    function button(parent,label,click,on){
     const b=node("button",label);b.className="ob";b.onclick=click;
-    if(on!=null){b.setAttribute("aria-pressed",on);if(on)b.style.cssText="background:var(--acc);color:#102030"}
+    if(on!=null){b.setAttribute("aria-pressed",on);if(on)b.style.cssText="background:var(--acc);color:var(--onacc)"}
     parent.append(b)
    }
    for(const d of [today-1,today])button(body,d===today?"Today":"Yesterday",()=>{day=d;idx=0;who="";show()},day===d);

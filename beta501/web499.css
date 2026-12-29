@@ -43,7 +43,13 @@ body button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .life-box .thread{overflow:auto;flex:1 1 auto;min-height:80px;display:flex;flex-direction:column;gap:9px;overscroll-behavior:contain}
 .thread>div{max-width:84%;width:fit-content;overflow-wrap:anywhere;padding:9px 12px;background:var(--row);border-radius:16px 16px 16px 3px;cursor:pointer}
 .thread>div.mine{margin-left:auto;background:var(--acc);color:var(--onacc);border-radius:16px 16px 3px 16px}
-.thread small{display:block;font-size:12px;color:inherit}
+.life-box .thread small{display:block;font-size:12px;color:inherit}
+.life-box .thread>div{flex-shrink:0}
+.life-box [role=button]:focus-visible,.life-box :is(textarea,select,input):focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.life-box .thread>.mine:focus-visible{outline-color:var(--onacc)}
+.life-box button{overflow-wrap:anywhere}
+.life-box button:disabled{cursor:default}
+.life-box .thread button:disabled{opacity:.85}
 .life-box:has(.thread){height:86dvh}.life-content:has(.thread){flex:1}.life-box form{display:flex;gap:7px}
 .life-box form input{flex:1}
 @media(max-width:470px){#card .tab{padding:0 8px;font-size:13px}#top #spd+.rowb button{font-size:11px}.life-box{font-size:15px}#card .st{font-size:12px}}

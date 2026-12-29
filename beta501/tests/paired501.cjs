@@ -48,9 +48,29 @@ await p.evaluate(()=>{
 });
 fixture.busLines=[{id:"bus-alpha",name:"Shore",pts:[[-75,40],[-74.99,40],[-74.95,40.01]],stops:[{id:"north",name:"North",x:-75,y:40},{id:"south",name:"South",x:-74.95,y:40.01}],stopIdx:[0,2]}];
 fixture.rail={lines:[{id:"through",name:"Through",pts:[[-75,40],[-74.99,40],[-74.98,40]],stops:[0,1,2]},{id:"branch",name:"Branch",pts:[[-74.99,40],[-75,40.03]],stops:[0,1]}]};
-let town=fixture;
+fixture.threads[0].pins=[2];fixture.threads[0].mute=[1];fixture.threads[0].unread=[2];
+fixture.threads[0].log[0].seen={2:true};
+fixture.threads[0].log.push({by:1,text:"Back soon",at:1500,seen:{},quote:"See you",photo:true});
+fixture.patients=[{id:"out",hospital:"h",start:900,end:1600,name:"M",why:"Checkup"},{id:"in",hospital:"h",start:1520,end:1660,name:"P",why:"Observation"}];
+fixture.patients.push({...fixture.patients[1]});
+fixture.people[0].travelPhotos[0].faces.push({name:"Smith, Amy",look:{hairStyle:4}});
+let town=fixture,serial;
+await p.evaluate(()=>{
+ const history=Array.from({length:20},(_,i)=>({i,notes:"🌊".repeat(12000)}));trimHistory501(history);
+ if(history.length!==5||history.at(-1).i!==4||new TextEncoder().encode(JSON.stringify(history)).length>262144)throw Error("history cap");
+ const past=state.patients;
+ completeCall({state:2});
+ if(past!==state.patients)throw Error("duplicate call");
+});
+
 for(let i=0;i<2;i++){
  const env=convert501(town),a=JSON.parse(env.state);
+ const hosp=JSON.parse(env.hosp);
+ assert.deepEqual(hosp.p.map(x=>x.id),["in"]);assert.deepEqual(hosp.past501.map(x=>x.id),["out"]);
+ const msgs=a.characters[0].connected473.texts;
+ assert.equal(msgs.length,2);assert.notEqual(msgs[0].mid,msgs[1].mid);
+ assert.equal(msgs[0].to,"Alex");assert.equal(msgs[0].author,"Sam");assert.equal(a.characters[1].connected473.texts[0].to,"Sam");
+ serial??=msgs[0].mid;assert.equal(msgs[0].mid,serial);
  assert.equal(a.characters[0].dayPlans[0].day,3);
  assert.equal(a.incidents[0].crew[0].id,1);
  assert.equal(a.calEvents[0].t,2000);
@@ -67,9 +87,58 @@ for(let i=0;i<2;i++){
  assert.equal(s.travelPhotos[0].faces[0].look.hairStyle,7);assert.equal(s.travelPhotos[0].place,"Park");assert.equal(s.xp.ART,99);assert.equal(s.garage501.length,1);assert.deepEqual(s.items,fixture.people[0].items);
  assert.deepEqual(s.familyIds,[2]);assert.equal(town.pets[0].id,71);assert.equal(town.people[1].carOwner,1);
  assert.equal(town.threads[0].log[0].react[2],"Heart");
+ assert.equal(s.travelPhotos[0].faces[1].name,"Smith, Amy");assert.equal(s.travelPhotos[0].at,1200);
+ assert.equal(town.threads[0].log.length,2);assert.equal(town.threads[0].log[0].seen[2],true);
+ assert.equal(town.threads[0].log[1].quote,"See you");assert.equal(town.threads[0].log[1].photo,true);
+ assert.deepEqual(town.threads[0].pins,[2]);assert.deepEqual(town.threads[0].mute,[1]);assert.deepEqual(town.threads[0].unread,[2]);
+ assert.deepEqual(town.patients.map(x=>[x.id,x.start,x.end]),[["out",900,1600],["in",1520,1660]]);
+ assert.equal(town.people[1].money,100);
  assert.deepEqual(town.replay501,fixture.replay501);
  town.disp.calls=town.importCalls;town.importCalls=[]
 }
+const discharged=convert501({...town,minutes:1660}),records=JSON.parse(discharged.hosp);
+assert.equal(records.p.length,0);assert.equal(records.past501.length,2);
+assert.equal(JSON.parse(discharged.state).characters[0].money,432);
+console.log("Read receipts, pins, mute, duplicate sends, album subjects, discharge boundary, repeat import and UTF-8 history PASS");
+const holiday=structuredClone(fixture);
+delete holiday.disp;delete holiday.vacs;
+holiday.retreats=[{id:"cottage20",name:"Sunrise",key:"vac-cottage20",owner:1,lng:-74,lat:41,price:1200,"Pet supplies":2}];
+holiday.people.push({...structuredClone(holiday.people[1]),id:3,name:"Guest",home:{lat:39,lng:-75},lat:39,lng:-75});
+holiday.people.forEach((q,i)=>{
+ q.age=30;q.mode="Car";q.fuel=1;
+ if(i===1){q.lat=holiday.people[0].lat;q.lng=holiday.people[0].lng}
+ q.getaway={id:"cottage20",name:"Sunrise",phase:"out",days:2,party:[1,2,3],pets:[71]};
+});
+const copyTown=async data=>p.evaluate(env=>CloudMenu.convert(env),convert501(data));
+const road=await copyTown(holiday);
+assert.equal(road.retreats[0].id,"cottage20");assert.equal(road.retreats[0]["Pet supplies"],2);
+assert.equal(road.people[1].getaway.driver501,1);assert.equal(road.people[2].getaway.driver501,null);
+assert.equal(road.people[2].lat,39);
+await p.evaluate(data=>{
+ const saved=state;
+ try{
+  state=data;
+  const [driver,rider,guest]=data.people;
+  driver.route=[];driver.rkey="staycottage20";driver.routeAt=Date.now();
+  const start=driver.lng;
+  Life.move(driver,2);
+  if(!driver.getaway.waiting501||driver.lng!==start||!Life.status(driver).includes("Waiting"))throw Error("disconnected road");
+  driver.lng+=.001;Life.move(rider,1);
+  if(driver.lng!==rider.lng||guest.lat!==39||rider.fuel!==1)throw Error("rider");
+  driver.lng=-74;driver.lat=41;Life.move(driver,1);
+  if(driver.getaway.phase!=="stay"||rider.getaway.phase!=="stay"||driver.money!==432||rider.money!==100)throw Error("arrival");
+ }finally{state=saved}
+},road);
+const air={from:[-75,40],to:[-74.01,41],ticket:80,minutes:70,label:"Test flight"};
+for(const [phase,landed,start] of [["out",null,1580],["out","out",null],["back",null,1560],["back","back",null]]){
+ const travel=structuredClone(holiday);
+ for(const q of travel.people)Object.assign(q.getaway,{phase,air,landed,flying:start==null?null:{start}});
+ const result=await copyTown(travel),g=result.people[0].getaway;
+ assert.equal(g.phase,phase);assert.equal(g.landed,landed);assert.equal(g.flying?.start??null,start);
+ assert.deepEqual(g.air.from,air.from);assert.deepEqual(g.air.to,air.to);assert.equal(g.air.minutes,70);
+ assert.equal(result.people[0].money,432);
+}
+console.log("Owner drive, shared car, separate guest, road wait and both flight legs PASS");
 const trip=structuredClone(fixture);
 delete trip.disp;
 trip.people.forEach(person=>person.tour={stage:"stay",road:true,party:[1,2],animals:[71],base:{x:-75.01,y:40.01,name:"The beach"},leaveAbs:2900,end:3100,dest:"the beach"});
@@ -96,13 +165,13 @@ await p.locator("#caltabs").getByText("Replay",{exact:true}).click({timeout:3000
 await p.getByRole('slider',{name:'Recorded moment'}).press('End');
 assert.match(await p.locator("#calbody h4").innerText(),/Walking/);
 await p.evaluate(()=>{
- const cam=map.getCenter(),money=state.people[0].money;
+ const cam=map.getCenter(),zoom=map.getZoom(),rels=JSON.stringify(state.rels),money=state.people[0].money;
  BUILD.on=true;BX.kind="train";BX.mode="track";BX.pins=[[-75,40],[-75,40.01]];buildUI();
  bxAct("keep501");BUILD.on=true;bxAct("resume501");
  if(BX.pins.length!==2||!state.trackDraft501)throw Error("lost train draft");
  bxAct("forget501");bxAct("done");
  document.getElementById("calx").click();
- if(state.speed!==0||state.minutes!==1600||money!==state.people[0].money||map.getCenter().lat!==cam.lat)throw Error("replay mutated town");
+ if(state.speed!==0||state.minutes!==1600||money!==state.people[0].money||map.getCenter().lat!==cam.lat||map.getCenter().lng!==cam.lng||map.getZoom()!==zoom||JSON.stringify(state.rels)!==rels)throw Error("replay mutated town");
  state.replay501={enabled:true,rows:Array.from({length:3000},(_,i)=>[1500,"a"+i,"A","🍃".repeat(85),40,-75,"","a"])};
  Replay501.record();
  if(new TextEncoder().encode(JSON.stringify(state.replay501)).length>256000)throw Error("byte cap")

@@ -26,7 +26,7 @@ function settings(body,tab){
   body.prepend(el("h4","","Menu colors"),row);
  }
  if(tab==="Saves"){
-  body.prepend(el("small","","LifeSim · Beta 0.501 · Preview revision 19"));
+  body.prepend(el("small","","LifeSim · Beta 0.501 · Preview revision 20"));
   let row=el("div","life-row");
   btn(row,"Cloud saves & Android import",()=>{ $("setwrap").style.display="none";CloudMenu.open() });
   body.prepend(el("h4","","Sync & transfer"),row);
@@ -37,7 +37,7 @@ function el(tag,cls="",text){
  if(text!=null)e.textContent=text;return e;
 }
 function btn(parent,label,run,on=false){
- const b=el("button",on?"primary":"",label);b.type="button";b.onclick=run;parent.append(b);return b;
+ const b=el("button",on?"primary":"",label);if(arguments.length>=4&&typeof arguments[3]==="boolean")b.setAttribute("aria-pressed",String(on));b.type="button";b.onclick=run;parent.append(b);return b;
 }
 const dialog=el("dialog","life-box");
 if(window.visualViewport){
@@ -60,8 +60,8 @@ function page(title,back){
  const header=el("header"),body=el("div","life-content");
  if(back)btn(header,"Back",back);
  header.append(el("strong","",title));btn(header,"Done",close);
- dialog.replaceChildren(header,body);
- if(!dialog.open)dialog.showModal();
+ dialog.setAttribute("aria-label",title);dialog.replaceChildren(header,body);
+ if(!dialog.open)dialog.showModal();else header.querySelector("button")?.focus({preventScroll:true});
  body.scrollTop=0;
  return body;
 }
@@ -334,7 +334,24 @@ function move(p,dt){
   delete p.yard499
  }
  if(p.run499)return progressRun(p,dt);
- if(p.getaway)return travel(p,dt);
+ if(p.getaway){
+  const g=p.getaway,driver=g.driver501!=null?personById(g.driver501):null;
+  if(driver&&driver!==p&&driver.getaway?.id===g.id&&driver.getaway.phase===g.phase){
+   if(g.phase==="stay"){if(blockOf(p).k==="SLEEP")p.energy=Math.min(100,p.energy+dt/5);return true}
+   p.lng=driver.lng;p.lat=driver.lat;return true
+  }
+  if(g.driver501!=null&&g.phase!=="stay")delete g.driver501;
+  const active=travel(p,dt);
+  if(g.driver501==null)for(const id of g.party||[]){
+   if(id===p.id)continue;
+   const rider=personById(id),r=rider?.getaway;
+   if(!r||r.id!==g.id||r.driver501!==p.id)continue;
+   if(!active||!p.getaway){rider.lng=p.lng;rider.lat=p.lat;delete rider.getaway;rider.route=null;continue}
+   if(r.phase!==g.phase&&r.phase!=="stay"&&g.phase!=="stay"){delete r.driver501;continue}
+   rider.lng=p.lng;rider.lat=p.lat;r.phase=g.phase;r.until=g.until;r.stopUntil=g.stopUntil;
+  }
+  return active
+ }
  const t=p.homeTask;if(!t||p.trip||p.tour||p.stay)return false;
  if(!p.home){delete p.homeTask;return false}
  p.asleep=p.toBed=false;
@@ -365,11 +382,13 @@ function status(p){
  if(p.yard499)return outdoor[p.yard499.name];
  if(p.run499){const r=p.run499;if(r.retry501)return "Waiting for a connected road";return (r.phase==="back"?"Returning home":r.name)+(r.animal?" · "+r.animal:"")+(r.farm&&r.stops[r.index]?" · "+r.stops[r.index].name:"")}
  if(p.getaway){
-   const g=p.getaway;
+   const g=p.getaway,driver=g.driver501!=null?personById(g.driver501):null;
+   if(driver&&g.phase!=="stay"&&driver.getaway?.id===g.id)return "Riding with "+driver.name;
+   if(g.waiting501)return "Waiting for a connected road · "+g.name;
    if(g.flying)return g.phase==="back"?"Flying home":"Flying to "+g.air.label;
    if(g.phase==="out"&&g.stopUntil>state.minutes)return "Roadside break";
    if(g.air&&g.phase!=="stay"&&g.landed!==g.phase)return "Heading to the airport";
-   const others=(p.getaway.party||[]).filter(id=>id!==p.id).map(id=>personById(id)).filter(a=>a?.getaway?.id===p.getaway.id&&a.getaway.phase===p.getaway.phase);
+   const others=(p.getaway.party||[]).filter(id=>id!==p.id).map(id=>personById(id)).filter(a=>a?.getaway?.id===p.getaway.id&&a.getaway.phase===p.getaway.phase&&mDist(a,p)<60);
    return ({out:"Going to ",stay:"Staying at ",back:"Heading home from "})[p.getaway.phase]+p.getaway.name+(others.length?" with "+others.map(a=>a.name).join(", "):"");
   }
  if(p.homeTask)return !p.homeTask.end?"Heading home":({Eat:"Eating",Rest:"Resting",Play:"Playing",Sleep:"Sleeping",Relax:"Relaxing","Watch TV":"Watching TV","Play games":"Playing games"})[p.homeTask.name]||p.homeTask.name;
@@ -1319,8 +1338,8 @@ function together(p,t){
  return partyMembers(t).length===t.party.length&&partyMembers(t).every(q=>q.tour.stage==="stay"&&distM(p.lng,p.lat,q.lng,q.lat)<60)
 }
 function captureTrip(t,label){
- const group=partyMembers(t),pic={id:crypto.randomUUID(),at:state.minutes,label,place:t.base.name,faces:group.map(q=>({look:structuredClone(q.look),name:q.name}))};
- for(const q of group){const list=q.travelPhotos??=[];list.unshift(pic);list.length=Math.min(list.length,12)}
+ const group=partyMembers(t),pic={id:crypto.randomUUID(),at:state.minutes,label,place:String(t.base.name||"").slice(0,90),faces:group.slice(0,24).map(q=>({look:structuredClone(q.look),name:String(q.name).slice(0,60)}))};
+ for(const q of group){const list=q.travelPhotos??=[];list.unshift(pic);list.length=Math.min(list.length,36)}
 }
 function tripAlbum(b,p){
  if(!p.travelPhotos?.length)return;
@@ -1701,16 +1720,20 @@ function attend500(p,t,back){
  if(hangoutsOf(p).some(v=>v.startAbs<t.start+120&&v.startAbs+v.minutes>t.start))return toast("Already booked at this time.");
  if(scheduleGroupHangout(p,[],t.start,p,venue,null,120,null,true,t.event)){toast("Added to your schedule.");back()}
 }
-let lastRegionCheck501=-1;
-function updateRegions501(){
+let lastRegionCheck501=-1,regionVersion501=-1;
+function updateRegions501(force=false){
  const tick=Math.floor(state.minutes/10);
- if(tick===lastRegionCheck501)return;
+ if(!force&&tick===lastRegionCheck501&&regionVersion501===REGV)return;regionVersion501=REGV;
  lastRegionCheck501=tick;
  const towns=state.neighborhoods??=[];
+ const known=new Set(state.people.filter(p=>p.home).map(p=>p.id));
+ for(const t of towns)t.res=[...new Set((t.res||[]).filter(id=>known.has(id)))];
  for(const p of state.people){
   if(!p.home)continue;
   const cell=regCell(p.home.lat,p.home.lng);
-  const info=REG[cell];
+  if(p.region501&&p.region501!==cell)for(const t of towns)t.res=t.res.filter(id=>id!==p.id);
+  p.region501=cell;
+  const info=regOf(p.home.lat,p.home.lng);
   if(!Array.isArray(info?.levels))continue;
   const local=info.levels.filter(z=>z.l>=7&&z.l<=10).sort((a,b)=>b.l-a.l)[0];
   if(!local?.n)continue;
@@ -1936,6 +1959,7 @@ function apps(p){
  }
  function pets(){pawprints(p)}
  function townRecords(){
+  updateRegions501(true);
   const b=screen("Town");
   btn(b,"Town statistics",()=>{close();$("statb").click()});
   const towns=state.neighborhoods||[];
@@ -1960,7 +1984,8 @@ function apps(p){
     const h=placeById(id);if(!h)continue;
     btn(body,h.name+" · "+active.filter(a=>a.hospital===id).length,()=>{close();following=null;map.flyTo({center:[h.x,h.y],zoom:17})})
    }
-   if(!patients.length)body.append(el("small","","No hospital records yet."));
+   if(!patients.length&&!state.discharges501?.length)body.append(el("small","","No hospital records yet."));
+   if(!patients.some(a=>a.end<=state.minutes))for(const line of (state.discharges501||[]).slice(-12).reverse())body.append(el("small","",line));
    for(const a of patients.slice().reverse())line(body,a.name+" · "+a.why,(placeById(a.hospital)?.name||"Hospital")+" · "+(a.end<=state.minutes?"Released ":"Until ")+when(a.end)+(a.crew?" · "+a.crew:""))
   });
   btn(b,"Vacation spots",()=>list("Vacation spots",state.mySpots||[],(box,s)=>{
@@ -2130,7 +2155,7 @@ function thread(ids,kind=""){
 }
 function post(p,t,text,quote="",photo=false){
  p.social=100;
- const m={by:p.id,at:state.minutes,text,quote,photo,react:{}};
+ const m={mid:crypto.randomUUID(),seen:{},by:p.id,at:state.minutes,text,quote,photo,react:{}};
  if(photo)m.place501=piAct(p).slice(0,90);
  t.log.push(m);if(t.log.length>150)t.log.shift();
  t.unread=t.ids.filter(id=>id!==p.id);
@@ -2154,7 +2179,7 @@ function conversations500(p,t){
   const r=row(b);
   for(const style of styles500){
    if(style==="Flirty banter"&&style500({style500:style},p,q)!==style)continue;
-   btn(r,style,()=>{t.style500=style;save();conversations500(p,t)},style500(t,p,q)===style)
+   btn(r,style==="Automatic"?"Automatic style":style,()=>{t.style500=style;save();conversations500(p,t)},style500(t,p,q)===style)
   }
  }
  b.append(el("strong","","Conversation mode"),el("small","","Classic uses instant replies. Automatic uses a ready on-device model when available. Dynamic uses recent texts, Immersive uses more history. These settings apply to this browser."));
@@ -2169,7 +2194,15 @@ function conversations500(p,t){
    localStorage.setItem("chat-preview501",mode);conversations500(p,t)
   },mode===(localStorage.getItem("chat-preview501")||"Automatic"))
  }
- if(!globalThis.LanguageModel)note.textContent="Classic replies are available offline. Dynamic and Immersive need a compatible browser with a local model."
+ note.setAttribute("role","status");
+ const chosen=localStorage.getItem("chat-preview501")||"Automatic";
+ if(chosen==="Classic")note.textContent="Classic is active. Instant replies work offline without a download.";
+ else {
+  note.textContent="Checking offline conversations…";
+  Promise.resolve().then(()=>globalThis.LanguageModel?.availability()).catch(()=>null).then(status=>{
+   note.textContent=status==="available"?"Local conversations are ready for adult one-to-one chats. Other chats use Classic.":"Using Classic offline. This browser has no ready local model. Your preference is saved.";
+  })
+ }
 }
 let generating500=false;
 async function dynamic500(t,q,p,m){
@@ -2260,7 +2293,7 @@ function chat(p,t){
  form.append(input,el("button","primary","Send"));b.append(tools,feed,info,form);
  function send(text,photo=false,pin=null){
   text=clean500(text.trim());if(text==="[Message hidden]")return toast("Please remove harmful language.");if(!text)return;
-  post(p,t,text,quote,photo);if(pin)t.log.at(-1).pin=pin;input.value="";input.style.height="auto";quote="";
+  post(p,t,text,quote,photo);t.log.at(-1).typed=true;if(pin)t.log.at(-1).pin=pin;input.value="";input.style.height="auto";quote="";
   const others=t.ids.filter(id=>id!==p.id&&personById(id));
   if(others.length){
    const n=(t.turn||0)%others.length;t.turn=n+1;
@@ -2272,7 +2305,9 @@ function chat(p,t){
  }
  form.onsubmit=e=>{e.preventDefault();send(input.value)};
  function draw(){
-  t.unread=t.unread.filter(id=>id!==p.id);feed.replaceChildren();
+  const dirty=t.unread.includes(p.id);t.unread=t.unread.filter(id=>id!==p.id);feed.replaceChildren();
+  for(const msg of t.log)if(msg.by!==p.id)(msg.seen??={})[p.id]=true;
+  if(dirty)save();
   for(const m of t.log){
    const q=personById(m.by),bubble=el("div",m.by===p.id?"mine":"");
    if(q&&m.by!==p.id){const face=portrait(q);face.className="messageFace";bubble.prepend(face)}
@@ -2284,17 +2319,21 @@ function chat(p,t){
     e.stopPropagation();if(m.pin.until<=state.minutes)return toast("Pin expired.");
     close();following=null;map.flyTo({center:[m.pin.x,m.pin.y],zoom:16})
    }).disabled=m.pin.until<=state.minutes;
+   if(m.by===p.id){
+    const names=t.ids.filter(id=>id!==p.id&&m.seen?.[id]).map(id=>personById(id)?.name).filter(Boolean);
+    bubble.append(el("small","",names.length?"Read by "+names.join(", "):"Sent"))
+   }
    if(Object.keys(m.react).length)bubble.append(el("small","",Object.values(m.react).join(" · ")));
    bubble.tabIndex=0;bubble.setAttribute("role","button");bubble.onkeydown=e=>{if(e.target===bubble&&(e.key==="Enter"||e.key===" ")){e.preventDefault();bubble.click()}};
    bubble.onclick=()=>{
     info.replaceChildren();
-    for(const choice of ["Reply","Love","Laugh","Like","Wow","Sad","Cancel"])btn(info,choice,()=>{
+    for(const choice of ["Reply","Love","Like","Haha","Wow","Care","Sad","Cancel"])btn(info,choice,()=>{
      if(choice==="Reply"){quote=(q?.name||"")+": "+m.text.slice(0,50);input.focus()}
      else if(choice!=="Cancel"){if(m.react[p.id]===choice)delete m.react[p.id];else m.react[p.id]=choice}
      draw();save()
     })
    };
-   bubble.onkeydown=e=>{if(e.key==="Enter")bubble.click()};feed.append(bubble);
+   feed.append(bubble);
   }
   info.textContent=quote?"Replying · "+quote:t.pending?(state.speed===0?"Paused · resume for replies":(personById(t.pending.to)?.name||"Someone")+" is typing…"):"Tap a message to react or reply";
   if(quote)btn(info,"Cancel",()=>{quote="";draw()});
@@ -2444,8 +2483,9 @@ function design(p,site,target,back,index=-1,level=0){
   if(data)homes[k]=structuredClone(data);else delete homes[k];
  }
  function version(label){
-  history.unshift({label,data:structuredClone(homes[key]),at:state.minutes,notes:{...target.notes}});
-  if(history.length>12)history.pop()
+  const v={label,data:structuredClone(homes[key]),at:state.minutes,notes:{...target.notes}};
+  if(new TextEncoder().encode(JSON.stringify([v])).length>262144){toast("This plan exceeds 256 KB.");return false}
+  history.unshift(v);trimHistory501(history);return true
  }
  function edit(){
   if(!allowed())return;
@@ -2461,7 +2501,7 @@ function design(p,site,target,back,index=-1,level=0){
   if(!ok)b.append(el("small","","Keep a clear entrance and a route into each ground-floor room."));
   btn(nav,"Apply renovation · "+money(fee),()=>{
    if(rentalActive(target)||!allowed()||!ok||p.money<fee||!homes[dk])return;
-   version("Before renovation");p.money-=fee;
+   if(!version("Before renovation"))return;p.money-=fee;
    write(key,homes[dk]);write(dk);save();design(p,site,target,back,0)
   }).disabled=rentalActive(target)||!ok||p.money<fee||!allowed();
   btn(nav,"Discard draft",()=>{write(dk);save();design(p,site,target,back)})
@@ -2519,7 +2559,7 @@ function design(p,site,target,back,index=-1,level=0){
  panel(selected?"Then":draft?"Draft":"Plan",then,true);panel("Now",now,false);
  if(selected)btn(b,"Preview whole restoration",()=>{if(!homes[dk]){write(dk,then);save();design(p,site,target,back)}}).disabled=!!draft;
  const name=el("input");name.placeholder="Name this version";name.maxLength=44;b.append(name);
- btn(b,"Save current plan",()=>{version(name.value.trim()||target.name);save();design(p,site,target,back,0)})
+ btn(b,"Save current plan",()=>{if(!version(name.value.trim()||target.name))return;save();design(p,site,target,back,0)})
 }
 function apartments(p,block,level){
  const b=page(block?.name||"Apartment buildings",()=>block?apartments(p):phone(p,false,"Homes"));
@@ -2763,7 +2803,10 @@ function retreats(p){
  if(visiting){
   body.append(el("h3","",status(p)));
   if(p.getaway.phase==="stay")btn(body,"Inside",()=>{close();openHomeInside(house(p,visiting))});
-  if(p.getaway.phase!=="back"&&!p.getaway.flying)btn(body,"Return home",()=>{if(p.getaway?.id===visiting.id&&!p.getaway.flying)p.getaway.phase="back";save();close()})
+  if(p.getaway.phase!=="back"&&!p.getaway.flying)btn(body,"Return home",()=>{if(p.getaway?.id===visiting.id&&!p.getaway.flying){
+   for(const other of state.people)if(other.getaway?.driver501===p.id)delete other.getaway.driver501;
+   delete p.getaway.driver501;p.getaway.phase="back";
+  }save();close()})
  }
 
  for(const v of state.retreats||[]){
@@ -2891,7 +2934,8 @@ function departures(){
      (paw.trail??=[]).push({t:state.minutes,why:paw.why});paw.trail=paw.trail.slice(-120)
     }
    }
-   p.getaway={id:v.id,name:v.name,phase:"out",days:plan.days,pets:plan.pets,open:plan.open,today:plan.today,party:plan.ids,air:plan.air,rest:plan.rest,distance:mDist(p,v)};
+   const lead=party[0],shared=!plan.air&&lead!==p&&drives(lead)&&mDist(lead.home,p.home)<35&&mDist(lead,p)<35;
+   p.getaway={id:v.id,name:v.name,driver501:shared?lead.id:null,phase:"out",days:plan.days,pets:plan.pets,open:plan.open,today:plan.today,party:plan.ids,air:plan.air,rest:plan.rest,distance:mDist(p,v)};
   }
   toast("Leaving for "+v.name);save()
  }

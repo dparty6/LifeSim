@@ -26,9 +26,9 @@ const CloudMenu=(()=>{
    const draft=plan(h.draft);if(draft)homes["draft-"+key]=draft;
    if(Array.isArray(h.versions))for(const item of h.versions.slice(-12).reverse()){
     const data=plan(item?.data);
-    if(data)versions.push({data,label:String(item.label||"Saved plan"),at:num(item.day)*1440,notes:item.notes||{}})
+    if(data)versions.push({data,label:String(item.label||"Saved plan"),at:num(item.at501,num(item.day)*1440),notes:item.notes||{}})
    }
-   return {versions,notes:h.notes||{},turn:Math.abs(Math.round(num(h.turn)))%4}
+   trimHistory501(versions);return {versions,notes:h.notes||{},turn:Math.abs(Math.round(num(h.turn)))%4}
   }
   for(const c of a.characters){
    const home=point(c.homeLat,c.homeLng);
@@ -62,7 +62,7 @@ const CloudMenu=(()=>{
    for(const h of c.connected473?.cottages491||[]){
     const loc=point(h.lat,h.lon);
     if(!loc||!h.id)continue;
-    const id=crypto.randomUUID(),key="vac-"+id;
+    const original=String(h.id),id=/^[a-zA-Z0-9_-]{1,100}$/.test(original)&&!town.retreats?.some(q=>q.id===original)?original:crypto.randomUUID(),key="vac-"+id;
     (town.retreats??=[]).push({...history(h,key),rooms492:h.rooms492||{},rentals:(Array.isArray(h.calendar)?h.calendar:[]).filter(r=>r?.rent&&Number.isFinite(r.start)&&r.end>r.start&&Number.isFinite(r.end)),id,key,owner:p.id,...loc,androidId:String(h.id),name:String(h.name||"Vacation home"),price:Number(h.price)||1200,view:String(h.view||"Water"),food:Math.max(0,Number(h.food)||0),...Object.fromEntries(["Spare clothes","Pet supplies"].map(k=>[k,Math.max(0,Number(h[k])||0)]))});
     if(h.plan){
      const plan=decode(h.plan);
@@ -87,17 +87,25 @@ const CloudMenu=(()=>{
    const k=r.married?"SPOUSE":r.kind;
    rels.push({a:r.a,b:r.b,k:RELK.some(row=>row[0]===k)?k:"RELATIVE",bond:num(r.bond,50)});
   }
+  const by501=new Map(a.characters.map(c=>[c.id,c.connected473]));
   for(const c of a.characters)for(const m of c.connected473?.texts||[]){
-   const mid=m.mid||JSON.stringify([m.by,m.ids,m.t,m.text]);if(!ids.has(m.by)||messages.has(mid))continue;
+   const mid=m.mid||JSON.stringify([m.by,m.ids,m.kind501,m.t,m.text]);if(!ids.has(m.by)||messages.has(mid))continue;
    const members=[...new Set(String(m.ids).split(",").map(Number))].sort((a,b)=>a-b);
    if(members.length<2||!members.includes(m.by)||!members.every(id=>ids.has(id)))continue;
    messages.add(mid);
    const key=members.join(",");const kind=["Family","Group",""].includes(m.kind501)?m.kind501:members.length>2?"Group":"";let t=threads.find(t=>t.key===key&&t.kind===kind);
    if(!t){t={ids:members,key,style500:a.district475?.chatStyles?.[key]||"Automatic",kind,log:[],pins:[],mute:[],unread:[]};threads.push(t)}
    if(Array.isArray(m.unread501))t.unread=m.unread501.filter(id=>members.includes(id));
-   t.log.push({place501:String(m.place501||"").slice(0,90),by:m.by,text:String(m.text||""),at:num(m.t),quote:String(m.quote||""),photo:!!m.selfie,react:Object.fromEntries(Object.entries(m.reactions||{}).filter(([id,v])=>members.includes(+id)&&typeof v==="string"))});
+   for(const member of members){
+    const prefs=by501.get(member);
+    for(const [field,flag] of [["pins","pinnedThreads"],["mute","muted"]]){
+     if(prefs?.[flag]?.[key]&&!t[field].includes(member))t[field].push(member);
+    }
+   }
+   const seen=Object.fromEntries(members.filter(id=>m.seen?.[id]===true).map(id=>[id,true]));
+   t.log.push({mid:m.mid||crypto.randomUUID(),typed:!!m.typed,replyTo:m.replyTo,seen,place501:String(m.place501||"").slice(0,90),by:m.by,text:String(m.text||""),at:num(m.t),quote:String(m.quote||""),photo:!!m.selfie,react:Object.fromEntries(Object.entries(m.reactions||{}).filter(([id,v])=>members.includes(+id)&&typeof v==="string"))});
   }
-  threads.forEach(t=>{t.log.sort((m,n)=>m.at-n.at);t.log=t.log.slice(-150)});
+  threads.forEach(t=>{t.log.sort((m,n)=>m.at-n.at);t.log=t.log.slice(-150);const last=t.log.at(-1);if(last&&!t.unread.length)t.unread=t.ids.filter(id=>id!==last.by&&!last.seen[id])});
   town.blocks492=[];
   for(const block of a.district475?.buildings492||[]){
    const pos=point(block.lat,block.lon);if(!pos||!block.id||!Array.isArray(block.units))continue;
