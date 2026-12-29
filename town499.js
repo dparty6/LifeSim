@@ -140,7 +140,7 @@ function importDistrict(o,a,town,decode,point,num){
    if(!stops.includes(idx))stops.push(idx);
    add(stop(s),"TRAIN_STATION");
   }
-  town.rail.lines.push({id:crypto.randomUUID(),name:String(l.name||"Rail"),pts,stops:stops.sort((x,y)=>x-y)});
+  town.rail.lines.push({id:l.id501??crypto.randomUUID(),name:String(l.name||"Rail"),pts,stops:stops.sort((x,y)=>x-y)});
  }
  const pier=z=>{if(!town.ferry.piers.some(q=>q.id===z.id))town.ferry.piers.push(z)};
  for(const s of bus.piers||[])if(point(s.lat,s.lon))pier(stop(s));
@@ -149,7 +149,7 @@ function importDistrict(o,a,town,decode,point,num){
   if(stops.length<2||stops.some(z=>!point(z.y,z.x))||segments.length!==stops.length-1||segments.some(s=>s.length<2))continue;
   const pts=[[stops[0].x,stops[0].y]],stopIdx=[0];
   for(const seg of segments){for(const p of seg.slice(1))pts.push(p);stopIdx.push(pts.length-1)}
-  const line={id:crypto.randomUUID(),name:String(l.name||"Line"),pts,stopIdx};
+  const line={id:l.id501??crypto.randomUUID(),name:String(l.name||"Line"),pts,stopIdx};
   if(l.ferry){
    stops.forEach(pier);town.ferry.routes.push({...line,piers:stops.map(z=>z.id)});
   }else{
@@ -261,7 +261,7 @@ function importCivic(o,a,town,decode,point,num){
  town.importCalls=[];const assigned=new Set();
  for(const c of a.incidents||[]){
   if(!point(c.lat,c.lng)||!Object.hasOwn(DK,c.kind)||c.state>=2&&!c.crew?.some(r=>r.stage===3)||DK[c.kind].em===false)continue;
-  town.importCalls.push({id:town.disp.nid++,kind:c.kind,x:c.lng,y:c.lat,start:town.minutes,state:0,stage:Math.max(0,Math.min(Math.floor(num(c.stage)),DK[c.kind].st.length-1)),work:Math.max(0,num(c.work)),resp:[],firstArrival:-1,aid:{}});
+  town.importCalls.push({id:town.disp.nid++,kind:c.kind,x:c.lng,y:c.lat,start:num(c.t,town.minutes),state:0,stage:Math.max(0,Math.min(Math.floor(num(c.stage)),DK[c.kind].st.length-1)),work:Math.max(0,num(c.work)),resp:[],firstArrival:-1,aid:{}});
   restoreCrew(town.importCalls.at(-1),c,town,point,num,assigned);
   if(c.state>=2)Object.assign(town.importCalls.at(-1),{state:2,endAt:town.minutes})
  }

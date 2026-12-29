@@ -212,3 +212,17 @@ canvas.portrait499,#map .person.sel canvas.portrait499{outline:0!important;borde
 .life-box .life-content h3{margin-block:8px 2px}
 .life-box button:focus-visible,.life-box select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .life-box .thread button{min-height:36px}
+
+/* Paired controls and editor insets */
+.life-box button:disabled,#calbody button:disabled {opacity:.58;cursor:not-allowed}
+.life-box :is(button,select,input,textarea,[role=button]):focus-visible,#calcard :focus-visible {
+ outline:3px solid var(--acc);outline-offset:2px
+}
+.life-content:has(.yard-window){padding-bottom:max(20px,env(safe-area-inset-bottom));scroll-padding-block:12px}
+.life-content .yard-tools501{flex-wrap:wrap;flex-shrink:0;overflow:visible}
+.life-content .yard-tools501 button{min-height:44px}
+#calbody .ob{white-space:normal;overflow-wrap:anywhere;min-height:42px;margin:3px}
+#calbody select{color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px}
+@media(max-height:500px){.yard-window{min-height:120px}.life-box{max-height:96dvh}}
+#buildp{max-height:58dvh;overflow-y:auto;overscroll-behavior:contain}
+#hbctl{max-height:min(42dvh,300px);padding-bottom:env(safe-area-inset-bottom,0px)}

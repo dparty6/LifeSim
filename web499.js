@@ -26,7 +26,7 @@ function settings(body,tab){
   body.prepend(el("h4","","Menu colors"),row);
  }
  if(tab==="Saves"){
-  body.prepend(el("small","","LifeSim · Beta 0.500 · Web revision 16"));
+  body.prepend(el("small","","LifeSim · Beta 0.501 · Web revision 17"));
   let row=el("div","life-row");
   btn(row,"Cloud saves & Android import",()=>{ $("setwrap").style.display="none";CloudMenu.open() });
   body.prepend(el("h4","","Sync & transfer"),row);
@@ -363,7 +363,7 @@ function status(p){
   return action+(withNames.length?" with "+withNames.join(", "):"")
  }
  if(p.yard499)return outdoor[p.yard499.name];
- if(p.run499){const r=p.run499;return (r.phase==="back"?"Returning home":r.name)+(r.animal?" · "+r.animal:"")+(r.farm&&r.stops[r.index]?" · "+r.stops[r.index].name:"")}
+ if(p.run499){const r=p.run499;if(r.retry501)return "Waiting for a connected road";return (r.phase==="back"?"Returning home":r.name)+(r.animal?" · "+r.animal:"")+(r.farm&&r.stops[r.index]?" · "+r.stops[r.index].name:"")}
  if(p.getaway){
    const g=p.getaway;
    if(g.flying)return g.phase==="back"?"Flying home":"Flying to "+g.air.label;
@@ -639,7 +639,9 @@ function cookout(p,f){
 }
 function yard(p,f){
  const b=page("Edit yard",()=>farm(p)),tools=row(b),pick=el("select"),note=el("small"),wrap=el("div","yard-window"),canvas=el("canvas");
- const plot=f.plot??=[],undo=[];
+ tools.classList.add("yard-tools501");
+ pick.setAttribute("aria-label","Yard item");
+ const plot=f.plot??=[],undo=f.undo501??=[];
  const use=btn(tools,"Use",()=>{
   const v=plot[selectedPiece];if(!v||!outdoor[v[0]])return;
   const error=useOutdoor(p,f,v);
@@ -679,7 +681,7 @@ function yard(p,f){
   remember();plot.splice(selectedPiece,1);finish()
  });
  const snap=()=>({margin,plot:structuredClone(plot)}),redo=[];
- function remember(){undo.push(snap());if(undo.length>40)undo.shift();redo.length=0}
+ function remember(){undo.push(snap());while(undo.length>12||new TextEncoder().encode(JSON.stringify(undo)).length>32768)undo.shift();redo.length=0}
  function finish(){selectedPiece=-1;turn=false;save();draw()}
  function restore(from,to){
   if(occupied()||!from.length||drag)return;
@@ -840,9 +842,15 @@ function routeReady(p,run,target){
    run.waitAt=Date.now();tiles.forEach(k=>enqueueTile(k,true))
   }
   if(tiles.some(k=>!TREADY[k]&&!TFAIL[k])&&Date.now()-run.waitAt<5000)return false;
+  if(run.retry501>Date.now())return false;
   const result=routeBit(p,target.x,target.y,1);
+  if(!result.path?.length){
+   if(!run.retry501)toast("Waiting for a connected road. Retrying automatically.");
+   run.retry501=Date.now()+8000;delete run.waitAt;
+   return false
+  }
+  delete run.retry501;
   p.route=result.path||[];p.ri=0;p.rkey=key;p.routeAt=Date.now();
-  if(!result.path)toast("No connected road route. Using direct travel for this leg.");
   run.ready=key;delete run.waitAt;return true
 }
 function progressRun(p,dt){
@@ -1311,7 +1319,7 @@ function together(p,t){
  return partyMembers(t).length===t.party.length&&partyMembers(t).every(q=>q.tour.stage==="stay"&&distM(p.lng,p.lat,q.lng,q.lat)<60)
 }
 function captureTrip(t,label){
- const group=partyMembers(t),pic={at:state.minutes,label,faces:group.map(q=>({look:structuredClone(q.look),name:q.name}))};
+ const group=partyMembers(t),pic={id:crypto.randomUUID(),at:state.minutes,label,place:t.base.name,faces:group.map(q=>({look:structuredClone(q.look),name:q.name}))};
  for(const q of group){const list=q.travelPhotos??=[];list.unshift(pic);list.length=Math.min(list.length,12)}
 }
 function tripAlbum(b,p){
@@ -1321,7 +1329,7 @@ function tripAlbum(b,p){
   const entry=el("section","life-entry");d.append(entry);
   const strip=row(entry);
   for(const q of pic.faces){const icon=portrait(q);icon.title=q.name;strip.append(icon)}
-  entry.append(el("small","",pic.label+" · "+dateText(pic.at)),el("span","",pic.faces.map(q=>q.name).join(", ")))
+  entry.append(el("small","",pic.label+(pic.place?" · "+pic.place:"")+" · "+dateText(pic.at)),el("span","",pic.faces.map(q=>q.name).join(", ")))
  }
 }
 function dayTrips(b,p,t,redraw){
@@ -1610,19 +1618,22 @@ function roomDesk(p,v){
  const b=page("Assign a room for the stay",()=>retreats(p)),resident=house(p,v),layout=hbLayoutOf(resident);
  const group=new Set([p,...household(p),...contacts(p),...(v.plan?.ids||[]).map(personById)].filter(Boolean));
  const beds=[];
- layout.rooms.forEach((r,i)=>{
-  for(const f of layout.furn)if(hbFurnIn(r,f))for(let slot=0;slot<hbSleepSlots(f.type);slot++)beds.push({f,slot,i})
- });
- if(!beds.length)b.append(el("small","","Add a bed on the ground floor first."));
+ for(const level of hbLevelsOf(resident)){
+  const floor=hbLevelLayout(resident,level);
+  floor.rooms.forEach((r,i)=>{
+   for(const f of floor.furn)if(hbFurnIn(r,f))for(let slot=0;slot<hbSleepSlots(f.type);slot++)beds.push({f,slot,i,floor,level})
+  })
+ }
+ if(!beds.length)b.append(el("small","","Add a bed first."));
  for(const q of group){
   const box=el("section","life-entry");box.append(el("strong","",q.name));b.append(box);
-  const options=row(box),assigned=layout.sleepers.get(q.id);
-  for(const [n,{f,slot,i}] of beds.entries()){
-   const other=hbSleeperAt(layout,f.uid,slot),selected=assigned?.[0]===f.uid&&assigned[1]===slot;
-   btn(options,"Room "+(i+1)+" · Bed "+(n+1),()=>{
-    if(selected)layout.sleepers.delete(q.id);
-    else hbAssignSleeper(layout,q.id,f.uid,slot);
-    const rooms=v.rooms492??={};if(selected)delete rooms[q.id];else rooms[q.id]=i;
+  const options=row(box);
+  for(const [n,{f,slot,i,floor,level}] of beds.entries()){
+   const assigned=floor.sleepers.get(q.id),other=hbSleeperAt(floor,f.uid,slot),selected=assigned?.[0]===f.uid&&assigned[1]===slot;
+   btn(options,(level?"Floor "+hbLevelLabel(level)+" · ":"")+"Room "+(i+1)+" · Bed "+(n+1),()=>{
+    for(const l of hbAllLevels(layout))l.sleepers.delete(q.id);
+    if(!selected)hbAssignSleeper(floor,q.id,f.uid,slot);
+    const rooms=v.rooms492??={};if(selected||level)delete rooms[q.id];else rooms[q.id]=i;
     hbSave(resident);roomDesk(p,v)
    },selected).disabled=!selected&&(other!=null||f.type==="crib"&&q.age>=3)
   }
@@ -1690,7 +1701,29 @@ function attend500(p,t,back){
  if(hangoutsOf(p).some(v=>v.startAbs<t.start+120&&v.startAbs+v.minutes>t.start))return toast("Already booked at this time.");
  if(scheduleGroupHangout(p,[],t.start,p,venue,null,120,null,true,t.event)){toast("Added to your schedule.");back()}
 }
+let lastRegionCheck501=-1;
+function updateRegions501(){
+ const tick=Math.floor(state.minutes/10);
+ if(tick===lastRegionCheck501)return;
+ lastRegionCheck501=tick;
+ const towns=state.neighborhoods??=[];
+ for(const p of state.people){
+  if(!p.home)continue;
+  const cell=regCell(p.home.lat,p.home.lng);
+  const info=REG[cell];
+  if(!Array.isArray(info?.levels))continue;
+  const local=info.levels.filter(z=>z.l>=7&&z.l<=10).sort((a,b)=>b.l-a.l)[0];
+  if(!local?.n)continue;
+  const county=info.levels.filter(z=>z.l>=4&&z.l<=6).sort((a,b)=>b.l-a.l)[0]?.n||"";
+  const key=local.n+"|"+county;
+  let current=towns.find(t=>t.key===key||t.name===local.n&&t.county===county);
+  if(!current){current={key,name:local.n,county,kind:local.k||"Town",rep:0,res:[],news:[],done:true,guests:[]};towns.push(current)}
+  for(const t of towns)if(t!==current&&t.res.includes(p.id))t.res=t.res.filter(id=>id!==p.id);
+  if(!current.res.includes(p.id))current.res.push(p.id)
+ }
+}
 function settle500(){
+ updateRegions501();
  for(const t of state.neighborhoods||[]){
   if(!t.event||t.done||state.minutes<t.start)continue;
   const venue=placeById(t.venue),joined=t.joined??=[];
@@ -1948,8 +1981,9 @@ function apps(p){
  }
  function journal(album=false){
   const b=screen(album?"Gallery":"Journal");
+  if(album)tripAlbum(b,p);
   if(album)for(const t of state.threads||[])if(t.ids.includes(p.id))for(const m of t.log)if(m.photo&&personById(m.by)){
-   const box=line(b,personById(m.by).name,when(m.at));box.prepend(portrait(personById(m.by)));
+   const box=line(b,personById(m.by).name,when(m.at)+(m.place501?" · "+m.place501:""));box.prepend(portrait(personById(m.by)));
   }
   for(const e of (state.log||[]).filter(e=>album?e.album:String(e.t).includes(p.name)).slice(-80).reverse()){
    const box=line(b,e.t,when(e.m));
@@ -2097,6 +2131,7 @@ function thread(ids,kind=""){
 function post(p,t,text,quote="",photo=false){
  p.social=100;
  const m={by:p.id,at:state.minutes,text,quote,photo,react:{}};
+ if(photo)m.place501=piAct(p).slice(0,90);
  t.log.push(m);if(t.log.length>150)t.log.shift();
  t.unread=t.ids.filter(id=>id!==p.id);
  if(live?.t===t)live.draw();
@@ -2134,7 +2169,7 @@ function conversations500(p,t){
    localStorage.setItem("chat500",mode);conversations500(p,t)
   },mode===(localStorage.getItem("chat500")||"Automatic"))
  }
- if(!globalThis.LanguageModel)note.textContent="This browser uses Classic replies. No model download required."
+ if(!globalThis.LanguageModel)note.textContent="Classic replies are available offline. Dynamic and Immersive need a compatible browser with a local model."
 }
 let generating500=false;
 async function dynamic500(t,q,p,m){
@@ -2250,7 +2285,7 @@ function chat(p,t){
     close();following=null;map.flyTo({center:[m.pin.x,m.pin.y],zoom:16})
    }).disabled=m.pin.until<=state.minutes;
    if(Object.keys(m.react).length)bubble.append(el("small","",Object.values(m.react).join(" · ")));
-   bubble.tabIndex=0;bubble.setAttribute("role","button");
+   bubble.tabIndex=0;bubble.setAttribute("role","button");bubble.onkeydown=e=>{if(e.target===bubble&&(e.key==="Enter"||e.key===" ")){e.preventDefault();bubble.click()}};
    bubble.onclick=()=>{
     info.replaceChildren();
     for(const choice of ["Reply","Love","Laugh","Like","Wow","Sad","Cancel"])btn(info,choice,()=>{
@@ -2464,13 +2499,15 @@ function design(p,site,target,back,index=-1,level=0){
     if(selected&&!draft)btn(info,"Preview restoring room",()=>{
      const result=structuredClone(now),data=level===0?result:result.L?.[level],dest=data&&hbFromJson(data);
      const match=dest?.rooms.find(q=>["x0","x1","y0","y1"].every(k=>q[k]===room[k]));
-     if(!match||match.extra.length||room.extra.length)return toast("Choose matching rectangular rooms.");
+     const shape=r=>roomRects(r).map(rect=>rect.join(",")).sort().join(" / ");
+     if(!match||shape(match)!==shape(room))return toast("Choose rooms with matching floor outlines.");
      const prior=l.furn.filter(f=>hbFurnIn(room,f)),remove=dest.furn.filter(f=>hbFurnIn(match,f));
-     if([...prior,...remove].some(f=>f.type.startsWith("stair")))return toast("Restore stairs with the whole floor plan.");
-     dest.furn=dest.furn.filter(f=>!remove.includes(f));
+     const stairs=items=>items.filter(f=>f.type.startsWith("stair")).map(f=>[f.type,f.x,f.y,f.rot||0].join(",")).sort().join("/");
+     if(stairs(prior)!==stairs(remove))return toast("The stair openings changed. Preview the complete floor plan instead.");
+     dest.furn=dest.furn.filter(f=>f.type.startsWith("stair")||!remove.includes(f));
      for(const [k,[uid]] of dest.sleepers)if(remove.some(f=>f.uid===uid))dest.sleepers.delete(k);
      for(const k of ["type","floor","color"])match[k]=room[k];
-     for(const f of prior)layAdd(dest,{...f,uid:0});
+     for(const f of prior)if(!f.type.startsWith("stair"))layAdd(dest,{...f,uid:0});
      Object.assign(data,hbToJson(dest));write(dk,result);save();design(p,site,target,back,-1,level)
     });
     return

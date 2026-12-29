@@ -16,7 +16,7 @@ const CloudMenu=(()=>{
   }
   if(!Array.isArray(a?.characters)||!a.characters.length)throw Error("This Android save has no playable characters.");
   const ids=new Set(),people=[],threads=[],homes={},places=[],pets=[],rels=[],messages=new Set();
-  const town={people,homes,places,threads,pets,rels,minutes:num(a.gameMinutes,480),speed:0,funds:num(a.funds),clockOff:num(a.clockOff,-5),clockSet:!!a.clockSet};
+  const town={shared501:1,replay501:a.replay501,people,homes,places,threads,pets,rels,minutes:num(a.gameMinutes,480),speed:0,funds:num(a.funds),clockOff:num(a.clockOff,-5),clockSet:!!a.clockSet};
   const layouts=decode(o.homes||"{}");
   function history(h,key){
    const versions=[];
@@ -41,6 +41,19 @@ const CloudMenu=(()=>{
     money:num(c.money),wage:num(c.wage),job:Object.hasOwn(JOBMAP,c.job)?c.job:"OFFICE",jobLevel:num(c.jobLevel),daysWorked:num(c.daysWorked),
     health:meter(c.health),energy:meter(c.energy),hunger:meter(c.hunger),fun:meter(c.fun),fuel:num(c.fuel,1),fav:!!c.fav,
     mode:MODES.find(m=>m.toUpperCase()===c.mode)||"Walk",traits:String(c.traits||"").split(",").filter(k=>TRAITS.some(t=>t[0]===k)),coffee:!!c.coffee};
+   const pos=c.here501||c.tourPos494||c.connected473?.livePos;
+   if(pos&&point(pos.lat,pos.lon))Object.assign(p,point(pos.lat,pos.lon));
+   p.xp=Object.fromEntries("COOKING FITNESS MUSIC READING GARDENING ART VIDEOGAMES CYCLING RUNNING BAKING FISHING WRITING PHOTOGRAPHY CRAFTS".split(" ").map((k,i)=>[k,Math.max(0,num(+String(c.xp||"").split(",")[i]))]));
+   p.items=Array.isArray(c.items501)?c.items501.filter(v=>typeof v==="string"):String(c.items||"").split(",").filter(Boolean);
+   if(Array.isArray(c.connected473?.album485))p.travelPhotos=c.connected473.album485.slice(-36).reverse().filter(photo=>Array.isArray(photo?.faces)).map(photo=>{
+    const names=Array.isArray(photo.subjects501)?photo.subjects501:String(photo.names||"").split(", ");
+    return {id:photo.id,at:num(photo.t),label:String(photo.caption||"Group photo"),place:String(photo.place501||""),faces:photo.faces.slice(0,24).map((look,i)=>({name:String(names[i]||"Guest"),look:androidLook(look)}))}
+   });
+   p.familyIds=Array.isArray(c.connected473?.familyChatIds)?c.connected473.familyChatIds.filter(id=>id!==c.id):[];
+   p.garage501=Array.isArray(c.connected473?.garage)?c.connected473.garage:[];
+   for(const k of ["carModel","shift","hobby","partJob","partBiz","partShift","trainLevel","trainUntil","goal","goalDone"])if(c[k]!=null)p[k]=c[k];
+   if(c.carOwner>=0)p.carOwner=c.carOwner;
+   p.carBody=num(c.body,-1);p.carPaint=num(c.paint,-1);
    p.pass500=num(c.connected473?.travel498?.until);
    if(c.workBiz)p.workBiz=String(c.workBiz);
    if(c.schedule?.length)p.sched=c.schedule.filter(x=>Number.isFinite(x.start)&&x.days).map(x=>({s:x.start,k:x.kind,b:x.biz||undefined,d:x.days}));
@@ -79,9 +92,10 @@ const CloudMenu=(()=>{
    const members=[...new Set(String(m.ids).split(",").map(Number))].sort((a,b)=>a-b);
    if(members.length<2||!members.includes(m.by)||!members.every(id=>ids.has(id)))continue;
    messages.add(mid);
-   const key=members.join(",");let t=threads.find(t=>t.key===key);
-   if(!t){t={ids:members,key,style500:a.district475?.chatStyles?.[key]||"Automatic",kind:members.length>2?"Group":"",log:[],pins:[],mute:[],unread:[]};threads.push(t)}
-   t.log.push({by:m.by,text:String(m.text||""),at:num(m.t),quote:String(m.quote||""),photo:!!m.selfie,react:Object.fromEntries(Object.entries(m.reactions||{}).filter(([id,v])=>members.includes(+id)&&typeof v==="string"))});
+   const key=members.join(",");const kind=["Family","Group",""].includes(m.kind501)?m.kind501:members.length>2?"Group":"";let t=threads.find(t=>t.key===key&&t.kind===kind);
+   if(!t){t={ids:members,key,style500:a.district475?.chatStyles?.[key]||"Automatic",kind,log:[],pins:[],mute:[],unread:[]};threads.push(t)}
+   if(Array.isArray(m.unread501))t.unread=m.unread501.filter(id=>members.includes(id));
+   t.log.push({place501:String(m.place501||"").slice(0,90),by:m.by,text:String(m.text||""),at:num(m.t),quote:String(m.quote||""),photo:!!m.selfie,react:Object.fromEntries(Object.entries(m.reactions||{}).filter(([id,v])=>members.includes(+id)&&typeof v==="string"))});
   }
   threads.forEach(t=>{t.log.sort((m,n)=>m.at-n.at);t.log=t.log.slice(-150)});
   town.blocks492=[];
@@ -155,7 +169,7 @@ const CloudMenu=(()=>{
     state.lookUndo=undo?previous.filter(item=>!selected.some(r=>r.k===item.k)):changes;
     for(const r of selected)r.p.look=r.look;
     status.textContent="Saving appearances…";
-    TownSlots.write(JSON.stringify(state,saveRep));await TownSlots.flush();
+    TownSlots.write(saveSnapshot());await TownSlots.flush();
     resetting=true;location.reload();
    }catch(e){
     state.speed=speed;state.lookUndo=previous;
@@ -188,6 +202,7 @@ const CloudMenu=(()=>{
 
  function preview(o){
   const town=convert(o),body=page("Import a copy",open);
+  body.append(el("p","",String(town.name||"Town")+" · "+dateText(town.minutes)+" · "+clockText(town.minutes)+" · Main: "+(town.people.find(p=>p.id===town.mainId)?.name||"Unassigned")));
   body.append(el("h3","",town.people.length+" people · "+(town.places||[]).length+" places · "+(town.pets||[]).length+" pets · "+(town.retreats||[]).length+" vacation homes"),
     el("p","",town.people.slice(0,5).map(p=>p.name).join(", ")));
   if(!o.web)body.append(el("small","",town.npcs.length+" townspeople · "+town.rail.lines.length+" rail lines · "+town.busLines.length+" bus routes · "+town.ferry.routes.length+" ferry routes · "+town.airfields.length+" airports · "+town.sigs.list.length+" traffic lights · "+town.landmarks.length+" landmarks · "+town.rides.length+" rides · "+town.blocks492.length+" apartment buildings · "+town.importCalls.length+" pending calls"),el("p","","Your copy starts paused. Named responders can resume calls. Some crews need fresh dispatch. Group trips, some tours, map details and property actions can differ on the web."));
@@ -256,7 +271,7 @@ const CloudMenu=(()=>{
  }
  async function upload(uid,key,old){
   if(!/^w[1-3]$/.test(key))throw Error("Android slots are read-only.");
-  const stateText=JSON.stringify(state,saveRep);
+  const stateText=saveSnapshot();
   const blob=new Blob([JSON.stringify({app:"lifesim",v:1,web:1,state:stateText})]);
   const bytes=new Uint8Array(await new Response(blob.stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
   if(bytes.length>6000000)throw Error("This town is too large for cloud upload. Use a file backup.");
@@ -269,7 +284,7 @@ const CloudMenu=(()=>{
   const writes=chunks.map((s,i)=>({update:{name:name+"c"+i,fields:{d:{stringValue:s}}}}));
   writes.push({currentDocument:old?{updateTime:old.updateTime}:{exists:false},update:{name,fields:{
     updatedAt:{integerValue:String(Date.now())},n:{integerValue:String(chunks.length)},device:{stringValue:"Web"},
-    preview:{stringValue:state.people.length+" people · "+dateText(state.minutes)}
+    preview:{stringValue:[String(state.name||"Town").slice(0,48),dateText(state.minutes),clockText(state.minutes),state.people.find(p=>p.id===state.mainId)?.name||"No main character",state.people.length+" people",(state.pets||[]).length+" pets",(state.places||[]).length+" places"].join(" · ")}
   }}});
   const result=await api(":commit",uid,{writes});
   return result.writeResults?.at(-1)?.updateTime;
@@ -294,7 +309,7 @@ const CloudMenu=(()=>{
    if(policy()?.revision!==revision)return;
    if(meta?.updateTime!==revision){
     localStorage.removeItem(autoKey);
-    toast("Cloud copy changed. Automatic backup paused. Review Cloud saves.");return
+    localStorage.setItem(autoKey+"-conflict",JSON.stringify({uid,key}));toast("Cloud copy changed. Automatic backup paused. Review Cloud saves.");return
    }
    const next=await upload(uid,key,meta);
    if(policy()?.revision===revision&&user?.uid===uid)remember(uid,key,next)
@@ -358,9 +373,22 @@ const CloudMenu=(()=>{
   }
   const uid=user.uid;
   b.append(el("small","","Currently playing web slot "+SLOT+" · "+state.people.length+" people. Load & play opens a separate copy. Your current town stays saved."));
-  btn(actions,"Sign out",()=>run(async()=>{await lib.signOut(auth);localStorage.removeItem(autoKey);user=null;if(b.isConnected)open()}));
+  btn(actions,"Sign out",()=>run(async()=>{await lib.signOut(auth);localStorage.removeItem(autoKey);localStorage.removeItem(autoKey+"-conflict");user=null;if(b.isConnected)open()}));
   status.textContent=user.email;
   const enableAuto=autoControls(b,uid,status,run);
+  let conflict;
+  try{conflict=JSON.parse(localStorage.getItem(autoKey+"-conflict"))}catch{}
+  if(conflict?.uid===uid){
+   b.append(el("p","","Another device changed the backup. Keep both versions by saving this town into an empty cloud slot."));
+   btn(b,"Back up as a separate copy",()=>run(async()=>{
+    for(const key of ["w1","w2","w3"]){
+     if(key===conflict.key||await api(path(uid,key),uid))continue;
+     if(!b.isConnected||!confirm("Save a separate copy to empty web slot "+key.slice(1)+"?"))return;
+     await upload(uid,key,null);localStorage.removeItem(autoKey+"-conflict");open();return
+    }
+    status.textContent="All web slots are occupied. Export a file to keep a separate copy."
+   }))
+  }
   for(const kind of ["s","w"]){
    b.append(el("h3","",kind==="s"?"Android · import only":"Web · manual backups"));
    for(let i=1;i<=3;i++){

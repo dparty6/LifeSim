@@ -10,13 +10,15 @@ const srv=http.createServer((req,res)=>{
 (async()=>{
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--enable-unsafe-swiftshader','--disable-background-networking']});
 try{
- const p=await browser.newPage({viewport:{width:390,height:844}});
+ const p=await browser.newPage({viewport:process.env.TABLET?{width:1024,height:768}:{width:390,height:844}});
  const errors=[];
  p.on('pageerror',e=>{errors.push(e.message);console.log('ERROR',e.stack.slice(0,350))});
- await p.route('**/*',r=>{const u=r.request().url();return u.startsWith('http://127.0.0.1')?r.continue():u.includes('maplibre-gl@')?r.fulfill({path:u.endsWith('.css')?process.env.MAP_CSS||require.resolve('maplibre-gl/dist/maplibre-gl.css'):process.env.MAP_JS||require.resolve('maplibre-gl/dist/maplibre-gl.js'),contentType:u.endsWith('.css')?'text/css':'application/javascript'}):u.includes('openfreemap.org/styles')?r.fulfill({json:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#e2edd7'}}]}}):r.abort()});
+ let tiles=0;const started=Date.now();p.on("response",r=>{if(r.ok()&&r.url().includes("openfreemap.org/")&&/\/planet\/.*\/\d+\/\d+\/\d+/.test(r.url()))tiles++});
+ await p.route('**/*',r=>{const u=r.request().url();return u.startsWith('http://127.0.0.1')?r.continue():u.includes('maplibre-gl@')?r.fulfill({path:u.endsWith('.css')?process.env.MAP_CSS||require.resolve('maplibre-gl/dist/maplibre-gl.css'):process.env.MAP_JS||require.resolve('maplibre-gl/dist/maplibre-gl.js'),contentType:u.endsWith('.css')?'text/css':'application/javascript'}):process.env.REAL_MAP&&u.startsWith("https://tiles.openfreemap.org/")?r.continue():u.includes('openfreemap.org/styles')?r.fulfill({json:{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#e2edd7'}}]}}):r.abort()});
  const url='http://127.0.0.1:'+srv.address().port+'/';
 await p.goto(url);
 await p.waitForFunction(()=>typeof CloudMenu!=="undefined")
+if(process.env.REAL_MAP){await p.waitForFunction(()=>map.isStyleLoaded(),null,{timeout:30000}); console.log("style startup ms",Date.now()-started)}
 await p.evaluate(()=>{
  Life.close();SET.mus=SET.snd=false;state.speed=0;
  const main=state.people[0];
@@ -40,7 +42,7 @@ if(process.argv.includes("--day"))await p.evaluate(()=>{state.minutes=530;for(co
 console.log(await p.evaluate(()=>{
  const count=dt.length,per=Object.fromEntries(Object.entries(times).map(([k,v])=>[k,+(v/count).toFixed(2)]));
  const t=performance.now();save();const saveMs=performance.now()-t;
- return {per,frames:count,writes:calls.writes,saves:calls.save,saveMs,kb:Math.round(JSON.stringify(state,saveRep).length/1000),p95:dt.sort((a,b)=>a-b)[Math.floor(count*.95)],timed:calls.tick}
+ return {heapMB:performance.memory?.usedJSHeapSize/1e6,per,frames:count,writes:calls.writes,saves:calls.save,saveMs,kb:Math.round(JSON.stringify(state,saveRep).length/1000),p95:dt.sort((a,b)=>a-b)[Math.floor(count*.95)],timed:calls.tick}
 }))
 await p.evaluate(()=>{
  state.speed=0;
@@ -65,6 +67,7 @@ await p.evaluate(()=>{
  o.p.lng=lng;syncPersonMarker(o);
  console.log("ok")
 })
+if(process.env.REAL_MAP){console.log("tile responses",tiles);assert(tiles>0)}
 console.log('Large save equality, marker movement, place index PASS')
  assert.deepEqual(errors,[]);console.log("PASS");
 }finally{await browser.close();srv.close()}

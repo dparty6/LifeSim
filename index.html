@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LifeSim">
-<title>LifeSim · Beta 0.500 · Web</title>
+<title>LifeSim · Beta 0.501 · Web</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
@@ -179,7 +179,7 @@ input,select,textarea{background:var(--row);color:var(--fg);border:1px solid var
 #buildp{background:var(--bg)!important;left:8px!important;right:8px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;border-radius:16px!important;padding:12px!important;font-size:14px!important;box-shadow:0 4px 18px rgba(0,0,0,.45)}.brow{display:flex;gap:6px;align-items:center;margin-bottom:6px}.bscroll{overflow-x:auto;scrollbar-width:none}.bttl{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:500}.bdone{background:none;border:0;color:var(--acc);font-size:16px;font-weight:600;padding:8px 10px}.bchip{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:15px}.bchip.on{background:var(--card)}.bbt{flex:none;height:40px;padding:0 22px;border-radius:20px;border:0;background:var(--acc);color:var(--onacc);font-size:15px;font-weight:600}.bbt:disabled{background:color-mix(in srgb,var(--fg) 12%,transparent);color:color-mix(in srgb,var(--fg) 38%,transparent)}.bbo{flex:none;height:40px;padding:0 20px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--acc);font-size:15px}.bbo:disabled{opacity:.4}.bhint{font-size:13px;margin-top:4px;line-height:1.35}
 #buildb{position:absolute;left:10px;bottom:92px;z-index:7;width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center}#sigp,#buildp{position:absolute;left:10px;right:10px;bottom:160px;z-index:9;background:var(--card);color:var(--fg);border-radius:14px;padding:10px;font-size:13px;display:none}.veh{will-change:transform}
 .callmk{position:relative;width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid #e53935;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}.callpulse{position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(229,57,53,.6);animation:cpulse 1.2s infinite}@keyframes cpulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.4);opacity:0}}
-</style><link rel="stylesheet" href="./web499.css?rev=16">
+</style><link rel="stylesheet" href="./web499.css?rev=17">
 </head><body>
 <div id="map"></div>
 <div id="top">
@@ -2978,10 +2978,29 @@ function buildUI(){
   }
   h+='<div class="bhint">'+escapeHtml(BX.hint)+'</div>';
   el.innerHTML=h;
+  if(k==="train"&&!busy&&!BX.preview){
+    const extra=document.createElement("div");extra.className="brow bscroll";
+    if(BX.pins.length)extra.innerHTML=bxBtn("bbt","keep501",state.trackDraft501?"Replace draft & exit":"Save draft & exit",true);
+    else if(state.trackDraft501)extra.innerHTML=bxBtn("bbt","resume501","Resume track draft",true)+bxBtn("bbt","forget501","Discard draft",true);
+    if(extra.childElementCount)el.append(extra)
+  }
   Array.prototype.forEach.call(el.querySelectorAll("[data-bx]"),function(x){x.onclick=function(e){e.stopPropagation();if(x.disabled)return;bxAct(x.getAttribute("data-bx"))}});
   bxDraw();
 }
 function bxAct(a){
+  if(a==="keep501"){
+    state.trackDraft501={mode:BX.mode,pins:BX.pins.map(pt=>pt.slice()),line:BX.editLine?.id??null};
+    bxReset();BUILD.on=false;buildUI();drawRail();save();return
+  }
+  if(a==="resume501"){
+    const d=state.trackDraft501;
+    if(!d||!Array.isArray(d.pins)||!d.pins.every(q=>Array.isArray(q)&&Number.isFinite(q[0])&&Number.isFinite(q[1])))return;
+    const line=d.line==null?null:railLines().find(l=>l.id===d.line);
+    if(d.line!=null&&!line)return toast("That track has changed. Start a new line.");
+    bxReset();BX.mode=line?"edit":"track";BX.editLine=line;BX.pins=d.pins.map(pt=>pt.slice());
+    BX.hint="Draft loaded. Check the pins before laying track.";buildUI();return
+  }
+  if(a==="forget501"){delete state.trackDraft501;save();buildUI();return}
   if(BX.preview){
     if(a==="confirmRail"){
       BX.jundo.push(bxSnapshot());state.rail.lines=BX.preview.next;BX.preview=null;
@@ -4140,7 +4159,7 @@ function postcardImg(place,look,dateTxt,kind){
 function postcard(p,place,text,kind){
   try{
     var img=postcardImg(place,p.look,dayHead(state.minutes),kind);
-    state.log.push({m:state.minutes,t:p.name+" "+text,album:1,photo:img});
+    state.log.push({m:state.minutes,t:p.name+" "+text,album:1,subject501:p.id,place501:place,photo:img.length<=65536?img:undefined});
     var ph=state.log.filter(function(e){return e.photo});if(ph.length>24)ph.slice(0,ph.length-24).forEach(function(e){delete e.photo});
     if(state.log.length>400)state.log.shift();
   }catch(e){}
@@ -10456,11 +10475,32 @@ function calFlash(t){var m=document.getElementById("msg");m.textContent=t}
 function renderCal(){
   var today=Math.floor(state.minutes/1440);if(CAL.sel==null)CAL.sel=today;
   var tabs=document.getElementById("caltabs"),h="";
-  ["Calendar","Forecast"].forEach(function(t){h+='<button class="tab'+(t===CAL.tab?' on':'')+'" data-t="'+t+'">'+t+'</button>'});
+  ["Calendar","Week","Day","Forecast","Replay"].forEach(function(t){h+='<button class="tab'+(t===CAL.tab?' on':'')+'" data-t="'+t+'">'+t+'</button>'});
   h+='<button id="calx" aria-label="Close">&times;</button>';tabs.innerHTML=h;
   Array.prototype.forEach.call(tabs.querySelectorAll(".tab"),function(x){x.onclick=function(){CAL.tab=x.getAttribute("data-t");if(CAL.tab==="Forecast")loadForecast();renderCal()}});
   document.getElementById("calx").onclick=function(){document.getElementById("calwrap").style.display="none"};
   var body=document.getElementById("calbody");
+  if(CAL.tab==="Replay"){Replay501.panel(body);return}
+  if(CAL.tab==="Day"||CAL.tab==="Week"){
+    body.replaceChildren();
+    const days=CAL.tab==="Week"?7:1;
+    function action(label,click){
+      const element=document.createElement("button");element.className="ob";element.textContent=label;element.onclick=click;body.append(element)
+    }
+    action("Previous",()=>{CAL.sel=Math.max(0,CAL.sel-days);renderCal()});
+    action("Today",()=>{CAL.sel=today;renderCal()});
+    action("Next",()=>{CAL.sel+=days;renderCal()});
+    for(let i=0;i<days;i++){
+      const d=CAL.sel+i,heading=document.createElement("h4");heading.textContent=dayHead(d*1440);body.append(heading);
+      const events=itemsOn(d);
+      for(const event of events){
+        const line=document.createElement("p");line.textContent=(event.time==null?"":clockText(event.time)+" · ")+event.text;body.append(line)
+      }
+      if(!events.length)body.append(document.createTextNode("Nothing planned."));
+      action("View day & edit",()=>{CAL.sel=d;CAL.tab="Calendar";CAL.adding=false;renderCal()})
+    }
+    return
+  }
   if(CAL.tab==="Forecast"){renderForecast(body);return}
   var cm=calMonth(CAL.off),len=cm.len,lead=cm.lead;
   var b='<div class="cmonth"><button id="cprev"'+(CAL.off<=-3?' disabled style="opacity:.3"':'')+'>&#9664;</button><span>'+cm.name+'</span><button id="cnext"'+(CAL.off>=11?' disabled style="opacity:.3"':'')+'>&#9654;</button></div><div class="cgrid">';
@@ -10560,6 +10600,14 @@ var saveWarned=false;
 // Large imported towns have thousands of plain place records. Use the native
 // JSON fast path for them only, retaining the runtime-field filter everywhere else.
 function saveSnapshot(){
+  // Bus and ferry editors temporarily lift a line from the live array.
+  if(BX?.orig&&BUILD.on){
+   const arr=BX.kind==="bus"?state.busLines:BX.kind==="ferry"?state.ferry?.routes:null;
+   if(arr&&!arr.includes(BX.orig)){
+    arr.push(BX.orig);
+    try{return JSON.stringify(state,saveRep)}finally{arr.pop()}
+   }
+  }
   if(!state.places||state.places.length<500)return JSON.stringify(state,saveRep);
   let places;
   try{places=JSON.stringify(state.places)}catch(e){return JSON.stringify(state,saveRep)}
@@ -10580,6 +10628,7 @@ function tick(now){
     if(okk&&!mv&&state.people.length)sim*=25}
   if(sp>0){
     state.minutes+=sim*0.5;
+    Replay501.record();
     var nd=Math.floor(state.minutes/1440);if(state.day==null)state.day=nd;while(state.day<nd){state.day++;dailyTick()}                       // same pace as Android: 1 real second = half a game minute at 1x
     state.people.forEach(function(p){needsDrain(p,sim);
       if(usesCar(p)&&p.home){var cc=carOf(p);if(cmodel(cc.carModel)[2]==="plug"&&cc.fuel<1&&homeDist(p)<30)cc.fuel=Math.min(1,cc.fuel+0.08*sim*0.5/60)}});
@@ -10621,5 +10670,5 @@ document.addEventListener("visibilitychange",function(){if(document.hidden)save(
 new MutationObserver(function(){var s=m.textContent;if(!s){m.style.display="none";return}
 if(typeof SET!=="undefined"&&SET.pop===false){m.style.display="none";return}
 m.style.display="block";clearTimeout(t);t=setTimeout(function(){m.style.display="none"},Math.min(12000,3500+s.length*45))}).observe(m,{childList:true,characterData:true,subtree:true});
-m.onclick=function(){m.style.display="none"}})();</script><script src="./slots499.js?rev=16"></script>
+m.onclick=function(){m.style.display="none"}})();</script><script src="./replay501.js?rev=17"></script><script src="./slots499.js?rev=17"></script>
 </body></html>
