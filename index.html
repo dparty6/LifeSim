@@ -179,7 +179,7 @@ input,select,textarea{background:var(--row);color:var(--fg);border:1px solid var
 #buildp{background:var(--bg)!important;left:8px!important;right:8px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;border-radius:16px!important;padding:12px!important;font-size:14px!important;box-shadow:0 4px 18px rgba(0,0,0,.45)}.brow{display:flex;gap:6px;align-items:center;margin-bottom:6px}.bscroll{overflow-x:auto;scrollbar-width:none}.bttl{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:500}.bdone{background:none;border:0;color:var(--acc);font-size:16px;font-weight:600;padding:8px 10px}.bchip{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:15px}.bchip.on{background:var(--card)}.bbt{flex:none;height:40px;padding:0 22px;border-radius:20px;border:0;background:var(--acc);color:var(--onacc);font-size:15px;font-weight:600}.bbt:disabled{background:color-mix(in srgb,var(--fg) 12%,transparent);color:color-mix(in srgb,var(--fg) 38%,transparent)}.bbo{flex:none;height:40px;padding:0 20px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--acc);font-size:15px}.bbo:disabled{opacity:.4}.bhint{font-size:13px;margin-top:4px;line-height:1.35}
 #buildb{position:absolute;left:10px;bottom:92px;z-index:7;width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center}#sigp,#buildp{position:absolute;left:10px;right:10px;bottom:160px;z-index:9;background:var(--card);color:var(--fg);border-radius:14px;padding:10px;font-size:13px;display:none}.veh{will-change:transform}
 .callmk{position:relative;width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid #e53935;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}.callpulse{position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(229,57,53,.6);animation:cpulse 1.2s infinite}@keyframes cpulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.4);opacity:0}}
-</style><link rel="stylesheet" href="./web499.css?rev=19">
+</style><link rel="stylesheet" href="./web499.css?rev=20">
 </head><body>
 <div id="map"></div>
 <div id="top">
@@ -3030,6 +3030,14 @@ function buildUI(){
   Array.prototype.forEach.call(el.querySelectorAll("[data-bx]"),function(x){x.onclick=function(e){e.stopPropagation();if(x.disabled)return;bxAct(x.getAttribute("data-bx"))}});
   bxDraw();
 }
+function trimHistory501(log){
+  const encoder=new TextEncoder();
+  let total=2;
+  for(let i=0;i<log.length;i++){
+    total+=encoder.encode(JSON.stringify(log[i])).length+(i?1:0);
+    if(i>=12||total>262144){log.length=i;break}
+  }
+}
 function bxDraftValid501(pins){
   return Array.isArray(pins)&&pins.length>0&&pins.length<=4096&&pins.every(q=>Array.isArray(q)&&Number.isFinite(q[0])&&Number.isFinite(q[1])&&Math.abs(q[0])<=180&&Math.abs(q[1])<=85.05113)
 }
@@ -5327,7 +5335,9 @@ map.on("click",function(){if(!picking)select(null)});
 function carColor(p){var c=carOf(p);return Palette.outfit[c.carPaint>=0&&c.carPaint<Palette.outfit.length?c.carPaint:p.look.outfit]}
 function carMarker(o,dt){         // a top-down car while this person is driving, their face otherwise
   var p=o.p,dx=(p.lng-o.px)*Math.cos(p.lat*Math.PI/180),dy=p.lat-o.py,moved=(dx*dx+dy*dy)>1e-15;
-  var can=drives(p)&&!p.asleep&&!p.getaway?.flying;
+  const passenger=p.getaway?.driver501!=null&&p.getaway.phase!=="stay";
+  if(!!o.hiddenRider501!==passenger){o.hiddenRider501=passenger;o.el.style.display=passenger?"none":""}
+  var can=!passenger&&drives(p)&&!p.asleep&&!p.getaway?.flying;
   if(moved){var t=Math.atan2(dx,dy)*180/Math.PI,df=((t-o.hd+540)%360)-180;o.hd=o.still>1?t:o.hd+df*Math.min(1,dt*10);o.still=0}else o.still+=dt;
   o.px=p.lng;o.py=p.lat;
   // a person who has only shuffled within a few metres for a moment is parked, not driving (tiny back-and-forth steps at home or work used to keep the car icon forever)
@@ -6906,9 +6916,17 @@ function mpm(p){return spd(p)*2}      // meters per game minute (2 sim seconds =
 function homeDist(p){var mx=MPD_Y*Math.cos(p.lat*Math.PI/180),dx=(p.home.lng-p.lng)*mx,dy=(p.home.lat-p.lat)*MPD_Y;return Math.sqrt(dx*dx+dy*dy)}
 function walkTo(p,dt,tx,ty,key){       // walks the road route to a point; true once there
   if(!p.route||p.rkey!==key||(p.route.length===0&&Date.now()-(p.routeAt||0)>15000)){p.route=routeXY(p,tx,ty);p.ri=0;p.rkey=key}
+  const g=p.getaway;
+  if(g){
+    g.waiting501=false;
+    if(!p.route?.length&&distM(p.lng,p.lat,tx,ty)>100){g.waiting501=true;return false}
+  }
   var left=spd(p)*dt;
   while(left>0&&p.route&&p.ri<p.route.length){
-    var n=nodeAt(p.route[p.ri]);if(!n){p.ri++;continue}
+    var n=nodeAt(p.route[p.ri]);if(!n){
+      if(g){p.route=null;g.waiting501=true;return false}
+      p.ri++;continue
+    }
     left=stepSig(p,n.x,n.y,left);if(left>=0)p.ri++;
   }
   if(left>=0){left=stepSig(p,tx,ty,left>0?left:spd(p)*dt)}
@@ -9681,12 +9699,13 @@ function planAmbulance(c){
  if(!hospital)return;
  const crew=ems.filter(r=>r.rigId===ems[0].rigId);
  for(const r of crew)r.transfer={hospital:hospital.id,until:null};
- const patient={name:uniqueName(Math.random()<.5?"Male":"Female"),why,hospital:hospital.id,crew:crew.map(r=>pById(r.pid)?.name).filter(Boolean).join(", "),start:state.minutes,end:state.minutes+(1+4*Math.random())*1440};
+ const patient={id:crypto.randomUUID(),name:uniqueName(Math.random()<.5?"Male":"Female"),why,hospital:hospital.id,crew:crew.map(r=>pById(r.pid)?.name).filter(Boolean).join(", "),start:state.minutes,end:state.minutes+(1+4*Math.random())*1440};
  (state.patients??=[]).push(patient);
  state.patients=state.patients.filter(a=>a.end>state.minutes-30*1440);
  toast("Ambulance heading to "+hospital.name)
 }
 function completeCall(c){
+  if(c.state>=2)return;
   var d=ensureDisp();c.state=2;c.endAt=state.minutes;
   var on=c.resp.filter(function(r){return r.stage===2}).map(function(r){return pById(r.pid)}).filter(function(p){return p});
   var lead=on[0];planAmbulance(c);recallAll(c);callMarkerOff(c);if(!lead)return;
@@ -10717,5 +10736,5 @@ document.addEventListener("visibilitychange",function(){if(document.hidden)save(
 new MutationObserver(function(){var s=m.textContent;if(!s){m.style.display="none";return}
 if(typeof SET!=="undefined"&&SET.pop===false){m.style.display="none";return}
 m.style.display="block";clearTimeout(t);t=setTimeout(function(){m.style.display="none"},Math.min(12000,3500+s.length*45))}).observe(m,{childList:true,characterData:true,subtree:true});
-m.onclick=function(){m.style.display="none"}})();</script><script src="./replay501.js?rev=19"></script><script src="./slots499.js?rev=19"></script>
+m.onclick=function(){m.style.display="none"}})();</script><script src="./replay501.js?rev=20"></script><script src="./slots499.js?rev=20"></script>
 </body></html>

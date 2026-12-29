@@ -2,8 +2,11 @@
 
 Starting with Beta 0.500, plan each shared feature or fix for Android and web in the same release. Check both implementations and record any platform differences before publishing.
 
-## Beta 0.501 · Same Town, Same Day · Android build 501 and web revision 19
+## Beta 0.501 · Same Town, Same Day · Android build 501 and web revision 20
 
+- Owner trips keep nearby household passengers together. Guests from another home make their own way. Missing road connections can put a drive on hold.
+- Transfers keep separate same-minute messages, read receipts, album subjects and recent hospital discharges. Plan history retains up to 12 versions within 256 KiB.
+- Updated menu contrast, keyboard controls and explanations of offline texting options.
 - Calendar → Replay opens While You Were Away. Browse snapshots of today or yesterday, pick a resident, family, household, pet or bus, and scrub through the recorded moments. The map is a relative position diagram. The simulation keeps its current speed. Pause first to freeze live time.
 - Family follows the main character and direct family relationships across homes. Household follows the shared home. Ferries are excluded from the bus list.
 - In Trains → Track, choose Save draft & exit. Resume new track pins on either platform after importing a copy. Finish edits to existing web lines on the web. Keep the original town until you have checked the copy.

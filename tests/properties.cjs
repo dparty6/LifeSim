@@ -408,6 +408,56 @@ await p.evaluate(()=>{
  if(t.rep<=55||!t.done)throw Error("attendance")
 })
 console.log("Neighborhood attendance and reputation PASS")
+await p.evaluate(()=>{
+ const [a,b]=state.people;state.speed=0;
+ const tag=(q,lat,name)=>{
+  q.home={lat,lng:-76};
+  REG[regCell(lat,-76)]={levels:[{l:6,n:"River"},{l:8,n:name}]};REGV++
+ };
+ tag(a,39.4,"Seaside");tag(b,39.2,"Bay");
+ Life.phone(a,false,"Town");
+ const residents=n=>state.neighborhoods.find(t=>t.name===n)?.res||[];
+ if(!residents("Seaside").includes(a.id)||residents("Bay").includes(a.id))throw Error("membership");
+ tag(a,39.2,"Bay");Life.phone(a,false,"Town");Life.phone(a,false,"Town");
+ if(residents("Seaside").includes(a.id)||residents("Bay").filter(id=>id===a.id).length!==1)throw Error("move");
+ const t=Life.thread([a.id,b.id]);t.log=[{at:state.minutes,text:"Hello",by:b.id,react:{},seen:{}}];t.unread=[a.id];
+ Life.chat(a,t);
+ if(t.unread.includes(a.id)||!t.log[0].seen[a.id])throw Error("read mark");
+ const bubble=document.querySelector("dialog .thread [role=button]");bubble.focus()
+});
+await p.keyboard.press("Space");
+await tap("Care");
+await p.evaluate(()=>{
+ const a=state.people[0],t=state.threads.find(x=>x.log[0]?.text==="Hello");
+ if(t.log[0].react[a.id]!=="Care")throw Error("keyboard reaction");
+ if(!document.querySelector("dialog").getAttribute("aria-label"))throw Error("unnamed dialog");
+});
+await tap("More");await tap("Texting style");await p.evaluate(()=>Object.defineProperty(window,"LanguageModel",{value:undefined,configurable:true}));await tap("Automatic");
+assert.match(await p.locator("dialog [role=status]").innerText(),/Classic offline/);
+const checks=await p.evaluate(()=>{
+ const test=Life.page("Theme test"),chosen=Life.btn(test,"Chosen",()=>{},true),normal=Life.btn(test,"Normal",()=>{},false);
+ const lum=s=>s.match(/[0-9.]+/g).slice(0,3).map(n=>+n/255).reduce((a,n,i)=>a+[.2126,.7152,.0722][i]*(n<=.04045?n/12.92:((n+.055)/1.055)**2.4),0);
+ const results=[];
+ for(const name of ["Vanilla","Midnight","Strawberry","Lavender","Ocean","Forest","Sunset","Classic"])for(const mode of ["light","dark","black"]){
+  SET.theme=mode;SET.palette=name;applyTheme();const s=getComputedStyle(chosen);
+  const pair=[lum(s.color),lum(s.backgroundColor)].sort((a,b)=>a-b);
+  if((pair[1]+.05)/(pair[0]+.05)<4.5||s.backgroundColor===getComputedStyle(normal).backgroundColor)results.push([name,mode,s.color,s.backgroundColor]);
+ }
+ return results
+});
+assert.deepEqual(checks,[]);
+for(const [width,height] of [[360,800],[800,360],[768,1024],[1024,768]]){
+ await p.setViewportSize({width,height});
+ await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+ await p.evaluate(()=>{
+  const t=state.threads.find(x=>x.log[0]?.text==="Hello");Life.chat(state.people[0],t);
+  const dialog=document.querySelector("dialog");dialog.querySelectorAll("button,textarea,small").forEach(x=>x.style.fontSize="22px");
+  const r=dialog.getBoundingClientRect();if(r.top< -1||r.bottom>innerHeight+1||r.left< -1||r.right>innerWidth+1)throw Error("large type dialog bounds "+innerWidth);
+  const area=dialog.querySelector("textarea");area.focus();area.scrollIntoView({block:"nearest"});
+  const box=area.getBoundingClientRect();if(box.top<0||box.bottom>innerHeight)throw Error("composer bounds "+innerWidth);
+ })
+}
+console.log("Neighborhood moves, read status, keyboard reaction, offline fallback, 24 color combinations and four large text layouts PASS");
  assert.deepEqual(errors,[]);console.log("PASS");
 }finally{await browser.close();srv.close()}
 })().catch(e=>{console.error(e);process.exit(1)})
