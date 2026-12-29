@@ -351,6 +351,63 @@ await p.evaluate(()=>{
  if(!a.hg.text.startsWith("Cleaning"))throw Error("cleanup")
 })
 console.log("Cookout invite, single meal and cleanup PASS")
+await p.evaluate(()=>{
+ const [a,b]=state.people;a.money=5000;a.charge=100;state.minutes=5*1440+540;
+ Life.phone(a,false,"Transit")
+})
+await tap("30-day transit pass · $60")
+await tap("Track inspection")
+await p.evaluate(()=>{
+ const [a]=state.people;if(a.money!==4940||a.pass500!==state.minutes+43200)throw Error("pass")
+ Life.phone(a,false,"Homes")
+})
+await tap("Weekend Hunt")
+await p.locator("dialog button").filter({hasText:/^Buy$/}).first().click({timeout:2500})
+await tap("Host sale");await tap("Withdraw")
+await p.evaluate(()=>{
+ const [a]=state.people;
+ if(a.finds500.length!==1)throw Error("market")
+ a.tracks=[{title:"Fixture",recorded:state.minutes,tempo:100,notes:Array(8).fill(0),drums:Array(8).fill(0)}]
+ Life.phone(a,false,"Music")
+})
+await tap("LifeSim FM");await tap("Fixture")
+await p.evaluate(()=>{
+ const [a]=state.people;const balance=a.money;
+ state.minutes=state.radio500[0].at+61;state.speed=1;Life.tick();Life.tick();state.speed=0
+ if(a.money!==balance+5)throw Error("show income")
+ Life.retreats(a)
+})
+await tap("Assign rooms")
+await p.locator("dialog button").filter({hasText:/Room 1 · Bed|Room .* · Bed/}).first().click({timeout:3000})
+await tap("Back")
+await tap("Guest stays");await tap("Accept guest stay")
+await p.evaluate(()=>{
+ const [a,b]=state.people,balance=a.money;
+ state.minutes=state.retreats[0].rentals[0].end;state.speed=1;Life.tick();Life.tick();state.speed=0
+ if(a.money!==balance+85)throw Error("rental income");
+ Life.chat(a,Life.thread([a.id,b.id]))
+})
+await tap("More");await tap("Texting style");await tap("Dry humor");await tap("Classic");await tap("Back")
+await p.locator("dialog textarea").fill("sup")
+await tap("Send")
+await p.evaluate(()=>{
+ const t=state.threads.find(t=>t.pending);
+ state.minutes+=10;state.speed=1;Life.tick();state.speed=0
+ if(!/Still here|rare sighting/.test(t.log.at(-1).text))throw Error("style")
+})
+console.log("Pass, inspection, resale, radio, rental payments and texting style PASS")
+await p.evaluate(()=>{
+ const [a,b]=state.people;
+ state.places.push({id:"test500",x:a.lng,y:a.lat,type:"PARK",name:"Neighborhood Park"});refreshPlaces();
+ state.neighborhoods=[{name:"District",county:"County",rep:55,res:[a.id,b.id],news:[]}];
+ Life.phone(a,false,"Town")
+})
+await tap("Plan neighborhood event");await tap("Neighborhood Park")
+await p.evaluate(()=>{
+ const t=state.neighborhoods[0];state.speed=1;state.minutes=t.start;Life.tick();state.minutes+=125;Life.tick();state.speed=0;
+ if(t.rep<=55||!t.done)throw Error("attendance")
+})
+console.log("Neighborhood attendance and reputation PASS")
  assert.deepEqual(errors,[]);console.log("PASS");
 }finally{await browser.close();srv.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

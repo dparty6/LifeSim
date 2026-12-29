@@ -1,6 +1,14 @@
 # LifeSim paired releases
 
-The current web work is catching up with Android Beta 0.499. Once the two editions match, plan each shared feature or fix for Android and web in the same release. Keep web performance fixes and device integrations identified separately.
+Starting with Beta 0.500, plan each shared feature or fix for Android and web in the same release. Check both implementations and record any platform differences before publishing.
+
+## Beta 0.500 · Android build 500 and web revision 16
+
+- Android Settings → Tools → Cloud save can import web cloud slots 1–3. Confirming replaces the current Android slot and keeps a local recovery copy. Existing Android cloud copies remain separate. Use a spare local slot to try a transfer.
+- Web Cloud saves supports optional automatic backup tied to the selected browser town, account and web slot. The game checks the remote version before committing and pauses on conflict. Closing a tab can interrupt transfers. Back up manually before switching devices.
+- Transfer coverage includes residents, relationships, compatible home layouts, pets, texts, businesses, hospital records, neighborhoods and completed transit routes. Active travel and emergencies, unfinished construction, editing history and some inventory and progression remain platform-specific. Neither direction is a lossless sync.
+- The web catch-up includes Weekend Hunt, guest rentals, room assignments, driver invitations, transit passes, route checks, neighborhood events, LifeSim FM and chat styles. Generated replies depend on an available browser language model. Classic replies work without one.
+- Tested a debug Android build and a standalone Java fixture against the compiled converter. The browser suite uses fictional towns at phone and tablet sizes, simulated Firebase and a blank map. Large town frame intervals at the 95th percentile were 16.9 ms and 16.8 ms. Check real account recovery and physical devices before a Google Play release.
 
 ## Before publishing
 
@@ -42,6 +50,6 @@ Browser tests cover a narrow-screen booking, a road break, split charges at depa
 ## Known differences to revisit
 
 - Compare the remaining outdoor art, animations, nested menus and accessibility on physical devices. Cookouts use the web hangout scheduler. Room restoration requires matching rectangular rooms without stairs. The web album stores portrait snapshots. Check older imported plans and room notes against Android.
-- Unsupported calls may need new dispatch. Neighborhood records are imported snapshots. Compare imported hospital timelines against Android.
+- Unsupported calls may need new dispatch. Neighborhood membership still depends on imported records. Compare imported hospital timelines against Android.
 - Check in-flight travel, grouped tours and offline road routing against real devices. Tour timing is approximate. A disconnected delivery can fall back to direct travel. Local map tile files are not in the Android cloud snapshot.
 - Validate large private towns separately. Browser regression fixtures use fictional residents and synthetic roads.

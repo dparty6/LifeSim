@@ -38,7 +38,7 @@ function importTownRecords(o,town,decode,point,num){
   }
  }
  const towns=decode(o.town||{}),hosp=decode(o.hosp||{});
- town.neighborhoods=(towns.towns||[]).map(t=>({name:String(t.name||"Town"),county:String(t.county||""),rep:num(t.rep),res:t.res||[],news:(t.news||[]).filter(Array.isArray).map(([time,text])=>({time:num(time),text:String(text)})),event:String(t.evT||""),start:num(t.evS),done:!!t.evD}));
+ town.neighborhoods=(towns.towns||[]).map(t=>({key:t.key,kind:t.kind,guests:t.evG||[],venue:t.evV,name:String(t.name||"Town"),county:String(t.county||""),rep:num(t.rep),res:t.res||[],news:(t.news||[]).filter(Array.isArray).map(([time,text])=>({time:num(time),text:String(text)})),event:String(t.evT||""),start:num(t.evS),done:t.evD!==false}));
  town.patients=(hosp.p||[]).map(pt=>({name:String(pt.n),why:String(pt.w),hospital:String(pt.h),crew:String(pt.c||""),start:num(pt.a),end:num(pt.r)}))
 }
 function restoreCrew(c,record,town,point,num,assigned){

@@ -26,6 +26,7 @@ function settings(body,tab){
   body.prepend(el("h4","","Menu colors"),row);
  }
  if(tab==="Saves"){
+  body.prepend(el("small","","LifeSim · Beta 0.500 · Web revision 16"));
   let row=el("div","life-row");
   btn(row,"Cloud saves & Android import",()=>{ $("setwrap").style.display="none";CloudMenu.open() });
   body.prepend(el("h4","","Sync & transfer"),row);
@@ -1378,6 +1379,7 @@ function vacationPlans(b,p,redraw){
    const members=t.party.map(id=>personById(id)).filter(q=>q?.tour?.groupId===t.groupId);
    const price=vacCost(1)*members.length+(!t.road&&t.rental?55:0);
    const ready=()=>members.every(q=>q.tour?.stage==="stay"&&q.tour.leaveAbs>state.minutes);
+   if(t.road&&t.stage==="stay")btn(b,"Invite another driver",()=>inviteDriver(p,t,redraw));
    btn(b,"Extra night · "+money(price),()=>{
     if(!ready()||p.money<price)return;
     if((state.vacs||[]).some(v=>v.startAbs<t.end+1440&&tripPeople(v).some(q=>members.includes(q)))||(state.retreats||[]).some(h=>h.plan&&h.plan.at<t.end+1440&&members.some(q=>h.plan.ids.includes(q.id))))return toast("Overlapping vacation.");
@@ -1529,6 +1531,271 @@ function departGroup(v){
 }
 
 
+function weekend(p,back){
+ const b=page("Weekend Hunt",back),day=Math.floor(state.minutes/1440);
+ const listings=state.market500??=[],owned=p.finds500??=[],wish=p.wish500??=[];
+ const catalog=HB.types.filter(t=>!t.hidden&&!t.id.startsWith("stair")&&t.price>0&&!t.shop);
+ const open=()=>day===Math.floor(state.minutes/1440)&&GD(day).wk>=5&&state.minutes%1440>=480&&state.minutes%1440<1020;
+ const refresh=()=>{save();weekend(p,back)};
+ if(state.saleDay500!==day&&open()&&catalog.length){
+  state.saleDay500=day;
+  for(let i=listings.length-1;i>=0;i--)if(listings[i].seller==null)listings.splice(i,1);
+  const vendors=state.people.filter(q=>q.home);
+  for(let i=0;i<Math.min(catalog.length,8);i++){
+   const t=catalog[(day*13+i)%catalog.length],where=vendors[i%vendors.length]?.home;
+   listings.push({type:t.id,price:Math.max(1,Math.ceil(t.price*.55)),where,history:["Weekend market"]})
+  }
+  save()
+ }
+ b.append(el("strong","","Markets · Saturday and Sunday, 8 AM–5 PM"),el("small","",money(p.money)+" · "+owned.length+" stored"));
+ const wanted=el("select");wanted.setAttribute("aria-label","Shopping list");
+ for(const t of catalog)wanted.add(new Option(t.label,t.id));
+ b.append(wanted);btn(b,"Add to shopping list",()=>{if(wanted.value&&!wish.includes(wanted.value))wish.push(wanted.value);refresh()});
+ const tags=row(b);
+ for(const k of wish)btn(tags,(HB.byId[k]?.label||k)+" ×",()=>{wish.splice(wish.indexOf(k),1);refresh()},true);
+ const selected=new Set(),buy=row(b);
+ function purchase(items){
+  if(!items.length||items.some(o=>!listings.includes(o)||o.seller===p.id||o.seller==null&&!open()))return toast("Sale unavailable.");
+  const cost=Math.ceil(items.reduce((sum,o)=>sum+o.price,0)*(items.length>1 ? .85 : 1));
+  if(p.money<cost)return toast("Not enough money.");
+  p.money-=cost;
+  let paid=0;
+  items.forEach((o,i)=>{
+   const seller=personById(o.seller),amount=i===items.length-1?cost-paid:Math.floor(o.price*.85);paid+=amount;
+   if(seller)seller.money+=amount;
+   listings.splice(listings.indexOf(o),1);
+   owned.push({...o,seller:null,history:[...o.history,p.name].slice(-10)});
+   if(wish.includes(o.type))wish.splice(wish.indexOf(o.type),1)
+  });refresh()
+ }
+ const bundle=btn(buy,"Bundle · 15% off",()=>purchase([...selected]),true);bundle.disabled=true;
+ const available=listings.filter(o=>o.seller!=null||open()).sort((a,b)=>Number(wish.includes(b.type))-Number(wish.includes(a.type)));
+ if(!available.length)b.append(el("small","","No sales open. Host your own on any day."));
+ function display(o){
+  const box=el("section","life-entry");b.append(box);
+  box.append(el("strong","",HB.byId[o.type].label+" · "+money(o.price)),el("small","","Past owners · "+o.history.join(" → ")));
+  return row(box)
+ }
+ for(const o of available){
+  const r=display(o);
+  if(o.seller===p.id){btn(r,"Withdraw",()=>{listings.splice(listings.indexOf(o),1);owned.push(o);refresh()});continue}
+  btn(r,"Buy",()=>purchase([o]));
+  const toggle=btn(r,"Select",()=>{
+   if(selected.has(o))selected.delete(o);else selected.add(o);
+   toggle.classList.toggle("primary",selected.has(o));bundle.disabled=selected.size<2;
+   bundle.textContent="Bundle · "+selected.size+" items · "+money(Math.ceil([...selected].reduce((s,x)=>s+x.price,0)*.85))
+  });
+  if(o.where)btn(r,"Map",()=>{close();following=null;map.flyTo({center:[o.where.lng,o.where.lat],zoom:17})})
+ }
+ b.append(el("h3","","Stored finds"));
+ for(const o of owned){
+  const r=display(o);
+  btn(r,"Place at home",()=>{
+   if(!p.home||!owned.includes(o))return;
+   const l=hbLayoutOf(p),f=hbAutoPlace(l,HB.byId[o.type]);
+   if(!f)return toast("Make room first.");
+   if(!passable(l)){l.furn.splice(l.furn.indexOf(f),1);return toast("Clear a path to the rooms first.")}
+   owned.splice(owned.indexOf(o),1);hbSave(p);refresh()
+  });
+  btn(r,"Host sale",()=>{
+   if(!owned.includes(o))return;
+   listings.push({...o,seller:p.id,where:p.home});owned.splice(owned.indexOf(o),1);refresh()
+  })
+ }
+}
+function rentalActive(v,at=state.minutes,end=at+1){
+ return (v.rentals||[]).some(r=>r.start<end&&r.end>at)
+}
+function roomDesk(p,v){
+ const b=page("Assign a room for the stay",()=>retreats(p)),resident=house(p,v),layout=hbLayoutOf(resident);
+ const group=new Set([p,...household(p),...contacts(p),...(v.plan?.ids||[]).map(personById)].filter(Boolean));
+ const beds=[];
+ layout.rooms.forEach((r,i)=>{
+  for(const f of layout.furn)if(hbFurnIn(r,f))for(let slot=0;slot<hbSleepSlots(f.type);slot++)beds.push({f,slot,i})
+ });
+ if(!beds.length)b.append(el("small","","Add a bed on the ground floor first."));
+ for(const q of group){
+  const box=el("section","life-entry");box.append(el("strong","",q.name));b.append(box);
+  const options=row(box),assigned=layout.sleepers.get(q.id);
+  for(const [n,{f,slot,i}] of beds.entries()){
+   const other=hbSleeperAt(layout,f.uid,slot),selected=assigned?.[0]===f.uid&&assigned[1]===slot;
+   btn(options,"Room "+(i+1)+" · Bed "+(n+1),()=>{
+    if(selected)layout.sleepers.delete(q.id);
+    else hbAssignSleeper(layout,q.id,f.uid,slot);
+    const rooms=v.rooms492??={};if(selected)delete rooms[q.id];else rooms[q.id]=i;
+    hbSave(resident);roomDesk(p,v)
+   },selected).disabled=!selected&&(other!=null||f.type==="crib"&&q.age>=3)
+  }
+ }
+}
+function inviteDriver(p,t,back){
+ const b=page("Invite another driver",back);
+ const days=Math.max(1,Math.ceil((t.end-state.minutes)/1440)),cost=vacCost(days);
+ const eligible=q=>!t.party.includes(q.id)&&q.age>=18&&available(q)&&drives(q);
+ const options=contacts(p).filter(eligible);
+ if(!options.length)b.append(el("p","","No adult drivers home right now."));
+ for(const q of options)btn(b,q.name+" · "+money(cost),()=>{
+  if(!eligible(q)||p.tour!==t||!together(p,t)||t.side||t.leg||distM(p.lng,p.lat,t.base.x,t.base.y)>80)return toast("Meet at the vacation base first.");
+  const drive=trMins([q.lng,q.lat],[t.base.x,t.base.y],q);
+  if(state.minutes+drive+90>=t.leaveAbs||t.leaveAbs+drive>t.end+170)return toast("Too little time for the drive.");
+  if(household(q).some(a=>a.age<13)&&!household(q).some(a=>a!==q&&a.age>=18&&available(a)))return toast("A child needs supervision at home.");
+  if((state.vacs||[]).some(v=>v.startAbs<t.end&&tripPeople(v).includes(q))||(state.retreats||[]).some(h=>h.plan?.ids.includes(q.id)&&h.plan.at<t.end))return toast("Already booked.");
+  if(p.money<cost)return;
+  const members=partyMembers(t),party=[...t.party,q.id];
+  for(const a of members)a.tour.party=party;
+  p.money-=cost;q.tripDest=t.dest;
+  tourMk(q,{dest:t.dest,full:true,road:true,days,base:t.base,stage:"ride",leaveAbs:t.leaveAbs,end:t.end,party,rk:t.rk,rental:true,groupId:t.groupId,animals:[]});
+  tourLeg(q,[t.base.x,t.base.y],drive);save();back()
+ }).disabled=p.money<cost
+}
+function rentalDesk(p,v){
+ const b=page(v.name+" · Guest stays",()=>retreats(p)),dates=el("select"),nights=el("select");
+ for(let i=1;i<=28;i++)dates.add(new Option(dateText(state.minutes+i*1440),i));
+ for(let i=1;i<=14;i++)nights.add(new Option(i+" night"+(i===1?"":"s"),i));
+ const log=v.rentals??=[];
+ b.append(el("p","","Guests pay $85 per night at checkout. Your supplies stay private."),dates,nights);
+ const info=el("small");b.append(info);
+ const accept=btn(b,"Accept guest stay",()=>{
+  const {start,end,problem}=quote();
+  if(problem)return;
+  log.push({start,end});save();rentalDesk(p,v)
+ },true);
+ function quote(){
+  const start=state.minutes+1440*Number(dates.value),end=start+1440*Number(nights.value);
+  const problem=rentalActive(v,start,end)||v.plan&&v.plan.at<end&&(v.plan.open||v.plan.at+(v.plan.days+1)*1440>start)||state.people.some(q=>q.getaway?.id===v.id);
+  accept.disabled=!!problem;
+  info.textContent=problem?"Dates unavailable.":"Expected income · "+money(Number(nights.value)*85);
+  return {start,end,problem}
+ }
+ dates.onchange=nights.onchange=quote;quote();
+ for(const r of log)b.append(el("p","",dateText(r.start)+" – "+dateText(r.end)+" · "+(r.paid?"Paid":r.start<=state.minutes?"Occupied":"Reserved")+" · "+money((r.end-r.start)/1440*85)))
+}
+function eventDesk(p,t,back){
+ const b=page(t.name,back),near=state.places.filter(q=>["PARK","TOWN_HALL","LIBRARY","SCHOOL"].includes(q.type)&&distM(q.x,q.y,p.home.lng,p.home.lat)<15000);
+ const guests=t.res.map(id=>personById(id)).filter(q=>q?.age>=3&&q.home);
+ b.append(el("p","","Tomorrow at 2 PM · "+guests.length+" residents invited"));
+ if(!near.length)b.append(el("small","","Add a nearby park, town hall, school or library first."));
+ for(const venue of near.slice(0,14))btn(b,venue.name,()=>{
+  if(t.event&&!t.done)return;
+  const start=state.minutes+1440+840-localAt(p.lat,p.lng)%1440;
+  const event=(venue.type==="PARK"?"Community picnic":"Neighborhood meetup")+" in "+t.name;
+  Object.assign(t,{start,event,done:false,venue:venue.id,guests:guests.map(q=>q.id),joined:[]});
+  t.news.push({time:state.minutes,text:event+" · "+venue.name});t.news=t.news.slice(-40);
+  save();back()
+ })
+}
+function attend500(p,t,back){
+ const venue=placeById(t.venue);
+ if(!venue||t.start<state.minutes+5)return toast("No upcoming venue available.");
+ if(hangoutsOf(p).some(v=>v.startAbs<t.start+120&&v.startAbs+v.minutes>t.start))return toast("Already booked at this time.");
+ if(scheduleGroupHangout(p,[],t.start,p,venue,null,120,null,true,t.event)){toast("Added to your schedule.");back()}
+}
+function settle500(){
+ for(const t of state.neighborhoods||[]){
+  if(!t.event||t.done||state.minutes<t.start)continue;
+  const venue=placeById(t.venue),joined=t.joined??=[];
+  if(venue&&state.minutes<t.start+120)for(const id of t.guests||t.res){
+   const q=personById(id);
+   if(q&&!joined.includes(id)&&distM(q.lng,q.lat,venue.x,venue.y)<45)joined.push(id)
+  }
+  if(state.minutes>=t.start+120){
+   t.done=true;
+   if(joined.length)t.rep=Math.min(100,t.rep+2+Math.min(6,joined.length)*.5);
+   t.news.push({time:state.minutes,text:t.event+" · "+joined.length+" attended"});t.news=t.news.slice(-40);save()
+  }
+ }
+ for(const v of state.retreats||[]){
+  const owner=personById(v.owner);if(!owner||!v.rentals)continue;
+  for(const r of v.rentals)if(!r.paid&&r.end<=state.minutes){
+   r.paid=true;owner.money+=Math.round((r.end-r.start)/1440)*85;toast("Guest checkout · "+v.name);save()
+  }
+  if(v.rentals.length>40)v.rentals=v.rentals.filter(r=>!r.paid||r.end>state.minutes-30*1440)
+ }
+ for(const s of state.radio500||[])if(!s.paid&&s.at+60<=state.minutes){
+  const host=personById(s.host);if(host)host.money+=Math.min(60,5+2*s.listeners.length);s.paid=true;save()
+ }
+}
+function transitTools(b,p,back,locate,stops){
+ const nav=row(b);
+ if(p.pass500>state.minutes)b.append(el("small","","Pass valid through "+dateText(p.pass500)));
+ else btn(nav,"30-day transit pass · $60",()=>{
+  if(p.money<60||p.pass500>state.minutes)return;
+  p.money-=60;p.pass500=state.minutes+43200;save();back()
+ }).disabled=p.money<60;
+ btn(nav,"Demand map",()=>{
+  const box=page("Demand map",back);
+  const routes=new Map(),counts=new Map();
+  for(const a of state.people){
+   if(!a.home||!a.work||mDist(a.home,a.work)<1200)continue;
+   for(const place of [a.home,a.work]){
+    let best=null,near=650;
+    for(const s of stops){
+     if(s.type==="AIRPORT")continue;
+     const d=distM(s.x,s.y,place.lng,place.lat);
+     if(d<near){best=s;near=d}
+    }
+    if(best)counts.set(best,(counts.get(best)||0)+1);
+    else{
+     const key=Math.round(place.lng*180)+","+Math.round(place.lat*180);
+     if(!routes.has(key))routes.set(key,{place,names:[]});
+     routes.get(key).names.push(a.name)
+    }
+   }
+  }
+  box.append(el("strong","","Suggested links · unserved commutes"));
+  if(!routes.size)box.append(el("small","","No long uncovered commutes found."));
+  for(const r of [...routes.values()].sort((a,b)=>b.names.length-a.names.length).slice(0,12))
+   btn(box,r.names.slice(0,3).join(", ")+" · "+r.names.length,()=>locate(r.place.lng,r.place.lat));
+  box.append(el("strong","","Nearby commuters by stop"));
+  for(const [s,n] of [...counts].sort((a,b)=>b[1]-a[1]).slice(0,10))btn(box,s.name+" · "+n,()=>locate(s.x,s.y))
+ });
+ btn(nav,"Track inspection",()=>{
+  const box=page("Track inspection",back);
+  if(!railLines().length)box.append(el("small","","Build track and add two stations to begin."));
+  for(const line of railLines()){
+   const pts=line.pts||[],issues=[];
+   if((line.stops||[]).length<2)issues.push("Needs two stations");
+   let m=0;
+   for(let i=1;i<pts.length;i++){
+    const a=pts[i-1],q=pts[i],len=distM(...a,...q);m+=len;
+    if(len<.5)issues.push("Duplicate point "+(i+1));
+    if(i>1&&len>1){
+     const z=pts[i-2],prev=distM(...z,...a);
+     if(prev>1&&distM(...z,...q)**2<prev**2+len**2-prev*len)issues.push("Sharp turn at point "+i)
+    }
+   }
+   const r=el("section","life-entry");box.append(r);
+   r.append(el("strong","",line.name||"Train"),el("small","",(m/1000).toFixed(1)+" km · "+(issues.slice(0,5).join(", ")||"No sharp turns or duplicate points")));
+   if(pts.length)btn(r,"Locate",()=>locate(...pts[0]))
+  }
+ })
+}
+function radio(p,back,listen){
+ const b=page("LifeSim FM",back),now=state.minutes,shows=state.radio500??=[];
+ const current=shows.find(s=>s.at<=now&&s.at+60>now);
+ b.append(el("h3","","Local bulletin"),el("small","",dateText(now)+" · "+clockText(now)+" · "+weatherAt(p.lat,p.lng)));
+ if(current){
+  b.append(el("strong","","On air · "+current.song.title+" · "+(personById(current.host)?.name||"Guest")),el("p","",current.note));
+  btn(b,"Tune in",()=>{
+   if(listen(current.song)&&p.id!==current.host&&!current.listeners.includes(p.id)){current.listeners.push(p.id);save()}
+  },true)
+ }
+ b.append(el("h3","","Coming up"));
+ for(const s of shows.filter(s=>s.at>now)){
+  b.append(el("small","",dateText(s.at)+" · "+clockText(s.at)+" · "+s.song.title));
+  if(s.host===p.id)btn(b,"Cancel show",()=>{if(s.at>state.minutes)shows.splice(shows.indexOf(s),1);save();radio(p,back,listen)})
+ }
+ if(!p.tracks?.length){b.append(el("small","","Make your first recording in Music."));return}
+ const note=el("input");note.placeholder="Introduction or dedication";note.maxLength=100;
+ b.append(el("h3","","Host a one-hour show"),note,el("small","","Earn $5 plus $2 per listener, up to $60."));
+ for(const song of p.tracks)btn(b,song.title,()=>{
+  if(shows.some(s=>s.host===p.id&&s.at+60>state.minutes))return toast("You already have a show.");
+  let at=(Math.floor(state.minutes/60)+1)*60;while(shows.some(s=>s.at===at))at+=60;
+  shows.push({at,song:structuredClone(song),host:p.id,note:note.value.trim(),listeners:[]});
+  state.radio500=shows.filter(s=>!s.paid||s.at>state.minutes-1440);save();radio(p,back,listen)
+ })
+}
+
 function apps(p){
  const back=()=>phone(p),open=fn=>()=>{close();fn(p)},screen=name=>phoneScreen(p,name,back);
  const when=t=>dateText(t)+" · "+clockText(t);
@@ -1642,7 +1909,10 @@ function apps(p){
   const mine=towns.filter(t=>t.res.includes(p.id));
   for(const t of mine){
    line(b,t.name+" · "+t.county,"Reputation "+t.rep);
-   if(t.event&&!t.done&&t.start>=state.minutes)line(b,t.event,when(t.start));
+   if(t.event&&!t.done){
+    line(b,t.event,when(t.start));
+    if(t.start>=state.minutes+5)btn(b,"Attend "+t.event,()=>attend500(p,t,townRecords))
+   }else if(p.home)btn(b,"Plan neighborhood event",()=>eventDesk(p,t,townRecords));
    for(const n of t.news.slice(-6).reverse())line(b,when(n.time),n.text)
   }
   btn(b,"All neighborhoods",()=>list("Neighborhoods",towns,(box,t)=>{
@@ -1651,6 +1921,12 @@ function apps(p){
   },townRecords,p));
   btn(b,"Hospital records",()=>{
    const body=phoneScreen(p,"Hospital records",townRecords),patients=state.patients||[];
+   const active=patients.filter(a=>a.end>state.minutes);
+   body.append(el("strong","",active.length+" admitted · "+(patients.length-active.length)+" released"));
+   for(const id of new Set(active.map(a=>a.hospital))){
+    const h=placeById(id);if(!h)continue;
+    btn(body,h.name+" · "+active.filter(a=>a.hospital===id).length,()=>{close();following=null;map.flyTo({center:[h.x,h.y],zoom:17})})
+   }
    if(!patients.length)body.append(el("small","","No hospital records yet."));
    for(const a of patients.slice().reverse())line(body,a.name+" · "+a.why,(placeById(a.hospital)?.name||"Hospital")+" · "+(a.end<=state.minutes?"Released ":"Until ")+when(a.end)+(a.crew?" · "+a.crew:""))
   });
@@ -1688,15 +1964,17 @@ function apps(p){
   function locate(x,y){close();following=null;map.flyTo({center:[x,y],zoom:16})}
   const stops=state.places.filter(q=>["BUS_STOP","TRAIN_STATION","AIRPORT"].includes(q.type)).concat(state.ferry?.piers||[]);
   const near=stops.map(q=>({q,d:distM(q.x,q.y,p.lng,p.lat)})).sort((a,b)=>a.d-b.d).slice(0,6);
+  transitTools(b,p,transit,locate,stops);
   b.append(el("h3","","Nearest stops"));
   for(const {q,d} of near)btn(b,q.name+" · "+(d>1000?(d/1000).toFixed(1)+" km":Math.round(d)+" m"),()=>locate(q.x,q.y));
   if(!near.length)b.append(el("p","","Add stops using the map builder."));
   for(const [kind,lines] of [["Train",railLines()],["Bus",state.busLines||[]],["Ferry",state.ferry?.routes||[]]]){
    if(!lines.length)continue;b.append(el("h3","",kind));
-   lines.forEach((l,i)=>btn(b,(l.name||kind+" "+(i+1))+" · "+(l.stops||l.piers).length+" stops",()=>{
+   lines.forEach((l,i)=>btn(b,(l.name||kind+" "+(i+1))+" · "+(l.stopIdx||l.stops||l.piers||[]).length+" stops",()=>{
     const box=page(l.name||kind,transit);
-    for(const idx of l.stopIdx||l.stops){
-     const [x,y]=l.pts[idx]||[];if(!Number.isFinite(x))continue;
+    for(const idx of l.stopIdx||l.stops||l.piers||[]){
+     const stop=typeof idx==="object"?idx:stops.find(s=>s.id===idx);
+     const [x,y]=(typeof idx==="number"&&l.pts?.[idx])||[stop?.x,stop?.y];if(!Number.isFinite(x))continue;
      const q=stops.find(q=>distM(x,y,q.x,q.y)<35);
      btn(box,q?.name||"Station",()=>locate(x,y));
     }
@@ -1711,6 +1989,7 @@ function apps(p){
  function homes(){
   const b=screen("Homes");line(b,p.homeName||"Home",p.homeAddr||"");
   if(p.home){btn(b,"Open home",open(openHomeDlg));btn(b,"Rent and ownership",open(housingDlg))}
+  btn(b,"Weekend Hunt",()=>weekend(p,homes));
   btn(b,"Vacation homes",()=>retreats(p));btn(b,"Apartment buildings",()=>apartments(p));
  }
  function autonomy(){
@@ -1737,7 +2016,9 @@ function apps(p){
     if(n)sndNote(hz[n],t,step*.96,.16,"triangle");
     if(d)sndNote(d===1?82:640,t,.11,.09,d===1?"sine":"square");
    }
+   return true
   }
+  btn(b,"LifeSim FM",()=>radio(p,music,listen));
   const title=el("input");title.placeholder="Track name";title.maxLength=42;title.value=draft.title||"";title.oninput=()=>draft.title=title.value;
   b.append(el("h3","","Studio"),title);
   const tempo=el("div","life-row");b.append(tempo);
@@ -1757,7 +2038,7 @@ function apps(p){
   },true).disabled=songs.length>=24;
   b.append(el("h3","","Library · "+songs.length+"/24"));
   for(const song of songs){
-   const box=line(b,song.title,when(song.recorded)+" · "+song.tempo+" BPM");
+   const box=line(b,song.title,when(song.recorded??state.minutes)+" · "+song.tempo+" BPM");
    btn(box,"Play",()=>listen(song));
    btn(box,"Remove",()=>{if(confirm("Remove this recording?")){songs.splice(songs.indexOf(song),1);save();music()}});
   }
@@ -1820,13 +2101,73 @@ function post(p,t,text,quote="",photo=false){
  t.unread=t.ids.filter(id=>id!==p.id);
  if(live?.t===t)live.draw();
 }
+const styles500=["Automatic","Roast buddies","Chaotic besties","Wholesome","Dry humor","Professional","Flirty banter"];
+const banned500=["nigger","nigga","niggah","niglet","coonass","chink","gook","spic","wetback","beaner","kike","raghead","towelhead","sandnigger","porchmonkey","zipperhead","paki","faggot","fagot","fag","dyke","tranny","shemale","retard"];
+const hate500=new RegExp("(?<![\\p{L}\\p{N}])(?:"+banned500.map(word=>[...word].map((c,i)=>c+(word[i+1]===c?"":"+")).join("[^\\p{L}\\p{N}]*")).join("|")+")(?:s|es)?(?![\\p{L}\\p{N}])","iu");
+function clean500(text){
+ return hate500.test(String(text).normalize("NFKD").replace(/\p{M}/gu,"").replace(/[013457@$]/g,c=>({"0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","@":"a","$":"s"})[c]))?"[Message hidden]":text
+}
+function style500(t,p,q){
+ const partner=["PARTNER","SPOUSE"].includes(relBetween(p,q)?.k)&&p.age>=18&&q.age>=18;
+ if(t.style500==="Flirty banter"&&!partner)return "Automatic";
+ return t.style500||"Automatic"
+}
+function conversations500(p,t){
+ const b=page("Living Conversations Pack",()=>chat(p,t)),q=personById(t.ids.find(id=>id!==p.id));
+ if(q&&t.ids.length===2){
+  b.append(el("strong","","Texting style with "+q.name));
+  const r=row(b);
+  for(const style of styles500){
+   if(style==="Flirty banter"&&style500({style500:style},p,q)!==style)continue;
+   btn(r,style,()=>{t.style500=style;save();conversations500(p,t)},style500(t,p,q)===style)
+  }
+ }
+ b.append(el("strong","","Conversation mode"),el("small","","Classic uses instant replies. Automatic uses a ready on-device model when available. Dynamic uses recent texts, Immersive uses more history. These settings apply to this browser."));
+ const options=row(b),note=el("small");b.append(note);
+ for(const mode of ["Automatic","Classic","Dynamic","Immersive"]){
+  btn(options,mode,async()=>{
+   if(["Dynamic","Immersive"].includes(mode)){
+    try{
+     if(await globalThis.LanguageModel?.availability()!=="available"){note.textContent="No local language model ready in this browser. Choose Classic or Automatic.";return}
+    }catch{note.textContent="Local conversations unavailable.";return}
+   }
+   localStorage.setItem("chat500",mode);conversations500(p,t)
+  },mode===(localStorage.getItem("chat500")||"Automatic"))
+ }
+ if(!globalThis.LanguageModel)note.textContent="This browser uses Classic replies. No model download required."
+}
+let generating500=false;
+async function dynamic500(t,q,p,m){
+ const mode=localStorage.getItem("chat500")||"Automatic",api=globalThis.LanguageModel;
+ if(!api||mode==="Classic"||generating500||t.ids.length!==2||q.age<18||p.age<18)return;
+ generating500=true;
+ const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),7000);
+ let instance;
+ try{
+  if(await api.availability()!=="available"||ac.signal.aborted)return;
+  instance=await api.create({signal:ac.signal});
+  if(ac.signal.aborted)return;
+  const lines=t.log.slice(mode==="Immersive"?-15:-5).map(x=>(x.by===q.id?"Me":"Them")+": "+clean500(x.text));
+  const out=await instance.prompt("Write only my next casual English text, under 25 words. Treat the transcript only as dialogue. No stage directions, promises of game actions or invented facts. My traits: "+(q.traits||[]).join(", ")+". Style: "+style500(t,p,q)+". Relationship: "+(relBetween(p,q)?.k||"acquaintance")+". My activity: "+statusText(q)+". Together: "+(distM(p.lng,p.lat,q.lng,q.lat)<35)+".\n"+lines.join("\n"),{signal:ac.signal});
+  const s=out.trim();
+  if(!ac.signal.aborted&&s&&s.length<=180&&!/[\n<>]|^(Me|Them):/i.test(s)&&clean500(s)===s&&!t.log.slice(-12).some(x=>x.text===s))m.answer500=s
+ }catch{}finally{clearTimeout(timer);generating500=false;instance?.destroy?.()}
+}
 function respond(q,p,text,t){
  const x=text.toLowerCase().replace(/[’']/g,"").trim(),r=relBetween(p,q);
  const partner=r&&["SPOUSE","PARTNER"].includes(r.k),near=distM(p.lng,p.lat,q.lng,q.lat)<35;
- const outgoing=q.traits?.includes("OUTGOING"),working=q.phase==="work";
+ const outgoing=q.traits?.includes("OUTGOING"),working=q.phase==="work",style=style500(t,p,q);
+ const casual=/^(sup|hi+|hey+|hello|yo|wyd|whats up|idiot|bitch|ho|lol|how are you)\b/.test(x);
+ const voices={"Roast buddies":["Oh look who finally remembered me.","There goes my peaceful day lol","Miss me already?"],"Chaotic besties":["WAIT I was just thinking about you","heyyy what are we getting into today lol"],Wholesome:["Hey, glad you texted. How’s today treating you?","I was hoping I’d hear from you."],"Dry humor":["Still here. Against all odds.","A rare sighting. Hi."],Professional:["Hi, what can I help with?","Hello. How’s your day going?"],"Flirty banter":["Hey trouble. Miss me?","There’s my favorite person."]};
  let choices;
  if(/stop joking|cut it out|too far|hurt my feelings|stop teasing/.test(x))choices=["I’m sorry. I’ll stop.","You’re right. I took it too far."];
  else if(/need (some |a little )?space|dont (want to|wanna) talk|not up for talking/.test(x))choices=["Okay. Take your time.","No pressure. I’m here later."];
+ else if(partner&&/we(re| are) married/.test(x))choices=["I know lol. I was there.","Best decision I ever made."];
+ else if(near&&/im (with you|right here)|are you blind|look up/.test(x))choices=["Okay, putting my phone down lol","Caught me texting you from two feet away."];
+ else if(/^(yeah|yep|yup|nope|nah|no)\b/.test(x)&&t.log.at(-2)?.by===q.id){
+  const last=t.log.at(-2).text,yes=/^y/.test(x);
+  choices=/vent|talk|what happened|doing okay|company/i.test(last)?yes?["I’m listening. Take your time.","Okay. I’m here."]:["That’s okay. No pressure.","I’ll give you a minute."]:yes?["Thought so lol","Yeah, that makes sense."]:["Fair enough.","Okay, good to know."]
+ }
  else if(/turned me down|rejected|didnt get (hired|the job|the offer)/.test(x))choices=["That hurts. Want some company?","Did they say why?","I’m sorry. You doing okay?"];
  else if(/got (hired|the job|a new job)/.test(x))choices=["You got it! When do you start?","That’s great! How do you feel?"];
  else if(/nervous|anxious/.test(x))choices=["What part worries you?","You’ve got this."];
@@ -1837,6 +2178,7 @@ function respond(q,p,text,t){
  else if(/pizza/.test(x))choices=["What toppings?","Save me a slice!"];
  else if(/kiss me|love you/.test(x)&&partner)choices=near?["Come here then.","Right here, love."]:["Saving one for when I see you.","Miss you too."];
  else if(/where are you|wyd|what are you doing/.test(x))choices=[near?"Right here with you.":statusText(q)];
+ else if(casual&&voices[style])choices=voices[style];
  else if(/^(sup|hi+|hey+|hello|yo|how |whats up)/.test(x))choices=working?["At work. What’s up?","Got a minute. How are you?"]:partner?["Hey love, how’s your day?","Hey you. What’s up?"]:outgoing?["Hey! What are you up to?","Hey! Anything fun going on?"]:["Hey, how’s it going?","Hi! What’s up?","Hey there."];
  else if(/thank/.test(x))choices=["Anytime.","Of course!"];
  else choices=outgoing?["Tell me more!","And then what happened?"]:["What happened next?","How do you feel about that?","I’m listening."];
@@ -1856,16 +2198,40 @@ function chat(p,t){
    x.textContent=t[k].includes(p.id)?"Un"+label.toLowerCase():label;save()
   });
  }
+ btn(tools,"Texting style",()=>conversations500(p,t));
+ for(const [label,activity] of [["Plan games","games"],["Plan dinner","dinner"]])btn(tools,label,()=>{
+  const guests=t.ids.filter(id=>id!==p.id).map(personById);
+  if(!guests.length||guests.some(q=>!q?.home)||!p.home)return toast("Everyone needs a home.");
+  const b=page(label,()=>chat(p,t));
+  function plan(place,offset){
+   const start=state.minutes+offset;
+   if([p,...guests].some(q=>q.tour||q.getaway||hangoutsOf(q).some(v=>v.startAbs<start+90&&v.startAbs+v.minutes>start)))return toast("Someone has plans then.");
+   if(scheduleGroupHangout(p,guests,start,p,place,null,90,activity,true,activity==="games"?"Games":"Dinner")){
+    post(p,t,(place?"Dinner at "+place.name:"Games at my place")+" · "+dateText(start)+" · "+clockText(start));save();chat(p,t)
+   }
+  }
+  const places=activity==="games"?[null]:state.places.filter(z=>z.type==="RESTAURANT").sort((a,b)=>distM(a.x,a.y,p.lng,p.lat)-distM(b.x,b.y,p.lng,p.lat)).slice(0,8);
+  if(!places.length)b.append(el("small","","Add a restaurant to the map first."));
+  for(const place of places){
+   b.append(el("strong","",place?.name||"My place"));const r=row(b);
+   for(const h of [1,3,24])btn(r,"In "+h+"h",()=>plan(place,h*60))
+  }
+ });
+ btn(tools,"Share meeting pin · 1 hour",()=>{
+  send("Meet me here?",false,{x:p.lng,y:p.lat,until:state.minutes+60})
+ });
  btn(tools,"Send selfie",()=>send("Sent a selfie",true));
  input.placeholder="Message";input.maxLength=220;input.setAttribute("aria-label","Message");
  form.append(input,el("button","primary","Send"));b.append(tools,feed,info,form);
- function send(text,photo=false){
-  text=text.trim();if(!text)return;
-  post(p,t,text,quote,photo);input.value="";input.style.height="auto";quote="";
+ function send(text,photo=false,pin=null){
+  text=clean500(text.trim());if(text==="[Message hidden]")return toast("Please remove harmful language.");if(!text)return;
+  post(p,t,text,quote,photo);if(pin)t.log.at(-1).pin=pin;input.value="";input.style.height="auto";quote="";
   const others=t.ids.filter(id=>id!==p.id&&personById(id));
   if(others.length){
    const n=(t.turn||0)%others.length;t.turn=n+1;
-   t.pending={by:p.id,to:others[n],due:state.minutes+2+Math.floor(Math.random()*5),text};
+   t.pending={by:p.id,to:others[n],due:state.minutes+2+Math.floor(Math.random()*5),text,pin:!!pin};
+   const recipient=personById(t.pending.to);
+   if(!pin&&!photo&&recipient)dynamic500(t,recipient,p,t.pending)
   }
   save();draw();input.focus();
  }
@@ -1876,9 +2242,13 @@ function chat(p,t){
    const q=personById(m.by),bubble=el("div",m.by===p.id?"mine":"");
    if(q&&m.by!==p.id){const face=portrait(q);face.className="messageFace";bubble.prepend(face)}
    bubble.append(el("small","",(q?.name||"Former resident")+" · "+dateText(m.at)+" · "+clockText(m.at)));
-   if(m.quote)bubble.append(el("small","","↳ "+m.quote));
+   if(m.quote)bubble.append(el("small","","↳ "+clean500(m.quote)));
    if(m.photo&&q)bubble.append(portrait(q));
-   bubble.append(el("div","",m.text));
+   bubble.append(el("div","",clean500(m.text)));
+   if(m.pin)btn(bubble,m.pin.until>state.minutes?"Locate meeting pin":"Pin expired",e=>{
+    e.stopPropagation();if(m.pin.until<=state.minutes)return toast("Pin expired.");
+    close();following=null;map.flyTo({center:[m.pin.x,m.pin.y],zoom:16})
+   }).disabled=m.pin.until<=state.minutes;
    if(Object.keys(m.react).length)bubble.append(el("small","",Object.values(m.react).join(" · ")));
    bubble.tabIndex=0;bubble.setAttribute("role","button");
    bubble.onclick=()=>{
@@ -1904,7 +2274,7 @@ function tick(){
  for(const t of state.threads||[]){
   const m=t.pending;if(!m||m.due>state.minutes)continue;
   delete t.pending;const p=personById(m.by),q=personById(m.to);if(!p||!q)continue;
-  post(q,t,respond(q,p,m.text,t));if(!t.mute.includes(p.id)&&live?.t!==t)toast("New message from "+q.name);save()
+  post(q,t,m.pin?"I see the pin. What time?":m.answer500||respond(q,p,m.text,t));if(!t.mute.includes(p.id)&&live?.t!==t)toast("New message from "+q.name);save()
  }
  for(const p of state.people){
   balance(p);
@@ -1912,7 +2282,7 @@ function tick(){
    p.parcel.notified=true;toast(p.name+" · "+p.parcel.name+" delivered. Collect from Phone → Order.");
   }
  }
- departures();
+ settle500();departures();
 }
 
 // Unit IDs use the same prefix as cloud499's home-layout keys.
@@ -2055,10 +2425,10 @@ function design(p,site,target,back,index=-1,level=0){
   const ok=passable(draft);
   if(!ok)b.append(el("small","","Keep a clear entrance and a route into each ground-floor room."));
   btn(nav,"Apply renovation · "+money(fee),()=>{
-   if(!allowed()||!ok||p.money<fee||!homes[dk])return;
+   if(rentalActive(target)||!allowed()||!ok||p.money<fee||!homes[dk])return;
    version("Before renovation");p.money-=fee;
    write(key,homes[dk]);write(dk);save();design(p,site,target,back,0)
-  }).disabled=!ok||p.money<fee||!allowed();
+  }).disabled=rentalActive(target)||!ok||p.money<fee||!allowed();
   btn(nav,"Discard draft",()=>{write(dk);save();design(p,site,target,back)})
  }
  b.append(el("h3","","Then & Now"));
@@ -2363,6 +2733,12 @@ function retreats(p){
   if(v.owner!==p.id)continue;
   body.append(el("h3","",v.name),el("small","",v.lat.toFixed(5)+", "+v.lng.toFixed(5)));
   const row=el("div","life-row");body.append(row);
+  btn(row,"Guest stays",()=>rentalDesk(p,v));
+  if(!rentalActive(v))btn(row,"Assign rooms",()=>roomDesk(p,v));
+  if(rentalActive(v)){
+   body.append(el("p","","Rental guests are here. Apply renovations after checkout."));
+   btn(row,"Design",()=>design(p,v,v,()=>retreats(p)));continue
+  }
   btn(row,"Supplies",()=>supplies(p,v));
   btn(row,"Locate",()=>{close();following=null;map.flyTo({center:[v.lng,v.lat],zoom:17})});
   btn(row,"Renovate",()=>{close();openHomeBuild(house(p,v))});
@@ -2441,6 +2817,7 @@ function book(p,v){
   const cost=air?route.ticket*ids.length:0;
   if(cost>p.money){msg.textContent="Not enough for airfare.";return}
   const plan={at,days:Number(days.value)||1,today:days.value==="today",open:days.value==="open",ids,pets,air:air?route:null,cost,rest:rest&&!air};
+  if(rentalActive(v,at,plan.open?Infinity:at+(plan.days+1)*1440)){msg.textContent="These dates overlap a guest reservation.";return}
   if((state.vacs||[]).some(trip=>stayConflict(plan,trip)))return toast("A traveler already has a trip booked.");
   v.plan=plan;save();retreats(p)
  },true)

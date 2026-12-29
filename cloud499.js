@@ -12,7 +12,7 @@ const CloudMenu=(()=>{
   const a=decode(o.state);
   if(o.web===1){
    if(!a||!Array.isArray(a.people)||!Number.isFinite(a.minutes)||a.people.some(p=>!p||!point(p.lat,p.lng)))throw Error("Invalid web town.");
-   return a;
+   delete a.syncId500;return a;
   }
   if(!Array.isArray(a?.characters)||!a.characters.length)throw Error("This Android save has no playable characters.");
   const ids=new Set(),people=[],threads=[],homes={},places=[],pets=[],rels=[],messages=new Set();
@@ -41,6 +41,7 @@ const CloudMenu=(()=>{
     money:num(c.money),wage:num(c.wage),job:Object.hasOwn(JOBMAP,c.job)?c.job:"OFFICE",jobLevel:num(c.jobLevel),daysWorked:num(c.daysWorked),
     health:meter(c.health),energy:meter(c.energy),hunger:meter(c.hunger),fun:meter(c.fun),fuel:num(c.fuel,1),fav:!!c.fav,
     mode:MODES.find(m=>m.toUpperCase()===c.mode)||"Walk",traits:String(c.traits||"").split(",").filter(k=>TRAITS.some(t=>t[0]===k)),coffee:!!c.coffee};
+   p.pass500=num(c.connected473?.travel498?.until);
    if(c.workBiz)p.workBiz=String(c.workBiz);
    if(c.schedule?.length)p.sched=c.schedule.filter(x=>Number.isFinite(x.start)&&x.days).map(x=>({s:x.start,k:x.kind,b:x.biz||undefined,d:x.days}));
    if(Array.isArray(c.dayPlans))p.dayPlans=Object.fromEntries(c.dayPlans.filter(d=>Number.isInteger(d.day)&&Array.isArray(d.items)).map(d=>[d.day,d.items.map(x=>({s:x.start,k:x.kind,b:x.biz||undefined,d:127}))]));
@@ -49,7 +50,7 @@ const CloudMenu=(()=>{
     const loc=point(h.lat,h.lon);
     if(!loc||!h.id)continue;
     const id=crypto.randomUUID(),key="vac-"+id;
-    (town.retreats??=[]).push({...history(h,key),id,key,owner:p.id,...loc,androidId:String(h.id),name:String(h.name||"Vacation home"),price:Number(h.price)||1200,view:String(h.view||"Water"),food:Math.max(0,Number(h.food)||0),...Object.fromEntries(["Spare clothes","Pet supplies"].map(k=>[k,Math.max(0,Number(h[k])||0)]))});
+    (town.retreats??=[]).push({...history(h,key),rooms492:h.rooms492||{},rentals:(Array.isArray(h.calendar)?h.calendar:[]).filter(r=>r?.rent&&Number.isFinite(r.start)&&r.end>r.start&&Number.isFinite(r.end)),id,key,owner:p.id,...loc,androidId:String(h.id),name:String(h.name||"Vacation home"),price:Number(h.price)||1200,view:String(h.view||"Water"),food:Math.max(0,Number(h.food)||0),...Object.fromEntries(["Spare clothes","Pet supplies"].map(k=>[k,Math.max(0,Number(h[k])||0)]))});
     if(h.plan){
      const plan=decode(h.plan);
      if(plan&&hbFromJson(plan))homes[key]=plan;
@@ -58,7 +59,7 @@ const CloudMenu=(()=>{
    const coord=hbKey(p),key=c.unit492||coord;
    if(Object.hasOwn(layouts,key)){const raw=decode(layouts[key]);if(raw&&hbFromJson(raw))homes[c.unit492?"unit-"+c.unit492:coord]=raw}
   }
-  const first=people[0];town.cam={lng:first.lng,lat:first.lat,z:16};town.mainId=first.id;
+  const first=people[0];town.cam={lng:first.lng,lat:first.lat,z:16};town.mainId=ids.has(a.district475?.player)?a.district475.player:first.id;
   for(const q of a.businesses||[]){
    if(!point(q.lat,q.lng)||!q.id||!Object.hasOwn(BT,q.type))continue;
    places.push({id:String(q.id),name:String(q.name||q.type),x:q.lng,y:q.lat,type:q.type,kind:kindOfType(q.type),owner:ids.has(q.owner)?q.owner:null});
@@ -79,7 +80,7 @@ const CloudMenu=(()=>{
    if(members.length<2||!members.includes(m.by)||!members.every(id=>ids.has(id)))continue;
    messages.add(mid);
    const key=members.join(",");let t=threads.find(t=>t.key===key);
-   if(!t){t={ids:members,key,kind:members.length>2?"Group":"",log:[],pins:[],mute:[],unread:[]};threads.push(t)}
+   if(!t){t={ids:members,key,style500:a.district475?.chatStyles?.[key]||"Automatic",kind:members.length>2?"Group":"",log:[],pins:[],mute:[],unread:[]};threads.push(t)}
    t.log.push({by:m.by,text:String(m.text||""),at:num(m.t),quote:String(m.quote||""),photo:!!m.selfie,react:Object.fromEntries(Object.entries(m.reactions||{}).filter(([id,v])=>members.includes(+id)&&typeof v==="string"))});
   }
   threads.forEach(t=>{t.log.sort((m,n)=>m.at-n.at);t.log=t.log.slice(-150)});
@@ -270,11 +271,54 @@ const CloudMenu=(()=>{
     updatedAt:{integerValue:String(Date.now())},n:{integerValue:String(chunks.length)},device:{stringValue:"Web"},
     preview:{stringValue:state.people.length+" people · "+dateText(state.minutes)}
   }}});
-  await api(":commit",uid,{writes});
+  const result=await api(":commit",uid,{writes});
+  return result.writeResults?.at(-1)?.updateTime;
+ }
+ const autoKey="life-auto500-"+SLOT;
+ let active=false,last=0;
+ function policy(){
+  try{return JSON.parse(localStorage.getItem(autoKey))}catch{return null}
+ }
+ function remember(uid,key,revision){
+  if(!revision)throw Error("Could not confirm backup revision. Automatic backup paused.");
+  localStorage.setItem(autoKey,JSON.stringify({uid,key,revision,at:Date.now(),town:state.syncId500}));
+ }
+ async function autoSave(){
+  const config=policy();
+  if(active||!config||!state.syncId500||config.town!==state.syncId500||!state.people.length||Date.now()-Math.max(config.at,last)<60000)return;
+  active=true;last=Date.now();
+  try{
+   await ready();
+   if(user?.uid!==config.uid)return;
+   const {uid,key,revision}=config,meta=await api(path(uid,key),uid);
+   if(policy()?.revision!==revision)return;
+   if(meta?.updateTime!==revision){
+    localStorage.removeItem(autoKey);
+    toast("Cloud copy changed. Automatic backup paused. Review Cloud saves.");return
+   }
+   const next=await upload(uid,key,meta);
+   if(policy()?.revision===revision&&user?.uid===uid)remember(uid,key,next)
+  }catch{toast("Cloud backup failed. Check Cloud saves. Local progress is separate.")}
+  finally{active=false}
+ }
+ setInterval(()=>{if(!document.hidden)autoSave()},300000);
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)autoSave()});
+ function autoControls(container,uid,status,run){
+  const config=policy(),on=config?.uid===uid&&config.town===state.syncId500;
+  const label=el("small","",on?"Automatic backup · Web "+config.key.slice(1)+" · Last saved "+new Date(config.at).toLocaleString():"Automatic backup off · Choose a web slot below to save every five minutes and try when leaving.");
+  container.append(label);
+  if(on)btn(container,"Stop automatic backups",()=>{localStorage.removeItem(autoKey);open()});
+  return (row,key)=>btn(row,"Auto backup",()=>run(async()=>{
+   if(active)throw Error("A backup is running.");
+   const meta=await api(path(uid,key),uid);
+   if(!container.isConnected||!confirm("Back up local slot "+SLOT+" to web slot "+key.slice(1)+(meta?" and replace its existing web backup":"")+" now and automatically in future?")){status.textContent="Cancelled";return}
+   state.syncId500??=crypto.randomUUID();save();
+   const next=await upload(uid,key,meta);remember(uid,key,next);open()
+  }))
  }
  function open(){
   const b=page("Cloud saves"),status=el("small"),actions=el("div","life-row");accountView=b;
-  b.append(el("p","","Import an Android town or back up this web slot. Manual web backups store a copy of your town in Firebase under your Google account. You stay signed in on this browser. Sign out on shared devices."),actions,status);
+  b.append(el("p","","Import an Android town or back up this web slot. Web backups store a copy of your town in Firebase under your Google account. You stay signed in on this browser. Sign out on shared devices."),actions,status);
   addUndo(b);
   const file=el("input");file.type="file";file.accept=".json,application/json";file.hidden=true;
   file.onchange=async()=>{try{if(file.files[0])preview(JSON.parse(await file.files[0].text()))}catch(e){status.textContent="Couldn’t import. "+e.message}file.value=""};
@@ -314,8 +358,9 @@ const CloudMenu=(()=>{
   }
   const uid=user.uid;
   b.append(el("small","","Currently playing web slot "+SLOT+" · "+state.people.length+" people. Load & play opens a separate copy. Your current town stays saved."));
-  btn(actions,"Sign out",()=>run(async()=>{await lib.signOut(auth);user=null;if(b.isConnected)open()}));
+  btn(actions,"Sign out",()=>run(async()=>{await lib.signOut(auth);localStorage.removeItem(autoKey);user=null;if(b.isConnected)open()}));
   status.textContent=user.email;
+  const enableAuto=autoControls(b,uid,status,run);
   for(const kind of ["s","w"]){
    b.append(el("h3","",kind==="s"?"Android · import only":"Web · manual backups"));
    for(let i=1;i<=3;i++){
@@ -336,6 +381,7 @@ const CloudMenu=(()=>{
     },notice);
     if(kind==="s")btn(row,"Load & play · "+i,()=>download(true),true);
     btn(row,kind==="s"?"Preview slot "+i:"Import slot "+i,()=>download(false));
+    if(kind==="w")enableAuto(row,key);
     if(kind==="w")btn(row,"Back up here",()=>run(async()=>{
      const meta=await api(path(uid,key),uid);
      if(!b.isConnected)return;
@@ -343,7 +389,9 @@ const CloudMenu=(()=>{
       const label=meta?"Replace web cloud slot "+i+" from "+new Date(meta.updateTime).toLocaleString():"Use web cloud slot "+i;
       if(!confirm(label+" with your current local slot "+SLOT+"?")){status.textContent="Cancelled";return}
      }
-     await upload(uid,key,meta);detail.textContent="Saved just now";status.textContent="Web slot "+i+" backed up.";
+     const next=await upload(uid,key,meta);
+     if(policy()?.uid===uid&&policy()?.key===key&&next)remember(uid,key,next);
+     detail.textContent="Saved just now";status.textContent="Web slot "+i+" backed up.";
     }));
    }
   }

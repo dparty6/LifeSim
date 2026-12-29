@@ -205,3 +205,10 @@ canvas.portrait499,#map .person.sel canvas.portrait499{outline:0!important;borde
 @media(max-width:520px){.plan-pair{grid-template-columns:1fr}}
 .life-box [hidden]{display:none!important}
 .life-content summary{color:var(--acc)}
+.life-box summary{padding-block:10px;cursor:pointer}
+.life-box .life-row>button,.life-box .life-content>button{max-width:100%;white-space:normal;overflow-wrap:anywhere;min-height:42px}
+.life-box .life-row input,.life-box .life-content>input,.life-box select{min-width:0;max-width:100%;box-sizing:border-box}
+.life-box .life-entry{border:1px solid var(--line)}
+.life-box .life-content h3{margin-block:8px 2px}
+.life-box button:focus-visible,.life-box select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.life-box .thread button{min-height:36px}
