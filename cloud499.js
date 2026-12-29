@@ -207,6 +207,20 @@ const CloudMenu=(()=>{
     el("p","",town.people.slice(0,5).map(p=>p.name).join(", ")));
   if(!o.web)body.append(el("small","",town.npcs.length+" townspeople · "+town.rail.lines.length+" rail lines · "+town.busLines.length+" bus routes · "+town.ferry.routes.length+" ferry routes · "+town.airfields.length+" airports · "+town.sigs.list.length+" traffic lights · "+town.landmarks.length+" landmarks · "+town.rides.length+" rides · "+town.blocks492.length+" apartment buildings · "+town.importCalls.length+" pending calls"),el("p","","Your copy starts paused. Named responders can resume calls. Some crews need fresh dispatch. Group trips, some tours, map details and property actions can differ on the web."));
   if(!o.web){
+   const source=decode(o.state), residents=source.characters||[], calls=source.incidents||[];
+   const warnings=[
+    [residents.filter(c=>c.tour||c.vacation||c.trip).length,"active trips to check for route or arrival changes"],
+    [Math.max(0,calls.length-town.importCalls.length),"calls omitted or already closed"],
+    [town.importCalls.filter(c=>!c.resp?.length).length,"calls awaiting dispatch"],
+    [town.importCalls.reduce((n,c)=>n+c.resp.filter(r=>r.rigId<0).length,0),"responders without a matched vehicle"],
+    [Math.max(0,residents.length-town.people.length),"residents omitted"]
+   ].filter(([n])=>n>0);
+   if(warnings.length){
+    body.append(el("h3","","Review before importing"));
+    const list=el("ul","");
+    for(const [n,label] of warnings)list.append(el("li","",n+" · "+label));
+    body.append(list);
+   }
    const changes=matchingLooks(town);
    if(changes.length)btn(body,"Repair appearances · "+changes.length,()=>reviewLooks(changes,false,()=>preview(o)),true);
    else body.append(el("small","","No appearance differences for matching residents in this web slot."));

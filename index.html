@@ -179,7 +179,7 @@ input,select,textarea{background:var(--row);color:var(--fg);border:1px solid var
 #buildp{background:var(--bg)!important;left:8px!important;right:8px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;border-radius:16px!important;padding:12px!important;font-size:14px!important;box-shadow:0 4px 18px rgba(0,0,0,.45)}.brow{display:flex;gap:6px;align-items:center;margin-bottom:6px}.bscroll{overflow-x:auto;scrollbar-width:none}.bttl{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:500}.bdone{background:none;border:0;color:var(--acc);font-size:16px;font-weight:600;padding:8px 10px}.bchip{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:15px}.bchip.on{background:var(--card)}.bbt{flex:none;height:40px;padding:0 22px;border-radius:20px;border:0;background:var(--acc);color:var(--onacc);font-size:15px;font-weight:600}.bbt:disabled{background:color-mix(in srgb,var(--fg) 12%,transparent);color:color-mix(in srgb,var(--fg) 38%,transparent)}.bbo{flex:none;height:40px;padding:0 20px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--acc);font-size:15px}.bbo:disabled{opacity:.4}.bhint{font-size:13px;margin-top:4px;line-height:1.35}
 #buildb{position:absolute;left:10px;bottom:92px;z-index:7;width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center}#sigp,#buildp{position:absolute;left:10px;right:10px;bottom:160px;z-index:9;background:var(--card);color:var(--fg);border-radius:14px;padding:10px;font-size:13px;display:none}.veh{will-change:transform}
 .callmk{position:relative;width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid #e53935;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}.callpulse{position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(229,57,53,.6);animation:cpulse 1.2s infinite}@keyframes cpulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.4);opacity:0}}
-</style><link rel="stylesheet" href="./web499.css?rev=17">
+</style><link rel="stylesheet" href="./web499.css?rev=18">
 </head><body>
 <div id="map"></div>
 <div id="top">
@@ -1180,16 +1180,59 @@ function hbMoveRoom(l,r,nx,ny){
   var dx=nx-r.x0,dy=ny-r.y0;l.furn.forEach(function(f){if(hbFurnIn(r,f)){f.x+=dx;f.y+=dy}});
   r.x0+=dx;r.x1+=dx;r.y0+=dy;r.y1+=dy;r.extra.forEach(function(e){e[0]+=dx;e[2]+=dx;e[1]+=dy;e[3]+=dy});
   l.plan=null;hbEnsureDoor(l,r)}
-function hbCanResizeRoom(l,r,x0,y0,x1,y1){
-  if(x1-x0<2||y1-y0<2)return false;if(x0<0||y0<0||x1>HG.COLS||y1>HG.ROWS)return false;
-  if(hbOverlapsRoom(l,x0,y0,x1,y1,r))return false;
-  if(r.extra.some(function(e){return x0<e[2]&&e[0]<x1&&y0<e[3]&&e[1]<y1}))return false;
-  if(l.rooms.length>1&&!hbTouches(l,x0,y0,x1,y1,r)&&!r.extra.some(function(e){return hbTouches(l,e[0],e[1],e[2],e[3],r)}))return false;
-  for(var i=0;i<l.furn.length;i++){var f=l.furn[i];if(!HB.byId[f.type])continue;var d=hbFdims(f);if(!hbFurnIn(r,f))continue;
-    for(var yy=f.y;yy<f.y+d[1];yy++)for(var xx=f.x;xx<f.x+d[0];xx++){
-      var inNew=(xx>=x0&&xx<x1&&yy>=y0&&yy<y1)||r.extra.some(function(e){return xx>=e[0]&&xx<e[2]&&yy>=e[1]&&yy<e[3]});if(!inNew)return false}}
-  return true}
-function hbResizeRoom(l,r,x0,y0,x1,y1){r.x0=x0;r.y0=y0;r.x1=x1;r.y1=y1;l.plan=null;hbEnsureDoor(l,r)}
+function hbPlanResize(l,r,x0,y0,x1,y1){
+  if(!l.rooms.includes(r)||x1-x0<2||y1-y0<2||x0<0||y0<0||x1>HG.COLS||y1>HG.ROWS)return null;
+  const box=[x0,y0,x1,y1],expanded=x0<=r.x0&&y0<=r.y0&&x1>=r.x1&&y1>=r.y1;
+  const overlaps=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
+  const area=a=>(a[2]-a[0])*(a[3]-a[1]);
+  function outside(a){
+    if(!overlaps(a,box))return [a];
+    const [x,y,u,v]=a,t=Math.max(y,y0),b=Math.min(v,y1),out=[];
+    if(y<t)out.push([x,y,u,t]);
+    if(v>b)out.push([x,b,u,v]);
+    if(x<x0)out.push([x,t,x0,b]);
+    if(u>x1)out.push([x1,t,u,b]);
+    return out;
+  }
+  const next={...r,x0,y0,x1,y1,extra:r.extra.flatMap(outside)},landings=new Map();
+  let diff=roomArea(next)-roomArea(r);
+  for(const hall of l.rooms){
+    const rects=roomRects(hall);
+    if(hall===r||!rects.some(a=>overlaps(a,box)))continue;
+    if(!expanded||hall.type!==6||!l.furn.some(f=>{
+      if(!f.type.startsWith("stairs"))return false;
+      const [w,h]=hbFdims(f);
+      return rects.some(a=>overlaps(a,[f.x,f.y,f.x+w,f.y+h]));
+    }))return null;
+    const pieces=rects.flatMap(outside).sort((a,b)=>area(b)-area(a));
+    landings.set(hall,pieces);
+    diff+=pieces.reduce((n,a)=>n+area(a),0)-roomArea(hall);
+  }
+  if(!landings.size&&l.rooms.length>1&&!roomRects(next).some(a=>hbTouches(l,...a,r)))return null;
+  for(const f of l.furn){
+    if(!HB.byId[f.type])continue;
+    const [w,h]=hbFdims(f);
+    for(let y=f.y;y<f.y+h;y++)for(let x=f.x;x<f.x+w;x++){
+      if(roomHas(r,x,y)&&!roomHas(next,x,y))return null;
+      if(!f.type.startsWith("stairs")&&x>=x0&&x<x1&&y>=y0&&y<y1)
+        for(const hall of landings.keys())if(roomHas(hall,x,y))return null;
+    }
+  }
+  return {diff,commit(){
+    for(const [hall,pieces] of landings){
+      if(!pieces.length){l.rooms.splice(l.rooms.indexOf(hall),1);continue}
+      function openAt(x,y,edge){
+        if(roomHas(hall,x,y)&&roomHas(hall,Math.max(x0,Math.min(x,x1-1)),Math.max(y0,Math.min(y,y1-1))))l.open.add(edge);
+      }
+      for(let y=y0;y<y1;y++){openAt(x0-1,y,vEdge(x0,y));openAt(x1,y,vEdge(x1,y))}
+      for(let x=x0;x<x1;x++){openAt(x,y0-1,hEdge(x,y0));openAt(x,y1,hEdge(x,y1))}
+      [hall.x0,hall.y0,hall.x1,hall.y1]=pieces[0];hall.extra=pieces.slice(1);
+    }
+    Object.assign(r,next);l.plan=null;if(!landings.size)hbEnsureDoor(l,r);
+  }};
+}
+function hbCanResizeRoom(...args){return !!hbPlanResize(...args)}
+function hbResizeRoom(...args){hbPlanResize(...args)?.commit()}
 function hbExtendRoom(l,r,dir){
   var x0=r.x0,y0=r.y0,x1=r.x1,y1=r.y1;if(dir===0)x0--;else if(dir===1)x1++;else if(dir===2)y0--;else y1++;
   if(x0<0||y0<0||x1>HG.COLS||y1>HG.ROWS)return 0;if(hbOverlapsRoom(l,x0,y0,x1,y1,r))return 0;
@@ -1552,10 +1595,10 @@ function hbBindCanvas(){
     var rzf=U.rz;
     if(rzf){var sr=g.sr;
       if(sr&&(rzf[0]!==sr.x0||rzf[1]!==sr.y0||rzf[2]!==sr.x1||rzf[3]!==sr.y1)){
-        if(!hbCanResizeRoom(hbLay(),sr,rzf[0],rzf[1],rzf[2],rzf[3]))U.msg="It can't go that size. Furniture or another room is in the way.";
-        else{var diff=(rzf[2]-rzf[0])*(rzf[3]-rzf[1])-(sr.x1-sr.x0)*(sr.y1-sr.y0);
+        var resize501=hbPlanResize(hbLay(),sr,...rzf);if(!resize501)U.msg="It can't go that size. Furniture or another room is in the way.";
+        else{var diff=resize501.diff;
           if(diff>0&&!hbPay(p,diff*HG.CELL_PRICE))U.msg="Not enough money: that costs "+money(diff*HG.CELL_PRICE);
-          else{if(diff<0)hbRefund(p,-diff*HG.CELL_PRICE*0.5);hbResizeRoom(hbLay(),sr,rzf[0],rzf[1],rzf[2],rzf[3]);U.msg="";U.rz=null;hbChanged();return}}}
+          else{if(diff<0)hbRefund(p,-diff*HG.CELL_PRICE*0.5);resize501.commit();U.msg="";U.rz=null;hbChanged();return}}}
       U.rz=null}
     var mr=U.movingRoom;
     if(mr&&!U.addingRoom){if(hbCanMoveRoom(hbLay(),mr,U.ghostX,U.ghostY)){hbMoveRoom(hbLay(),mr,U.ghostX,U.ghostY);U.msg="";U.movingRoom=null;hbChanged();return}else U.msg="The room can't go there. It has to touch the house and not overlap other rooms.";U.movingRoom=null}
@@ -10670,5 +10713,5 @@ document.addEventListener("visibilitychange",function(){if(document.hidden)save(
 new MutationObserver(function(){var s=m.textContent;if(!s){m.style.display="none";return}
 if(typeof SET!=="undefined"&&SET.pop===false){m.style.display="none";return}
 m.style.display="block";clearTimeout(t);t=setTimeout(function(){m.style.display="none"},Math.min(12000,3500+s.length*45))}).observe(m,{childList:true,characterData:true,subtree:true});
-m.onclick=function(){m.style.display="none"}})();</script><script src="./replay501.js?rev=17"></script><script src="./slots499.js?rev=17"></script>
+m.onclick=function(){m.style.display="none"}})();</script><script src="./replay501.js?rev=18"></script><script src="./slots499.js?rev=18"></script>
 </body></html>

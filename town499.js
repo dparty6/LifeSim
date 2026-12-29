@@ -198,6 +198,7 @@ function importDistrict(o,a,town,decode,point,num){
    p.trip={until:c.away,...p.home,msg:"is back home",home:true};
    p.tripDest=String(c.tripDest||c.awayLabel||"Away")
   }
+  p.origin501=String(data.origin501??c.id);
   p.social=Math.round(num(data.company,.8)*100);p.hygiene=Math.round(num(data.wash,.9)*100);
   p.charge=num(data.charge,100);if(Number.isInteger(data.wallpaper))p.wallpaper=data.wallpaper;
   if(Array.isArray(data.pins499))p.quickPins=data.pins499.slice(0,4);
