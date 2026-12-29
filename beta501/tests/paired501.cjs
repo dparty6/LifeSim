@@ -25,7 +25,7 @@ function convert501(town){
  execFileSync(CONVERT_JAVA,['-cp',CONVERT_CP,'Test500',src,dst]);
  return JSON.parse(fs.readFileSync(dst,'utf8'))
 }
-const home={lat:40,lng:-75},fixture={minutes:1600,mainId:1,people:[
+const home={lat:40,lng:-75},fixture={trackDraft501:{mode:"track",pins:[[-75,40],[-75,40.01]]},minutes:1600,mainId:1,people:[
  {home,id:1,name:"Sam",lat:40.01,lng:-75.01,money:432,travelPhotos:[{at:1200,label:"Picnic",place:"Park",faces:[{name:"Sam",look:{hairStyle:7,glasses:true}}]}],origin501:"5000000123",bm:9,bd:13,social:27,hygiene:45,venueCounts:{park:5},items:["art:Sun, moon","kite","kite"],xp:{ART:99},garage501:[{model:"SEDAN"}],familyIds:[2],dayPlans:{3:[{s:480,k:"WORK"}]},shift:2},
  {home,id:2,name:"Alex",lat:40,lng:-75,money:100,carOwner:1}],
  pets:[{id:71,name:"Flo",kind:"DOG",owner:1,hunger:.73,paw:{look:{fur:2}}}],
@@ -46,6 +46,8 @@ await p.evaluate(()=>{
  l.furn.pop();hbResizeRoom(l,r,2,2,11,6);
  if(l.rooms.length!==1||l.furn.length!==1)throw Error("stair loss");
 });
+fixture.busLines=[{id:"bus-alpha",name:"Shore",pts:[[-75,40],[-74.99,40],[-74.95,40.01]],stops:[{id:"north",name:"North",x:-75,y:40},{id:"south",name:"South",x:-74.95,y:40.01}],stopIdx:[0,2]}];
+fixture.rail={lines:[{id:"through",name:"Through",pts:[[-75,40],[-74.99,40],[-74.98,40]],stops:[0,1,2]},{id:"branch",name:"Branch",pts:[[-74.99,40],[-75,40.03]],stops:[0,1]}]};
 let town=fixture;
 for(let i=0;i<2;i++){
  const env=convert501(town),a=JSON.parse(env.state);
@@ -54,7 +56,10 @@ for(let i=0;i<2;i++){
  assert.equal(a.calEvents[0].t,2000);
  assert.equal(a.vacations[0].s,3900);
  town=await p.evaluate(env=>CloudMenu.convert(env),env);
- const s=town.people[0];
+ const s=town.people[0];assert.deepEqual(town.trackDraft501,fixture.trackDraft501);
+ assert.deepEqual(town.rail.lines.map(({id,pts,stops})=>({id,pts,stops})),fixture.rail.lines.map(({id,pts,stops})=>({id,pts,stops})));
+ assert.equal(town.busLines[0].id,"bus-alpha");assert.deepEqual(town.busLines[0].pts,fixture.busLines[0].pts);
+ assert.deepEqual(town.busLines[0].stops.map(s=>s.id),["north","south"]);
  assert.equal(town.minutes,1600);assert.equal(s.money,432);
  assert.deepEqual([s.origin501,s.bm,s.bd,s.social,s.hygiene,s.venueCounts.park],["5000000123",9,13,27,45,5]);
  assert.equal(town.importCalls[0].resp[0].rigId,8);
@@ -101,6 +106,24 @@ await p.evaluate(()=>{
  state.replay501={enabled:true,rows:Array.from({length:3000},(_,i)=>[1500,"a"+i,"A","🍃".repeat(85),40,-75,"","a"])};
  Replay501.record();
  if(new TextEncoder().encode(JSON.stringify(state.replay501)).length>256000)throw Error("byte cap")
+});
+await p.evaluate(()=>{
+ const saved=state,vehicles=VEH.splice(0);
+ try{
+  const h={lat:40,lng:-75},away={lat:41,lng:-74};
+  state={minutes:720,mainId:1,people:[{id:1,name:"Sam",home:h,...h},{id:2,name:"Pat",home:away,...away},{id:3,name:"Chris",home:h,...h}],rels:[{a:2,b:1,k:"SIBLING"},{a:1,b:3,k:"FRIEND"}]};
+  for(const [icon,origin] of [["bus","A"],["bus","B"],["ferry","P"]])VEH.push({kind:"bus",icon,line:{pts:[[-75,40],[-74,41]],number:1,name:"Shore",origin},cum:[0,100],d:20});
+  Replay501.record();
+  const ids=state.replay501.rows.map(r=>r[1]);
+  if(!ids.includes("bShore@A/1")||!ids.includes("bShore@B/1")||ids.length!==5)throw Error("replay bus identity");
+  state.minutes=1550;
+  const el=document.createElement("div");Replay501.panel(el);
+  for(const [mode,last] of [["kin","Pat"],["family","Chris"],["main","Sam"]]){
+   const select=el.querySelector("select");select.value=mode;select.onchange();
+   const bar=el.querySelector("input");bar.value=bar.max;bar.oninput();
+   if(!el.querySelector("h4").textContent.includes(last))throw Error("replay "+mode);
+  }
+ }finally{state=saved;VEH.splice(0,VEH.length,...vehicles)}
 });
 assert.deepEqual(errors,[]);console.log("Paired converter and replay PASS");
 }finally{await browser.close();srv.close()}

@@ -42,12 +42,12 @@ const Replay501=(()=>{
    add("a"+pet.id,pet.name,away?"With "+p.name:"At home",away?p:p.home,away?piAct(p):"",homes.get(p.id))
   }
   if(slot%3===0){
-   const counts=new Map();
+
    for(const v of VEH){
-    if(v.kind!=="bus"||!v.line?.pts?.length||!v.cum?.length||!Number.isFinite(v.d))continue;
-    const name=String(v.line.name||"Bus").slice(0,48),n=(counts.get(name)||0)+1;
-    counts.set(name,n);const [lng,lat]=polyAt(v.line.pts,v.cum,v.d);
-    add("b"+name+"/"+n,name+" #"+n,"Bus service",{lat,lng})
+    if(v.kind!=="bus"||v.icon!=="bus"||!v.line?.number||!v.line?.pts?.length||!v.cum?.length||!Number.isFinite(v.d))continue;
+    const name=String(v.line.name||"Bus").slice(0,48),n=v.line.number;
+    const [lng,lat]=polyAt(v.line.pts,v.cum,v.d);
+    add("b"+name+"@"+String(v.line.origin??"").slice(0,48)+"/"+n,name+" #"+n,"Bus service",{lat,lng})
    }
   }
   trim(data.rows,t)
@@ -59,7 +59,9 @@ const Replay501=(()=>{
   function show(){
    const data=log(),events=data.rows.filter(r=>Math.floor(r[0]/1440)===day);
    const main="p"+state.mainId,home=events.filter(r=>r[1]===main).at(-1)?.[7];
-   const selected=events.filter(r=>!who||r[1]===who||(who==="family"&&home&&r[7]===home));
+   const kin=new Set([main]);
+   for(const rel of state.rels||[])if(rel.k!=="FRIEND"&&(rel.a===state.mainId||rel.b===state.mainId))kin.add("p"+(rel.a===state.mainId?rel.b:rel.a));
+   const selected=events.filter(r=>!who||r[1]===who||(who==="main"&&r[1]===main)||(who==="kin"&&kin.has(r[1]))||(who==="family"&&home&&r[7]===home));
    body.replaceChildren(node("h3","While You Were Away"));
    function button(parent,label,click,on){
     const b=node("button",label);b.className="ob";b.onclick=click;
@@ -73,12 +75,12 @@ const Replay501=(()=>{
    });
    body.append(node("p","Snapshots only · Up to 256 KB · Live time follows your speed setting."));
    const select=node("select");select.setAttribute("aria-label","Follow");select.style.cssText="max-width:100%;min-height:44px;font:inherit";
-   for(const [id,name] of [["","Town"],[main,"Main"],["family","Household"],...new Map(events.map(r=>[r[1],r[2]]))])select.add(new Option(name,id));
+   for(const [id,name] of [["","Town"],["main","Main"],["kin","Family"],["family","Household"],...new Map(events.map(r=>[r[1],r[2]]))])select.add(new Option(name,id));
    select.value=who;select.onchange=()=>{who=select.value;idx=0;show()};body.append(select);
    if(!selected.length){body.append(node("p","No recorded moments here yet."));return}
    const canvas=node("canvas"),slider=node("input"),title=node("h4"),reason=node("p"),links=node("div");
    canvas.width=720;canvas.height=310;canvas.style.cssText="display:block;width:100%;margin:12px auto;border-radius:14px";
-   slider.type="range";slider.min=0;slider.max=selected.length-1;slider.value=idx;slider.style.width="100%";slider.setAttribute("aria-label","Recorded moment");
+   canvas.setAttribute("role","img");slider.type="range";slider.min=0;slider.max=selected.length-1;slider.value=idx;slider.style.width="100%";slider.setAttribute("aria-label","Recorded moment");
    body.append(canvas,slider,title,reason,links);
    function draw(){
     const r=selected[idx],past=selected.slice(0,idx+1),trail=past.filter(q=>q[1]===r[1]),ctx=canvas.getContext("2d");
@@ -91,7 +93,7 @@ const Replay501=(()=>{
     for(const q of new Map(past.map(q=>[q[1],q])).values())dot(q,"#b4cbd2",5);
     for(const q of trail)dot(q,"#68d9cf",6);
     dot(r,"white",16);dot(r,"#118783",10);
-    title.textContent=caption(r);reason.textContent=r[6];slider.setAttribute("aria-valuetext",title.textContent);
+    canvas.setAttribute("aria-label",caption(r)+" · "+trail.length+" recorded positions");title.textContent=caption(r);reason.textContent=r[6];slider.setAttribute("aria-valuetext",title.textContent);
     links.replaceChildren();
     for(let i=Math.max(idx-2,0);i<=Math.min(selected.length-1,idx+4);i++)button(links,caption(selected[i]),()=>{idx=i;slider.value=i;draw()},idx===i)
    }
