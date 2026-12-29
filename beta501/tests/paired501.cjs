@@ -26,13 +26,26 @@ function convert501(town){
  return JSON.parse(fs.readFileSync(dst,'utf8'))
 }
 const home={lat:40,lng:-75},fixture={minutes:1600,mainId:1,people:[
- {home,id:1,name:"Sam",lat:40.01,lng:-75.01,money:432,travelPhotos:[{at:1200,label:"Picnic",place:"Park",faces:[{name:"Sam",look:{hairStyle:7,glasses:true}}]}],items:["art:Sun, moon","kite"],xp:{ART:99},garage501:[{model:"SEDAN"}],familyIds:[2],dayPlans:{3:[{s:480,k:"WORK"}]},shift:2},
+ {home,id:1,name:"Sam",lat:40.01,lng:-75.01,money:432,travelPhotos:[{at:1200,label:"Picnic",place:"Park",faces:[{name:"Sam",look:{hairStyle:7,glasses:true}}]}],origin501:"5000000123",bm:9,bd:13,social:27,hygiene:45,venueCounts:{park:5},items:["art:Sun, moon","kite","kite"],xp:{ART:99},garage501:[{model:"SEDAN"}],familyIds:[2],dayPlans:{3:[{s:480,k:"WORK"}]},shift:2},
  {home,id:2,name:"Alex",lat:40,lng:-75,money:100,carOwner:1}],
  pets:[{id:71,name:"Flo",kind:"DOG",owner:1,hunger:.73,paw:{look:{fur:2}}}],
  threads:[{ids:[1,2],log:[{text:"Back soon",at:1500,by:1,react:{2:"Heart"}}]}],
  cal:[{start:2000,title:"Lunch",pid:1,weekly:true}],vacs:[{charId:2,startAbs:3900,dest:"the beach",days:2,cost:99}],
- disp:{calls:[{kind:"CAT_TREE",id:4,x:-75,y:40,start:1580,state:1,stage:0,work:3,resp:[{pid:1,svc:"FIRE",stage:2,cx:-75.01,cy:40.01}]}]},
+ disp:{rigs:[{id:8,type:"ENGINE",st:"Firehouse"}],calls:[{kind:"CAT_TREE",id:4,x:-75,y:40,start:1580,state:1,stage:0,work:3,resp:[{pid:1,rigId:8,svc:"FIRE",stage:2,cx:-75.01,cy:40.01}]}]},
  replay501:{enabled:true,rows:[[610,"p1","Sam","Reading",40,-75,"","a"],[620,"p1","Sam","Walking",40.01,-75.01,"","a"]]}};
+await p.evaluate(()=>{
+ const r=newRoom(1,6,2,11,6,0,0),hall=newRoom(6,2,2,6,6,0,0);
+ const l={rooms:[r,hall],open:new Set(),doors:new Set(),furn:[{type:"stairs",x:2,y:2,rot:0}]};
+ const plan=hbPlanResize(l,r,5,2,11,6);
+ if(!plan||plan.diff!==0||hall.x1!==6)throw Error("stair preview or price");
+ plan.commit();
+ if(hall.x1!==5||r.x0!==5||!l.open.has(vEdge(5,3)))throw Error("stair strip");
+ hall.type=0;if(hbCanResizeRoom(l,r,4,2,11,6))throw Error("normal room");
+ hall.type=6;l.furn.push({type:"nightstand",x:4,y:3,rot:0});
+ if(hbCanResizeRoom(l,r,4,2,11,6))throw Error("occupied landing");
+ l.furn.pop();hbResizeRoom(l,r,2,2,11,6);
+ if(l.rooms.length!==1||l.furn.length!==1)throw Error("stair loss");
+});
 let town=fixture;
 for(let i=0;i<2;i++){
  const env=convert501(town),a=JSON.parse(env.state);
@@ -42,7 +55,10 @@ for(let i=0;i<2;i++){
  assert.equal(a.vacations[0].s,3900);
  town=await p.evaluate(env=>CloudMenu.convert(env),env);
  const s=town.people[0];
- assert.equal(town.minutes,1600);assert.equal(s.money,432);assert.equal(s.lat,40.01);
+ assert.equal(town.minutes,1600);assert.equal(s.money,432);
+ assert.deepEqual([s.origin501,s.bm,s.bd,s.social,s.hygiene,s.venueCounts.park],["5000000123",9,13,27,45,5]);
+ assert.equal(town.importCalls[0].resp[0].rigId,8);
+ assert.equal(town.disp.rigs[0].type,"ENGINE");assert.equal(s.lat,40.01);
  assert.equal(s.travelPhotos[0].faces[0].look.hairStyle,7);assert.equal(s.travelPhotos[0].place,"Park");assert.equal(s.xp.ART,99);assert.equal(s.garage501.length,1);assert.deepEqual(s.items,fixture.people[0].items);
  assert.deepEqual(s.familyIds,[2]);assert.equal(town.pets[0].id,71);assert.equal(town.people[1].carOwner,1);
  assert.equal(town.threads[0].log[0].react[2],"Heart");
