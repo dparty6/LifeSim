@@ -16,7 +16,7 @@ const CloudMenu=(()=>{
   }
   if(!Array.isArray(a?.characters)||!a.characters.length)throw Error("This Android save has no playable characters.");
   const ids=new Set(),people=[],threads=[],homes={},places=[],pets=[],rels=[],messages=new Set();
-  const town={shared501:1,replay501:a.replay501,people,homes,places,threads,pets,rels,minutes:num(a.gameMinutes,480),speed:0,funds:num(a.funds),clockOff:num(a.clockOff,-5),clockSet:!!a.clockSet};
+  const town={shared501:1,trackDraft501:a.trackDraft501,replay501:a.replay501,people,homes,places,threads,pets,rels,minutes:num(a.gameMinutes,480),speed:0,funds:num(a.funds),clockOff:num(a.clockOff,-5),clockSet:!!a.clockSet};
   const layouts=decode(o.homes||"{}");
   function history(h,key){
    const versions=[];

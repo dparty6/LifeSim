@@ -179,7 +179,7 @@ input,select,textarea{background:var(--row);color:var(--fg);border:1px solid var
 #buildp{background:var(--bg)!important;left:8px!important;right:8px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;border-radius:16px!important;padding:12px!important;font-size:14px!important;box-shadow:0 4px 18px rgba(0,0,0,.45)}.brow{display:flex;gap:6px;align-items:center;margin-bottom:6px}.bscroll{overflow-x:auto;scrollbar-width:none}.bttl{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:500}.bdone{background:none;border:0;color:var(--acc);font-size:16px;font-weight:600;padding:8px 10px}.bchip{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:15px}.bchip.on{background:var(--card)}.bbt{flex:none;height:40px;padding:0 22px;border-radius:20px;border:0;background:var(--acc);color:var(--onacc);font-size:15px;font-weight:600}.bbt:disabled{background:color-mix(in srgb,var(--fg) 12%,transparent);color:color-mix(in srgb,var(--fg) 38%,transparent)}.bbo{flex:none;height:40px;padding:0 20px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--acc);font-size:15px}.bbo:disabled{opacity:.4}.bhint{font-size:13px;margin-top:4px;line-height:1.35}
 #buildb{position:absolute;left:10px;bottom:92px;z-index:7;width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center}#sigp,#buildp{position:absolute;left:10px;right:10px;bottom:160px;z-index:9;background:var(--card);color:var(--fg);border-radius:14px;padding:10px;font-size:13px;display:none}.veh{will-change:transform}
 .callmk{position:relative;width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid #e53935;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}.callpulse{position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(229,57,53,.6);animation:cpulse 1.2s infinite}@keyframes cpulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.4);opacity:0}}
-</style><link rel="stylesheet" href="./web499.css?rev=18">
+</style><link rel="stylesheet" href="./web499.css?rev=19">
 </head><body>
 <div id="map"></div>
 <div id="top">
@@ -3030,14 +3030,18 @@ function buildUI(){
   Array.prototype.forEach.call(el.querySelectorAll("[data-bx]"),function(x){x.onclick=function(e){e.stopPropagation();if(x.disabled)return;bxAct(x.getAttribute("data-bx"))}});
   bxDraw();
 }
+function bxDraftValid501(pins){
+  return Array.isArray(pins)&&pins.length>0&&pins.length<=4096&&pins.every(q=>Array.isArray(q)&&Number.isFinite(q[0])&&Number.isFinite(q[1])&&Math.abs(q[0])<=180&&Math.abs(q[1])<=85.05113)
+}
 function bxAct(a){
   if(a==="keep501"){
+    if(!bxDraftValid501(BX.pins))return toast("Use up to 4,096 valid map pins.");
     state.trackDraft501={mode:BX.mode,pins:BX.pins.map(pt=>pt.slice()),line:BX.editLine?.id??null};
     bxReset();BUILD.on=false;buildUI();drawRail();save();return
   }
   if(a==="resume501"){
     const d=state.trackDraft501;
-    if(!d||!Array.isArray(d.pins)||!d.pins.every(q=>Array.isArray(q)&&Number.isFinite(q[0])&&Number.isFinite(q[1])))return;
+    if(!bxDraftValid501(d?.pins))return toast("This draft contains invalid map pins.");
     const line=d.line==null?null:railLines().find(l=>l.id===d.line);
     if(d.line!=null&&!line)return toast("That track has changed. Start a new line.");
     bxReset();BX.mode=line?"edit":"track";BX.editLine=line;BX.pins=d.pins.map(pt=>pt.slice());
@@ -3334,7 +3338,7 @@ function linesRebuild(){
   var sig=bl.map(function(l){return l.id+":"+l.pts.length}).join(",")+"|"+fr.map(function(r){return r.id+":"+r.pts.length}).join(",");
   if(sig===BLSIG)return;BLSIG=sig;
   vehKill(function(v){return v.kind==="bus"});
-  bl.forEach(function(l){var cum=polyLen(l.pts);for(var k=0;k<2;k++){var v=vehMake("bus","bus",34);v.col=l.color;v.line={pts:l.pts,stops:l.stopIdx};v.cum=cum;v.d=cum[cum.length-1]*(k?.5:0);v.dir=k?-1:1;v.wait=0;v.speed=160;VEH.push(v)}});
+  bl.forEach(function(l){var cum=polyLen(l.pts);for(var k=0;k<2;k++){var v=vehMake("bus","bus",34);v.col=l.color;v.line={pts:l.pts,stops:l.stopIdx,name:l.name,origin:l.stops?.[0]?.id,number:k+1};v.cum=cum;v.d=cum[cum.length-1]*(k?.5:0);v.dir=k?-1:1;v.wait=0;v.speed=160;VEH.push(v)}});
   fr.forEach(function(r){var cum=polyLen(r.pts);for(var k=0;k<2;k++){var v=vehMake("bus","ferry",38);v.line={pts:r.pts,stops:r.stopIdx};v.cum=cum;v.d=cum[cum.length-1]*(k?.5:0);v.dir=k?-1:1;v.wait=0;v.speed=120;VEH.push(v)}});
 }
 
@@ -5691,7 +5695,7 @@ function renderTab(){
   var pa=document.getElementById("padd");if(pa)pa.onclick=function(){adoptDlg(p)};
   Array.prototype.forEach.call(b.querySelectorAll("[data-rehome]"),function(x){x.onclick=function(){var id=+x.getAttribute("data-rehome");state.pets=state.pets.filter(function(q){return q.id!==id});save();renderTab()}});
   var hs=document.getElementById("ahs");if(hs)hs.onclick=function(){housingDlg(p)};
-  
+
   var hm=document.getElementById("hmv");if(hm)hm.onclick=function(){
     picking=p;pickKind="home";document.getElementById("card").style.display="none";
     document.getElementById("msg").textContent="Tap the map where "+p.name+" lives.";
@@ -10713,5 +10717,5 @@ document.addEventListener("visibilitychange",function(){if(document.hidden)save(
 new MutationObserver(function(){var s=m.textContent;if(!s){m.style.display="none";return}
 if(typeof SET!=="undefined"&&SET.pop===false){m.style.display="none";return}
 m.style.display="block";clearTimeout(t);t=setTimeout(function(){m.style.display="none"},Math.min(12000,3500+s.length*45))}).observe(m,{childList:true,characterData:true,subtree:true});
-m.onclick=function(){m.style.display="none"}})();</script><script src="./replay501.js?rev=18"></script><script src="./slots499.js?rev=18"></script>
+m.onclick=function(){m.style.display="none"}})();</script><script src="./replay501.js?rev=19"></script><script src="./slots499.js?rev=19"></script>
 </body></html>

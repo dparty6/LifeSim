@@ -2,9 +2,11 @@
 
 Starting with Beta 0.500, plan each shared feature or fix for Android and web in the same release. Check both implementations and record any platform differences before publishing.
 
-## Beta 0.501 · Same Town, Same Day · Android build 501 and web revision 17
+## Beta 0.501 · Same Town, Same Day · Android build 501 and web revision 19
 
-- Calendar → Replay opens While You Were Away. Browse snapshots of today or yesterday, pick a resident, household, pet or bus, and scrub through the recorded moments. The map is a relative position diagram. The simulation keeps its current speed. Pause first to freeze live time.
+- Calendar → Replay opens While You Were Away. Browse snapshots of today or yesterday, pick a resident, family, household, pet or bus, and scrub through the recorded moments. The map is a relative position diagram. The simulation keeps its current speed. Pause first to freeze live time.
+- Family follows the main character and direct family relationships across homes. Household follows the shared home. Ferries are excluded from the bus list.
+- In Trains → Track, choose Save draft & exit. Resume new track pins on either platform after importing a copy. Finish edits to existing web lines on the web. Keep the original town until you have checked the copy.
 - Recording starts with this version. The newest observations share a 256 KB budget with a maximum of 2,500 rows. Busy towns can fill that before yesterday ends. Stop & clear erases the local history. Previous backups may still contain it.
 - Transfers carry additional inventory, skills, cars, family contacts, reactions, photos, calendar reminders, trips, responders, renovation drafts and room history. Use a separate slot and check the result before replacing anything. This is a copy and can lose unsupported details.
 - Web adds calendar day and week views, upstairs bed assignments, matching irregular room restoration, train drafts and a separate backup option after an automatic backup conflict. A delivery waits and retries when a connecting road is unavailable.
