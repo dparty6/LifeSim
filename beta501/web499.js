@@ -728,7 +728,7 @@ function cookout(p,f){
 function yard(p,f){
  const b=page("Edit yard",()=>farm(p)),tools=row(b),pick=el("select"),note=el("small"),wrap=el("div","yard-window"),canvas=el("canvas");
  tools.classList.add("yard-tools501");
- wrap.tabIndex=0;wrap.setAttribute("role","region");wrap.setAttribute("aria-label","Yard plan. Use arrow keys to scroll.");
+ wrap.tabIndex=0;wrap.setAttribute("role","region");wrap.setAttribute("aria-label","Yard plan. Arrow keys move one tile. Enter selects or places. Escape cancels selection.");
  note.setAttribute("role","status");canvas.setAttribute("aria-label","Yard layout");
  pick.setAttribute("aria-label","Yard item");
  const plot=f.plot??=[],undo=f.undo501??=[];
@@ -737,8 +737,13 @@ function yard(p,f){
   const error=useOutdoor(p,f,v);
   if(error)note.textContent=error;else{close();toast(outdoor[v[0]])}
  },true);
- const occupied=()=>household(p).some(q=>q.yard499?.end>state.minutes);
- let turn=false,selectedPiece=-1,margin=f.margin||6,size=17;
+ const visitors=()=>household(p).filter(q=>q.yard499?.end>state.minutes);
+ const occupied=()=>visitors().length>0;
+ const portraits=new Map();
+ let lastVisitors="";
+ const keyFor=group=>JSON.stringify(group.map(q=>[q.id,q.yard499]));
+ activityRefresh=()=>{if(keyFor(visitors())!==lastVisitors)draw()};
+ let turn=false,selectedPiece=-1,margin=f.margin||6,size=17,cursor=null;
  const bounds=yardBounds;
  function valid(piece){
   const {x,y,w,h}=bounds(piece);
@@ -775,6 +780,7 @@ function yard(p,f){
  function finish(){selectedPiece=-1;turn=false;save();draw()}
  function restore(from,to){
   if(occupied()||!from.length||drag)return;
+  cursor=null;
   const old=from.at(-1);
   if(f.beds.some(d=>d.crop&&!old.plot.some(v=>v[4]===d.plotId))){note.textContent="Harvest planted beds first.";return}
   to.push(snap());from.pop();plot.splice(0,plot.length,...old.plot);f.margin=margin=old.margin;finish()
@@ -887,10 +893,48 @@ function yard(p,f){
    paintPiece(c,v[0],v[3]?h:w,v[3]?w:h,bed);c.restore();
    if(i===selectedPiece){c.strokeStyle="#ffef4a";c.lineWidth=.2;c.strokeRect(x,y,w,h)}
   })
+  const group=visitors();
+  lastVisitors=keyFor(group);
+  canvas.setAttribute("aria-label",["Yard layout",...group.map(q=>q.name+" · "+(outdoor[q.yard499.name]||q.yard499.name))].join(". "));
+  for(const q of group){
+   const act=q.yard499,item=plot.find(v=>v[0]===act.name&&v[1]===act.x&&v[2]===act.y);
+   if(!item)continue;
+   if(!portraits.has(q))portraits.set(q,faceCanvas(q.look,64));
+   const z=bounds(item),span=Math.max(1.25,16/size);
+   c.drawImage(portraits.get(q),z.x+(z.w-span)/2,z.y+(z.h-span)/2,span,span)
+  }
+  if(cursor){
+   const [x,y]=cursor;
+   c.setLineDash([]);c.lineWidth=.22;c.strokeStyle="#143148";c.strokeRect(x,y,1,1);
+   const piece=plot.find(v=>{const z=bounds(v);return x>=z.x&&x<z.x+z.w&&y>=z.y&&y<z.y+z.h});
+   note.textContent+=" Row "+(y+margin+1)+", column "+(x+margin+1)+" · "+(piece?.[0]||(x>=0&&x<32&&y>=0&&y<24?"Home":"Grass"))
+  }
  }
+ wrap.onkeydown=e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||drag)return;
+  const step={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}[e.key];
+  if(e.key==="Escape"&&(cursor||selectedPiece>=0||mode)){
+   e.preventDefault();cursor=null;selectedPiece=-1;turn=false;mode="";draw();return
+  }
+  if(!step&&e.key!=="Enter")return;
+  e.preventDefault();
+  if(mode){note.textContent="Turn off drag or sweep mode to select individual items.";return}
+  cursor??=[-margin,-margin];
+  if(!step){if(!e.repeat)activate(...cursor);return}
+  cursor=cursor.map((v,i)=>Math.max(-margin,Math.min((i?24:32)+margin-1,v+step[i])));
+  draw();
+  const box=wrap.getBoundingClientRect(),rect=canvas.getBoundingClientRect();
+  for(const [i,start,end,scroll,length,tiles] of [[0,"left","right","scrollLeft","width",32],[1,"top","bottom","scrollTop","height",24]]){
+   const unit=rect[length]/(tiles+margin*2),pos=rect[start]+(cursor[i]+margin)*unit;
+   wrap[scroll]+=Math.min(0,pos-box[start]-4)+Math.max(0,pos+unit-box[end]+4)
+  }
+ };
  canvas.onclick=e=>{
   if(mode)return;
   const rect=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-rect.left)/rect.width*canvas.width/size)-margin,y=Math.floor((e.clientY-rect.top)/rect.height*canvas.height/size)-margin;
+  cursor=null;activate(x,y)
+ };
+ function activate(x,y){
   const hit=plot.findIndex(v=>{const z=bounds(v);return x>=z.x&&x<z.x+z.w&&y>=z.y&&y<z.y+z.h});
   if(hit!==-1&&hit!==selectedPiece){selectedPiece=hit;turn=plot[hit][3];draw();return}
   if(occupied()){note.textContent="Wait until everyone finishes outside.";return}

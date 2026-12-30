@@ -74,7 +74,14 @@ const Replay501=(()=>{
    const selected=events.filter(r=>!who||r[1]===who||(who==="main"&&r[1]===main)||(who==="kin"&&kin.has(r[1]))||(who==="family"&&home&&r[7]===home));
    body.replaceChildren(node("h3","While You Were Away"));
    function button(parent,label,click,on){
-    const b=node("button",label);b.className="ob";b.onclick=click;
+    const b=node("button",label);b.className="ob";b.onclick=()=>{
+     const focused=document.activeElement===b;
+     click();
+     if(focused&&!b.isConnected){
+      const next=[...body.querySelectorAll("button")].find(x=>x.textContent===label);
+      (next||body.querySelector("button"))?.focus({preventScroll:true})
+     }
+    };
     if(on!=null){b.setAttribute("aria-pressed",on);if(on)b.style.cssText="background:var(--acc);color:var(--onacc)"}
     parent.append(b)
    }
@@ -86,7 +93,7 @@ const Replay501=(()=>{
    body.append(node("p","Snapshots only · Up to 256 KB · Live time follows your speed setting."));
    const select=node("select");select.setAttribute("aria-label","Follow");select.style.cssText="max-width:100%;min-height:44px;font:inherit";
    for(const [id,name] of [["","Town"],["main","Main"],["kin","Family"],["family","Household"],...new Map(events.map(r=>[r[1],r[2]]))])select.add(new Option(name,id));
-   select.value=who;select.onchange=()=>{who=select.value;idx=0;show()};body.append(select);
+   select.value=who;select.onchange=()=>{who=select.value;idx=0;show();body.querySelector('select')?.focus({preventScroll:true})};body.append(select);
    if(!selected.length){body.append(node("p","No recorded moments here yet."));return}
    const canvas=node("canvas"),slider=node("input"),title=node("h4"),reason=node("p"),links=node("div");
    canvas.width=720;canvas.height=310;canvas.style.cssText="display:block;width:100%;margin:12px auto;border-radius:14px";
@@ -94,7 +101,7 @@ const Replay501=(()=>{
    const modes=node("div"),legend=node("small");
    button(modes,"Neighborhood",()=>{local=true;show()},local);
    button(modes,"Full trail",()=>{local=false;show()},!local);
-   body.append(modes,canvas,legend,slider,title,reason,links);
+   slider.hidden=selected.length<2;body.append(modes,canvas,legend,slider,title,reason,links);
    function draw(){
     const r=selected[idx],past=selected.slice(0,idx+1),trail=past.filter(q=>q[1]===r[1]),ctx=canvas.getContext("2d");
     const cos=Math.max(.2,Math.cos(r[4]*Math.PI/180)),scale=local?.005:Math.max(.005,...trail.map(q=>Math.max(Math.abs(q[4]-r[4]),Math.abs(q[5]-r[5]))));

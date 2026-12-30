@@ -50,6 +50,24 @@ for(const [width,height,keyboard] of [[390,844,335],[844,390,158],[768,1024,390]
     if(b.hidden||getComputedStyle(b).display==='none')continue;
     b.focus();b.scrollIntoView({block:"nearest",inline:"nearest"});inside(b,"yard "+b.textContent.slice(0,15))
    }
+   const region=document.querySelector(".yard-window");
+   const pick=document.querySelector(".yard-tools501 select");
+   pick.value="Path";pick.dispatchEvent(new Event("change"));region.focus();
+   const key=k=>region.dispatchEvent(new KeyboardEvent("keydown",{key:k,bubbles:true,cancelable:true}));
+   for(let n=0;n<20;n++)key("ArrowRight");key("Enter");key("Enter");
+   const status=()=>document.querySelector("dialog [role=status]").textContent;
+   if(!status().includes("Move Path"))throw Error("select path "+status());
+   key("ArrowRight");key("Enter");key("Enter");
+   if(!status().includes("Move Path")||!status().includes("column 22"))throw Error("move path "+status());
+   key("Escape");
+   for(let i=0;i<2;i++)[...buttons].find(x=>x.textContent==="Undo").click();
+   pick.value="Grill";pick.dispatchEvent(new Event("change"));
+   for(let n=0;n<20;n++)key("ArrowRight");key("Enter");
+   resident.yard499={name:"Grill",x:14,y:-6,end:state.minutes+25};
+   key("ArrowRight");
+   if(!region.querySelector("canvas").getAttribute("aria-label").includes("Grilling dinner"))throw Error("yard resident");
+   delete resident.yard499;
+   [...buttons].find(x=>x.textContent==="Undo").click();
    Life.close()
   },{height,covered});
  }
@@ -83,6 +101,17 @@ await p.evaluate(()=>{
   Life.close()
  }
 });
+await p.evaluate(()=>{
+ const positions=(south,bearing,t)=>{
+  const c=document.createElement("canvas").getContext("2d"),points=[];
+  c.moveTo=(x,y)=>points.push(new DOMPoint(x,y).matrixTransform(c.getTransform()));
+  Nature501.paint(c,400,400,[false,false,false,false,true,false],{},t,1,south,t,bearing);
+  if(points.length!==18)throw Error("flock");
+  return points[8]
+ };
+ if(positions(true,0,2).y>=positions(true,0,8).y||positions(false,0,2).y<=positions(false,0,8).y||positions(true,90,2).x>=positions(true,90,8).x)throw Error("migration");
+});
+console.log("Migration direction, camera rotation and keyboard yard edits PASS");
 assert.deepEqual(errors,[]);
 console.log("Explore shortcuts and pet care split PASS");
 console.log("Character panel conditional needs, labels, values and day/night colors PASS");

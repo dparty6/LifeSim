@@ -554,9 +554,13 @@ await p.evaluate(()=>{
  GRID["-75003,40001"].pop();delete NODES.demo501;delete NODES.end501;
 });
 await p.locator("#calbody").getByText("Full trail",{exact:true}).click();
+assert.equal(await p.evaluate(()=>document.activeElement.textContent),"Full trail");
 await p.getByRole('slider',{name:'Recorded moment'}).press('End');
 assert.deepEqual(await liveSnapshot(),beforeReplay);
 assert.match(await p.locator("#calbody h4").innerText(),/Walking/);
+await p.locator("#calx").click();
+assert.deepEqual(await liveSnapshot(),beforeReplay);
+console.log("Exit replay and retain live map state PASS");
 await p.evaluate(()=>{
  const cam=map.getCenter(),zoom=map.getZoom(),rels=JSON.stringify(state.rels),money=state.people[0].money;
  BUILD.on=true;BX.kind="train";BX.mode="track";BX.pins=[[-75,40],[-75,40.01]];buildUI();
