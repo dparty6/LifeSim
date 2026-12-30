@@ -25,10 +25,47 @@ function convert501(town){
  execFileSync(CONVERT_JAVA,['-cp',CONVERT_CP,'Test500',src,dst]);
  return JSON.parse(fs.readFileSync(dst,'utf8'))
 }
+const timing=JSON.parse(execFileSync(CONVERT_JAVA,['-ea','-cp',CONVERT_CP,'School501']));
+assert.deepEqual(await p.evaluate(()=>{
+ const c=School501.clock([.25,.25,.75],23),out=[];
+ for(let i=0;i<3;i++)for(let m=0;m<5760;m++)out.push(c.stage(i,m/4,442,905,900,true,true));
+ for(let m=0;m<=92;m++){const [f,stopped]=c.at(m/4);out.push(Math.round(f*1000000),stopped)}
+ return out
+}),timing);
+await p.evaluate(()=>{
+ const saved=state,route=vehRoute,school=placeById;
+ try{
+  const campus={id:"test",type:"SCHOOL",x:-75,y:40,name:"Harbor School"};
+  placeById=id=>id==="test"?campus:null;
+  let calls=0;
+  vehRoute=(x,y,a,b)=>{calls++;return [[x,y],[a,b]]};
+  let day=0;while(weekdayOf(day*1440)>=5||holidayOn(dateOfDay(day)))day++;
+  const people=[1,2,3].map(id=>({id,age:12,schoolBus501:id!==3,home:{lng:-75,lat:40.01},lng:-75,lat:40.01,sched:[{s:0,d:31,k:"HOME"},{s:480,d:31,k:"VISIT",b:"test"},{s:900,d:31,k:"HOME"}]}));
+  state={minutes:day*1440+300,people,places:[campus],pets:[],speed:0};
+  const at=h=>{state.minutes=day*1440+h;School501.tick(h*1000);for(const kid of people)School501.move(kid,1)};
+  at(301);at(302);at(303);
+  if(calls!==2||!School501.schedule(people[0]).includes("drop-off")||School501.schedule(people[2]))throw Error("shared pickup or opt out");
+  at(456);if(!statusText(people[0]).startsWith("Waiting for bus"))throw Error("waiting");
+  at(464);if(!people.slice(0,2).every(q=>School501.status(q)?.riding)||people[0].lat!==people[1].lat)throw Error("boarding");
+  at(465);if(people[0].lat!==40||School501.status(people[0]).riding)throw Error("arrival");
+  at(906);if(!School501.status(people[0]).riding)throw Error("return");
+  at(920);if(people[0].lat!==40.01)throw Error("drop off");
+  state.snowDay=day;School501.refresh();at(921);if(School501.status(people[0]))throw Error("snow day");
+  const a=people[0];a.route=[];a.routeAt=Date.now();a.rkey="home";a.lng=-75.02;
+  if(walkHome(a,1000)||a.lng!==-75.02||!statusText(a).includes("Waiting"))throw Error("road gap");
+  const pet={id:71,owner:1,paw:{water:80},hunger:.4,happy:.4};
+  state.people=[a];state.pets=[pet];petTick(60);
+  if(pet.paw.water!==77||Math.abs(pet.hunger-.36)>.001)throw Error("care away");
+  a.lng=a.home.lng;a.asleep=true;petTick(60);
+  if(Math.abs(pet.hunger-.66)>.001||pet.paw.water!==77)throw Error("home care");
+  a.getaway={};petTick(60);if(!pet.care501.clean||pet.happy!==1||pet.paw.water!==100)throw Error("holiday care");
+ }finally{state=saved;vehRoute=route;placeById=school;School501.refresh()}
+});
+console.log("School clock, sibling pickup, opt-out, return, closures, disconnected walk and pet care PASS");
 const home={lat:40,lng:-75},fixture={trackDraft501:{mode:"track",pins:[[-75,40],[-75,40.01]]},minutes:1600,mainId:1,people:[
  {home,id:1,name:"Sam",lat:40.01,lng:-75.01,money:432,travelPhotos:[{at:1200,label:"Picnic",place:"Park",faces:[{name:"Sam",look:{hairStyle:7,glasses:true}}]}],origin501:"5000000123",bm:9,bd:13,social:27,hygiene:45,venueCounts:{park:5},items:["art:Sun, moon","kite","kite"],xp:{ART:99},garage501:[{model:"SEDAN"}],familyIds:[2],sched:[{s:0,k:"SLEEP",d:1},{s:1320,k:"SLEEP",d:3},{s:800,k:"WORK",d:2}],dayPlans:{3:[{s:480,k:"WORK",b:"park"}]},shift:2},
- {home,id:2,name:"Alex",lat:40,lng:-75,money:100,carOwner:1}],
- pets:[{id:71,name:"Flo",kind:"DOG",owner:1,hunger:.73,happy:.61,born:9,paw:{look:{fur:2},water:67,trail:[{t:1120,why:"Feed pet"}]}}],
+ {home,id:2,schoolBus501:false,name:"Alex",lat:40,lng:-75,money:100,carOwner:1}],
+ pets:[{id:71,name:"Flo",kind:"DOG",owner:1,hunger:.73,happy:.61,born:9,care501:{energy:.72,fed:1,clean:true},paw:{look:{fur:2},water:67,trail:[{t:1120,why:"Feed pet"}]}}],
  threads:[{ids:[1,2],log:[{text:"Back soon",at:1500,by:1,react:{2:"Heart"}}]}],
  cal:[{start:2000,title:"Lunch",pid:1,weekly:true}],vacs:[{charId:2,startAbs:3900,dest:"the beach",days:2,cost:99}],
  disp:{rigs:[{id:8,type:"ENGINE",st:"Firehouse"}],calls:[{kind:"CAT_TREE",id:4,x:-75,y:40,start:1580,state:1,stage:0,work:3,resp:[{pid:1,rigId:8,svc:"FIRE",stage:2,cx:-75.01,cy:40.01}]}]},
@@ -81,7 +118,7 @@ for(let i=0;i<2;i++){
  assert.equal(town.busLines[0].id,"bus-alpha");assert.deepEqual(town.busLines[0].pts,fixture.busLines[0].pts);
  assert.deepEqual(town.busLines[0].stops.map(s=>s.id),["north","south"]);
  assert.deepEqual(town.pets[0],fixture.pets[0]);
- assert.equal(s.shift,2);assert.equal(s.dayPlans[3][0].b,"park");
+ assert.equal(town.people[1].schoolBus501,false);assert.equal(s.schoolBus501,true);assert.equal(s.shift,2);assert.equal(s.dayPlans[3][0].b,"park");
  assert.equal(s.garage501[0].model,"SEDAN");assert.equal(town.people[1].items?.length||0,0);
  const schedule=await p.evaluate(person=>[0,1,2,3,7].map(day=>itemsForDay(person,day).map(q=>[q.s,q.k])),s);
  assert.deepEqual(schedule,[[[0,"SLEEP"],[420,"HOME"],[1320,"SLEEP"]],[[420,"HOME"],[800,"WORK"],[1320,"SLEEP"]],[[0,"HOME"]],[[480,"WORK"]],[[0,"SLEEP"],[420,"HOME"],[1320,"SLEEP"]]]);
@@ -188,8 +225,22 @@ for(const [label,count] of [["Week",7],["Day",1]]){
  await p.locator("#caltabs").getByText(label,{exact:true}).click({timeout:3000});
  assert.equal(await p.locator("#calbody h4").count(),count)
 }
+const liveSnapshot=()=>p.evaluate(()=>[map.getCenter().lng,map.getCenter().lat,map.getZoom(),state.speed,state.minutes,state.people.map(q=>q.money),JSON.stringify(state.rels)]);
+const beforeReplay=await liveSnapshot();
+await p.evaluate(()=>{
+ NODES.demo501={x:-75.003,y:40.001,n:["end501"],m:[1]};
+ NODES.end501={x:-74.997,y:40.001,n:[],m:[]};
+ (GRID["-75003,40001"]??=[]).push("demo501");
+});
 await p.locator("#caltabs").getByText("Replay",{exact:true}).click({timeout:3000});
+await p.evaluate(()=>{
+ const ctx=document.querySelector("#calbody canvas").getContext("2d");
+ if(ctx.getImageData(340,128,1,1).data[0]!==70)throw Error("replay roads");
+ GRID["-75003,40001"].pop();delete NODES.demo501;delete NODES.end501;
+});
+await p.locator("#calbody").getByText("Full trail",{exact:true}).click();
 await p.getByRole('slider',{name:'Recorded moment'}).press('End');
+assert.deepEqual(await liveSnapshot(),beforeReplay);
 assert.match(await p.locator("#calbody h4").innerText(),/Walking/);
 await p.evaluate(()=>{
  const cam=map.getCenter(),zoom=map.getZoom(),rels=JSON.stringify(state.rels),money=state.people[0].money;
@@ -238,6 +289,25 @@ await p.evaluate(()=>{
   if(last("p3")[6].includes("delayed"))throw Error("stale reason");
  }finally{state=saved;VEH.splice(0,VEH.length,...vehicles)}
 });
+await p.evaluate(async()=>{
+ const slot=TownSlots.active,key=TownSlots.key(slot),other=TownSlots.key(2);
+ const raw=JSON.stringify({people:[],minutes:25});
+ TownSlots.write(raw);await TownSlots.flush();
+ async function mustReject(n){try{await TownSlots.install(n,"{}")}catch{return}throw Error("unsafe replacement")}
+ await mustReject(slot);
+ await TownSlots.install(2,raw);await mustReject(2);
+ if(localStorage.getItem(key)!==raw||localStorage.getItem(other)!==raw)throw Error("source changed");
+ const competing=JSON.stringify({people:[],minutes:999});
+ localStorage.setItem(key,competing);
+ let rejected=false;try{TownSlots.write(raw)}catch{rejected=true}
+ if(!rejected||localStorage.getItem(key)!==competing)throw Error("overwrote a newer town");
+ localStorage.setItem(key,raw);
+ const busy=TownSlots.install(3,"x".repeat(1500001));
+ localStorage.setItem(TownSlots.key(3),competing);
+ await busy.then(()=>{throw Error("competing save lost")},()=>{});
+ if(localStorage.getItem(TownSlots.key(3))!==competing)throw Error("large slot race");
+});
+console.log("Spare slot, occupied slot, concurrent local save and IndexedDB race PASS");
 assert.deepEqual(errors,[]);console.log("Paired converter and replay PASS");
 }finally{await browser.close();srv.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

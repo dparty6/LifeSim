@@ -26,7 +26,7 @@ function settings(body,tab){
   body.prepend(el("h4","","Menu colors"),row);
  }
  if(tab==="Saves"){
-  body.prepend(el("small","","LifeSim · Beta 0.501 · Web revision 21"));
+  body.prepend(el("small","","LifeSim · Beta 0.501 · Web revision 22"));
   let row=el("div","life-row");
   btn(row,"Cloud saves & Android import",()=>{ $("setwrap").style.display="none";CloudMenu.open() });
   body.prepend(el("h4","","Sync & transfer"),row);
@@ -156,6 +156,12 @@ function liveActions(p){
  const b=page(p.name);b.append(el("small","","Travel by"));
  const row=el("div","life-row");b.append(row);
  for(const m of MODES)btn(row,m,()=>{p.mode=m;p.route=null;save();liveActions(p)},p.mode===m);
+ if(p.age>=5&&p.age<=17){
+  const times=School501.schedule(p);if(times)b.append(el("small","",times));
+  const bus=row.appendChild(el("button","ob",p.schoolBus501===false?"School bus off":"School bus on"));
+  bus.setAttribute("aria-pressed",p.schoolBus501!==false);
+  bus.onclick=()=>{p.schoolBus501=p.schoolBus501===false;School501.refresh();save();liveActions(p)};
+ }
  b.append(el("small","","Choose an activity or plan a trip."));
  const grid=el("div","life-row");b.append(grid);
  for(const [name,action] of [["Schedule",()=>openRoutine(p)],["Plan trip",()=>planTrip(p)],["Plan an outing",()=>soloDlg(p)]])btn(grid,name,()=>{close();action()});
@@ -1187,7 +1193,9 @@ function dogJobs(p){
    if(p.age<16||!available(p)||!available(owner)||q.walking)return toast("Check walker and pet availability.");
    const pickup={x:owner.home.lng,y:owner.home.lat,name:"Collect "+q.name,duration:2};
    q.walking=true;
-   startRun(p,{dogJob:true,pet:q.id,animal:q.name,name:"Dog walking",mode:"Walk",duration:3,stops:[pickup,{x:pickup.x,y:pickup.y+.00134,name:"Sniff break"},{...pickup,name:"Drop off "+q.name,duration:1}]});
+   // Keep the local sniff break close to the pickup when there is no walkable route.
+   const reach=roadsReady&&routeBit({lat:pickup.y,lng:pickup.x},pickup.x,pickup.y+.00134,4,80).path?.length? .00134 : .00065;
+   startRun(p,{dogJob:true,pet:q.id,animal:q.name,name:"Dog walking",mode:"Walk",duration:3,stops:[pickup,{x:pickup.x,y:pickup.y+reach,name:"Sniff break"},{...pickup,name:"Drop off "+q.name,duration:1}]});
    close()
   }).disabled=p.age<16||!available(p)||!available(owner)||!!q.walking
  }

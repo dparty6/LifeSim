@@ -179,7 +179,7 @@ input,select,textarea{background:var(--row);color:var(--fg);border:1px solid var
 #buildp{background:var(--bg)!important;left:8px!important;right:8px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;border-radius:16px!important;padding:12px!important;font-size:14px!important;box-shadow:0 4px 18px rgba(0,0,0,.45)}.brow{display:flex;gap:6px;align-items:center;margin-bottom:6px}.bscroll{overflow-x:auto;scrollbar-width:none}.bttl{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:500}.bdone{background:none;border:0;color:var(--acc);font-size:16px;font-weight:600;padding:8px 10px}.bchip{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:15px}.bchip.on{background:var(--card)}.bbt{flex:none;height:40px;padding:0 22px;border-radius:20px;border:0;background:var(--acc);color:var(--onacc);font-size:15px;font-weight:600}.bbt:disabled{background:color-mix(in srgb,var(--fg) 12%,transparent);color:color-mix(in srgb,var(--fg) 38%,transparent)}.bbo{flex:none;height:40px;padding:0 20px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--acc);font-size:15px}.bbo:disabled{opacity:.4}.bhint{font-size:13px;margin-top:4px;line-height:1.35}
 #buildb{position:absolute;left:10px;bottom:92px;z-index:7;width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center}#sigp,#buildp{position:absolute;left:10px;right:10px;bottom:160px;z-index:9;background:var(--card);color:var(--fg);border-radius:14px;padding:10px;font-size:13px;display:none}.veh{will-change:transform}
 .callmk{position:relative;width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid #e53935;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}.callpulse{position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(229,57,53,.6);animation:cpulse 1.2s infinite}@keyframes cpulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.4);opacity:0}}
-</style><link rel="stylesheet" href="./web499.css?rev=21">
+</style><link rel="stylesheet" href="./web499.css?rev=22">
 </head><body>
 <div id="map"></div>
 <div id="top">
@@ -5335,7 +5335,7 @@ map.on("click",function(){if(!picking)select(null)});
 function carColor(p){var c=carOf(p);return Palette.outfit[c.carPaint>=0&&c.carPaint<Palette.outfit.length?c.carPaint:p.look.outfit]}
 function carMarker(o,dt){         // a top-down car while this person is driving, their face otherwise
   var p=o.p,dx=(p.lng-o.px)*Math.cos(p.lat*Math.PI/180),dy=p.lat-o.py,moved=(dx*dx+dy*dy)>1e-15;
-  const passenger=p.getaway?.driver501!=null&&p.getaway.phase!=="stay";
+  const passenger=!!window.School501?.status(p)?.riding||p.getaway?.driver501!=null&&p.getaway.phase!=="stay";
   if(!!o.hiddenRider501!==passenger){o.hiddenRider501=passenger;o.el.style.display=passenger?"none":""}
   var can=!passenger&&drives(p)&&!p.asleep&&!p.getaway?.flying;
   if(moved){var t=Math.atan2(dx,dy)*180/Math.PI,df=((t-o.hd+540)%360)-180;o.hd=o.still>1?t:o.hd+df*Math.min(1,dt*10);o.still=0}else o.still+=dt;
@@ -5523,6 +5523,7 @@ function targetOf(p){                       // where the schedule wants them: th
   if(cur&&isAway(cur.k)){d=itemDest(p,cur);if(d)return {phase:"at",d:d,it:cur}}
   var nx=b.list.filter(function(i){return isAway(i.k)&&i.s>b.mod}).sort(function(a,c){return a.s-c.s});
   for(var i=0;i<nx.length;i++){
+    if(window.School501?.reserved(p,nx[i]))return null;
     d=itemDest(p,nx[i]);if(!d)continue;
     var lk=b.day+"|"+nx[i].s+"|"+nx[i].k+"|"+(nx[i].b||"");
     if(p.latch===lk||nx[i].s-b.mod<=workLead(p,d)){p.latch=lk;return {phase:"commute",d:d,it:nx[i]}}   // once they set off they keep going (the trip gets shorter, so the lead-time test alone would turn them around)
@@ -6711,6 +6712,8 @@ function babyCare(p){        // "Caring for Mia": a grown-up at home with an awa
   return b?"Caring for "+b.name:null;
 }
 function statusText(p){
+  const bus=window.School501?.status(p);if(bus)return bus.text;
+  if(routeWait501.get(p)===state.minutes&&!p.getaway)return "Waiting for a connected road";
   if(window.LifeUI){var override=LifeUI.status(p);if(override)return override}          // same wording as Android's activity line
   if(p.stay)return "Staying in room "+p.stay.room+" at "+((placeById(p.stay.biz)||{}).name||"a hotel");
   if(p.asleep)return "Sleeping at home";
@@ -6897,13 +6900,13 @@ function routeBit(p,tx,ty,bit,ms){
   if(tot>sl*3.5+1500)return {why:"the road route was "+Math.round(tot)+" m for a "+Math.round(sl)+" m trip, so it was thrown out"};     // probably missing roads in between (same check as Android)
   return {path:path};
 }
-var RFAIL={},RFN=0;
+var RFAIL={},RFN=0;const routeWait501=new WeakMap();
 function routeXY(p,tx,ty){
-  var fk=p.lng.toFixed(3)+","+p.lat.toFixed(3)+">"+tx.toFixed(3)+","+ty.toFixed(3);
+  var fk=modeBit(p)+"|"+p.lng.toFixed(3)+","+p.lat.toFixed(3)+">"+tx.toFixed(3)+","+ty.toFixed(3);
   if(RFAIL[fk]&&Date.now()-RFAIL[fk]<25000){p.routeWhy="no route found a moment ago";p.routeAt=Date.now();return []}
   var ts=corridorTiles(p.lng,p.lat,tx,ty);ts.forEach(function(k){enqueueTile(k,true)});
   var bit=modeBit(p),r=routeBit(p,tx,ty,bit);
-  if(!r.path&&bit!==7){var r2=routeBit(p,tx,ty,7);if(r2.path){r2.why="used footpaths too ("+r.why+")";r=r2}}
+  if(!r.path&&bit!==7&&bit!==1){var r2=routeBit(p,tx,ty,7);if(r2.path){r2.why="used footpaths too ("+r.why+")";r=r2}}
   p.routeWhy=r.path?"ok":r.why;p.routeAt=Date.now();
   if(!r.path){if(RFN>400){RFAIL={};RFN=0}RFAIL[fk]=Date.now();RFN++}
   return r.path||[];
@@ -6925,19 +6928,24 @@ function homeDist(p){var mx=MPD_Y*Math.cos(p.lat*Math.PI/180),dx=(p.home.lng-p.l
 function walkTo(p,dt,tx,ty,key){       // walks the road route to a point; true once there
   if(!p.route||p.rkey!==key||(p.route.length===0&&Date.now()-(p.routeAt||0)>15000)){p.route=routeXY(p,tx,ty);p.ri=0;p.rkey=key}
   const g=p.getaway;
-  if(g){
-    g.waiting501=false;
-    if(!p.route?.length&&distM(p.lng,p.lat,tx,ty)>100){g.waiting501=true;return false}
+  routeWait501.delete(p);
+  if(g)g.waiting501=false;
+  function waitForRoad(){
+    if(g)g.waiting501=true;
+    routeWait501.set(p,state.minutes);return false
   }
+  if(!p.route?.length&&distM(p.lng,p.lat,tx,ty)>100)return waitForRoad();
   var left=spd(p)*dt;
   while(left>0&&p.route&&p.ri<p.route.length){
     var n=nodeAt(p.route[p.ri]);if(!n){
-      if(g){p.route=null;g.waiting501=true;return false}
-      p.ri++;continue
+      p.route=null;return waitForRoad()
     }
     left=stepSig(p,n.x,n.y,left);if(left>=0)p.ri++;
   }
-  if(left>=0){left=stepSig(p,tx,ty,left>0?left:spd(p)*dt)}
+  if(left>=0){
+    if(distM(p.lng,p.lat,tx,ty)>100){p.route=[];p.routeAt=Date.now();return waitForRoad()}
+    left=stepSig(p,tx,ty,left>0?left:spd(p)*dt)
+  }
   return Math.abs(p.lng-tx)<1e-9&&Math.abs(p.lat-ty)<1e-9;
 }
 function walkHome(p,dt){return walkTo(p,dt,p.home.lng,p.home.lat,"home")}
@@ -6964,8 +6972,10 @@ function needsDrain(p,sim){          // Android tickNeeds: hunger, energy and fu
   p.hunger=Math.max(0,Math.min(100,p.hunger));p.energy=Math.max(0,Math.min(100,p.energy));p.fun=Math.max(0,Math.min(100,p.fun));
 }
 function personTick(p,dt,el){
+  window.School501?.clear(p);
   if(p.resp){p.phase="RESPOND";return}
   if(window.LifeUI&&LifeUI.move(p,dt))return;
+  if(window.School501?.move(p,dt)){if(el)el.style.opacity=1;return}
   if(p.tour?.stage==="toap"&&!p.errand&&p.doing!=="air"){
    const ap=p.tour.ap;p.errand={kind:"air",x:ap.x,y:ap.y,name:ap.name};p.route=routeXY(p,ap.x,ap.y);p.ri=0
   }
@@ -7900,10 +7910,18 @@ function petTick(simMin){
   var h=simMin/60;if(h<=0||!state.pets.length)return;
   state.pets.forEach(function(q){
     var o=state.people.filter(function(z){return z.id===q.owner})[0];if(!o||!o.home)return;
-    var folks=state.people.filter(function(f){return f.age>=8&&!f.asleep&&f.home&&hbKey(f)===hbKey(o)&&homeDist(f)<30});
-    const paw=q.paw??={};paw.water=folks.length?100:Math.max(0,(paw.water??100)-h*3);
-    if(q.walking||o.getaway||o.trip||o.tour){paw.water=100;q.hunger=1;q.happy=1;q.warned=false;return}
-    if(folks.length){q.hunger=Math.min(1,q.hunger+.3*h);q.happy=Math.min(1,q.happy+.2*h);folks.forEach(function(f){f.fun=Math.min(100,f.fun+6*h)});if(q.hunger>.5)q.warned=false}
+    const household=state.people.filter(f=>f.age>=8&&f.home&&hbKey(f)===hbKey(o)&&homeDist(f)<30);
+    const folks=household.filter(f=>!f.asleep),paw=q.paw??={},hour=Math.floor(state.minutes/60);
+    if(paw.hour!==hour){
+      paw.hour=hour;paw.water=Math.max(0,(paw.water??100)-3);
+      if(paw.water===0)q.happy=Math.max(.2,q.happy-.01);
+      if(Array.isArray(paw.trail))paw.trail=paw.trail.filter(event=>event.t>=state.minutes-1440)
+    }
+    if(q.walking||o.getaway||o.trip||o.tour){
+      paw.water=100;q.hunger=1;q.happy=1;q.warned=false;
+      Object.assign(q.care501??={},{fed:Math.floor(state.minutes/1440),clean:true,energy:1});return
+    }
+    if(household.length){q.hunger=Math.min(1,q.hunger+.3*h);q.happy=Math.min(1,q.happy+.2*h);folks.forEach(function(f){f.fun=Math.min(100,f.fun+6*h)});if(q.hunger>.5)q.warned=false}
     else{q.hunger=Math.max(0,q.hunger-.04*h);q.happy=Math.max(0,q.happy-.03*h)}
     if(q.hunger<.15&&!q.warned&&!paw.mute){q.warned=true;toast(q.name+" is hungry")}
   });
@@ -9088,11 +9106,11 @@ function svcCarMake(svc){          // Android draws a responding crew as a top-d
   var m=new maplibregl.Marker({element:el}).setLngLat([0,0]).addTo(map);
   return {kind:"emerg",car:true,type:SVCTYPE[svc]||9,base:32,el:el,im:im,m:m,hd:0,lx:null,ly:null,ck:""};
 }
-function svcCarUpdate(v,x,y){
+function svcCarUpdate(v,x,y,stopped=true){
   if(v.lx!=null){var dx=(x-v.lx)*Math.cos(y*Math.PI/180),dy=y-v.ly;if(dx*dx+dy*dy>1e-15)v.hd=Math.atan2(dx,dy)*180/Math.PI}
   v.lx=x;v.ly=y;v.m.setLngLat([x,y]);
   var night=false;try{night=isNight(null)}catch(e){}
-  var blink=(Math.floor(performance.now()/380)%2===0)?3:4,key=blink+"|"+night;
+  var blink=!stopped?0:(Math.floor(performance.now()/380)%2===0)?3:4,key=blink+"|"+night;
   if(v.ck!==key){v.ck=key;v.im.src=CarArt.url(v.type,0,night,false,blink)}
   v.im.style.transform="rotate("+(v.hd-map.getBearing())+"deg)";
 }
@@ -9131,12 +9149,12 @@ function busRoute(){
   return out;
 }
 var BUSRETRY=0;
-function vehRoute(ax,ay,bx,by,ms){        // a car route over the saved roads as [[x,y],...]; null while the roads are still loading
+function vehRoute(ax,ay,bx,by,ms,carOnly=false){        // a car route over the saved roads as [[x,y],...]; null while the roads are still loading
   try{
     corridorTiles(ax,ay,bx,by).forEach(function(k){enqueueTile(k,true)});
     if(!roadsReady)return null;
     var r=routeBit({lng:ax,lat:ay},bx,by,1,ms||500);
-    if(!r.path)r=routeBit({lng:ax,lat:ay},bx,by,7,ms||500);
+    if(!r.path&&!carOnly)r=routeBit({lng:ax,lat:ay},bx,by,7,ms||500);
     if(!r.path)return null;
     var out=r.path.map(function(k){var n=nodeAt(k);return n?[n.x,n.y]:null}).filter(function(x){return x});
     return out.length>=2?out:null;
@@ -10702,12 +10720,13 @@ function tick(now){
     if(okk&&!mv&&state.people.length)sim*=25}
   if(sp>0){
     state.minutes+=sim*0.5;
-    Replay501.record();
+    window.School501?.tick(now);
     var nd=Math.floor(state.minutes/1440);if(state.day==null)state.day=nd;while(state.day<nd){state.day++;dailyTick()}                       // same pace as Android: 1 real second = half a game minute at 1x
     state.people.forEach(function(p){needsDrain(p,sim);
       if(usesCar(p)&&p.home){var cc=carOf(p);if(cmodel(cc.carModel)[2]==="plug"&&cc.fuel<1&&homeDist(p)<30)cc.fuel=Math.min(1,cc.fuel+0.08*sim*0.5/60)}});
     var left=sim;
     while(left>0){var st=Math.min(left,0.25);left-=st;markers.forEach(function(o){personTick(o.p,st,o.el)})}
+    Replay501.record();
     if(state.rels.length)relTick(sim);
     petTick(sim*0.5);
     if(state.npcs.length){var nl=sim;while(nl>0){var ns=Math.min(nl,1);nl-=ns;for(var ni=0;ni<state.npcs.length;ni++)npcTick(state.npcs[ni],ns)}npcMarkers(dt)}
@@ -10744,5 +10763,5 @@ document.addEventListener("visibilitychange",function(){if(document.hidden)save(
 new MutationObserver(function(){var s=m.textContent;if(!s){m.style.display="none";return}
 if(typeof SET!=="undefined"&&SET.pop===false){m.style.display="none";return}
 m.style.display="block";clearTimeout(t);t=setTimeout(function(){m.style.display="none"},Math.min(12000,3500+s.length*45))}).observe(m,{childList:true,characterData:true,subtree:true});
-m.onclick=function(){m.style.display="none"}})();</script><script src="./replay501.js?rev=21"></script><script src="./slots499.js?rev=21"></script>
+m.onclick=function(){m.style.display="none"}})();</script><script src="./school501.js?rev=22"></script><script src="./replay501.js?rev=22"></script><script src="./slots499.js?rev=22"></script>
 </body></html>

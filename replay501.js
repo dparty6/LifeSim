@@ -64,7 +64,7 @@ const Replay501=(()=>{
  }
  function panel(body){
   const today=Math.floor(state.minutes/1440);
-  let day=today-1,who="",idx=0;
+  let day=today-1,who="",idx=0,local=true;
   const node=(tag,text)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;return e};
   function show(){
    const data=log(),events=data.rows.filter(r=>Math.floor(r[0]/1440)===day);
@@ -91,14 +91,37 @@ const Replay501=(()=>{
    const canvas=node("canvas"),slider=node("input"),title=node("h4"),reason=node("p"),links=node("div");
    canvas.width=720;canvas.height=310;canvas.style.cssText="display:block;width:100%;margin:12px auto;border-radius:14px";
    canvas.setAttribute("role","img");slider.type="range";slider.min=0;slider.max=selected.length-1;slider.value=idx;slider.style.width="100%";slider.setAttribute("aria-label","Recorded moment");
-   body.append(canvas,slider,title,reason,links);
+   const modes=node("div"),legend=node("small");
+   button(modes,"Neighborhood",()=>{local=true;show()},local);
+   button(modes,"Full trail",()=>{local=false;show()},!local);
+   body.append(modes,canvas,legend,slider,title,reason,links);
    function draw(){
     const r=selected[idx],past=selected.slice(0,idx+1),trail=past.filter(q=>q[1]===r[1]),ctx=canvas.getContext("2d");
-    const scale=Math.max(.005,...trail.map(q=>Math.max(Math.abs(q[4]-r[4]),Math.abs(q[5]-r[5]))));
+    const cos=Math.max(.2,Math.cos(r[4]*Math.PI/180)),scale=local?.005:Math.max(.005,...trail.map(q=>Math.max(Math.abs(q[4]-r[4]),Math.abs(q[5]-r[5]))));
     const caption=q=>clockText(q[0])+" · "+q[2]+" · "+q[3];
     ctx.fillStyle="#142f40";ctx.fillRect(0,0,720,310);
+    const X=x=>360+(x-r[5])*135*cos/scale,Y=y=>155+(r[4]-y)*135/scale;
+    let segments=0;
+    if(local){
+     // Draw the existing road cache only. Keep scrubbing independent of live map state.
+     const cx=Math.floor(r[5]*1000),cy=Math.floor(r[4]*1000);
+     ctx.beginPath();ctx.strokeStyle="#466276";ctx.lineWidth=4;
+     scan:for(let k=0;k<=16;k++)for(let y=-Math.min(k,7);y<=Math.min(k,7);y++)for(let x=-k;x<=k;x++){
+      if(Math.max(Math.abs(x),Math.abs(y))!==k)continue;
+      for(const id of GRID[(cx+x)+","+(cy+y)]||[]){
+       const a=NODES[id];if(!a)continue;
+       for(let i=0;i<a.n.length;i++){
+        const b=NODES[a.n[i]];if(!b||!(a.m[i]&1))continue;
+        ctx.moveTo(X(a.x),Y(a.y));ctx.lineTo(X(b.x),Y(b.y));
+        if(++segments>=1600)break scan
+       }
+      }
+     }
+     ctx.stroke()
+    }
+    legend.textContent=local&&!segments?"Recorded positions · No nearby streets loaded":"Recorded positions · North up";
     function dot(q,color,radius){
-     ctx.fillStyle=color;ctx.beginPath();ctx.arc(360+(q[5]-r[5])*135/scale,155+(r[4]-q[4])*135/scale,radius,0,Math.PI*2);ctx.fill()
+     ctx.fillStyle=color;ctx.beginPath();ctx.arc(X(q[5]),Y(q[4]),radius,0,Math.PI*2);ctx.fill()
     }
     for(const q of new Map(past.map(q=>[q[1],q])).values())dot(q,"#b4cbd2",5);
     for(const q of trail)dot(q,"#68d9cf",6);

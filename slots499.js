@@ -4,7 +4,7 @@ const TownSlots=(()=>{
  const active=Number(localStorage.getItem("lifesim-slot"))||1;
  const key=n=>"lifesim-web-test-v1"+(n===1?"":"-s"+n);
  const prefix="town-db:",source=localStorage.getItem(key(active));
- let pointer=source?.startsWith(prefix)?source:null,initial,db,latest,pending;
+ let expected=source,pointer=source?.startsWith(prefix)?source:null,initial,db,latest,pending;
  async function access(id,value){
   db??=await new Promise((resolve,reject)=>{
    const req=indexedDB.open("lifesim-towns",1);
@@ -19,13 +19,14 @@ const TownSlots=(()=>{
  }
  async function install(n,raw){
   const slot=key(n);
-  if(localStorage.getItem(slot))throw Error("Choose another slot. This one is occupied.");
+  if(!Number.isInteger(n)||n<1||n>6||n===active||localStorage.getItem(slot)!==null)throw Error("Choose another slot. This one is occupied.");
   if(raw.length<1500000)try{localStorage.setItem(slot,raw);return}catch(e){if(e.name!=="QuotaExceededError")throw e}
   const id=prefix+crypto.randomUUID();
   await access(id,raw);
   try{
    if(localStorage.getItem(slot))throw Error("Another tab filled this slot.");
    if(await access(id)!==raw)throw Error("Could not verify the saved copy.");
+   if(localStorage.getItem(slot)!==null)throw Error("Another tab filled this slot.");
    localStorage.setItem(slot,id);
   }catch(e){await access(id,null);throw e}
  }
@@ -39,7 +40,8 @@ const TownSlots=(()=>{
    }
    return;
   }
-  localStorage.setItem(key(active),raw);
+  if(localStorage.getItem(key(active))!==expected)throw Error("Slot changed in another tab. Export a backup before reloading.");
+  localStorage.setItem(key(active),raw);expected=raw;
  }
  function reset(){
   localStorage.removeItem(key(active));if(pointer)access(pointer,null).catch(()=>{});
@@ -55,7 +57,7 @@ const TownSlots=(()=>{
   for(const name of ["web499","town499","cloud499"]){
    await new Promise((resolve,reject)=>{
     const el=document.createElement("script");el.onload=resolve;el.onerror=reject;
-    el.src="./"+name+".js?rev=21";document.body.append(el);
+    el.src="./"+name+".js?rev=22";document.body.append(el);
    });
   }
  }
