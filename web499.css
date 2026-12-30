@@ -11,7 +11,7 @@ body[data-palette]:not([data-palette=Classic]){--fg:var(--ink);--acc:var(--accen
 #top .pill,#top .chip,.life-box button,#card .tab,#card .ob,.seg button{border-radius:18px;font-size:14px;font-weight:750}
 #top .pill,#top .chip{color:var(--fg);background:var(--bg);border-color:var(--line)}
 body button:not(.sw):is(.on,.selected,[aria-pressed=true]),.life-box button.primary{background:var(--acc)!important;color:var(--onacc)!important;border-color:var(--acc)!important}
-body button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+body .sizeHandle:focus-visible,body button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #top .chip,#top .pill{min-height:36px}
 #top #spd,#top #spd+.rowb{max-width:520px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 #top #spd button,#top #spd+.rowb button{padding:0 2px!important;width:auto;min-width:0;height:39px;font-size:clamp(11px,3.25vw,14px);position:relative;overflow:visible}
@@ -96,9 +96,13 @@ body button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #cbody{overflow:auto;overscroll-behavior:contain;padding-bottom:12px}
 #card .need{min-height:38px}
 #card .need i{height:6px}
-[data-need=Hunger]{--meter:#e97663}[data-need=Energy]{--meter:#e9af33}[data-need=Fun]{--meter:#24b59d}[data-need=Social]{--meter:#a284db}[data-need=Hygiene]{--meter:#489cd9}[data-need=Health]{--meter:#64af63}
+.th-light [data-need=Hunger]{--meter:#de604e}.th-light [data-need=Energy]{--meter:#dc920e}.th-light [data-need=Fun]{--meter:#159888}
+[data-need=Hunger]{--meter:#ff947b}[data-need=Energy]{--meter:#ffce60}[data-need=Fun]{--meter:#5ed7c1}[data-need=Social]{--meter:#a284db}[data-need=Hygiene]{--meter:#489cd9}[data-need=Health]{--meter:#64af63}
 #card .need b,#mainHUD .hudNeeds b{background:var(--meter,var(--acc))}
-#card .need.low b{background:#e44d52}
+#card .need.low b,#mainHUD .hudNeeds .low b{background:#e44d52}
+body[data-palette=Classic] [data-need]{--meter:var(--acc)}
+body[data-palette=Classic] #card .need.low b,body[data-palette=Classic] #mainHUD .hudNeeds .low b{background:var(--acc)}
+#card .need:focus-visible{outline:3px solid var(--acc);outline-offset:-3px;border-radius:6px}
 .androidDrop{position:fixed;z-index:9999;max-width:calc(100vw - 12px);min-width:175px;padding:5px;background:var(--bg);box-shadow:0 5px 20px #0005;border-radius:15px;max-height:min(70dvh,520px);overflow:auto;box-sizing:border-box;overscroll-behavior:contain}
 .androidDrop button{display:block;background:none;color:var(--fg);border:none;border-radius:10px;text-align:left;padding:6px 14px;min-height:44px;width:100%;font-size:14px;font-weight:700}
 .androidDrop button:hover{background:var(--chip)}
@@ -244,6 +248,7 @@ body[data-palette] .life-box button:disabled:not(.sw){
 
 .life-box:has(.yard-window){top:var(--visualTop,50dvh);bottom:auto;transform:translateY(-50%);margin-block:0;max-height:min(94dvh,var(--visibleHeight,94dvh))}
 #hbwrap{top:var(--builderTop,0px);height:var(--builderHeight,100dvh);bottom:auto;overflow:auto;scroll-padding:8px}
+#hbcv{min-height:clamp(32px,calc(var(--builderHeight,100dvh) * .58 - 100px),120px)}
 #hbtop{overflow-x:auto;flex-shrink:0}
 #hbtop button{flex-shrink:0}
 #hbctl{flex-shrink:0;max-height:min(42dvh,calc(var(--builderHeight,100dvh) * .42),300px)}

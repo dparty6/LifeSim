@@ -179,7 +179,7 @@ input,select,textarea{background:var(--row);color:var(--fg);border:1px solid var
 #buildp{background:var(--bg)!important;left:8px!important;right:8px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;border-radius:16px!important;padding:12px!important;font-size:14px!important;box-shadow:0 4px 18px rgba(0,0,0,.45)}.brow{display:flex;gap:6px;align-items:center;margin-bottom:6px}.bscroll{overflow-x:auto;scrollbar-width:none}.bttl{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:500}.bdone{background:none;border:0;color:var(--acc);font-size:16px;font-weight:600;padding:8px 10px}.bchip{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:15px}.bchip.on{background:var(--card)}.bbt{flex:none;height:40px;padding:0 22px;border-radius:20px;border:0;background:var(--acc);color:var(--onacc);font-size:15px;font-weight:600}.bbt:disabled{background:color-mix(in srgb,var(--fg) 12%,transparent);color:color-mix(in srgb,var(--fg) 38%,transparent)}.bbo{flex:none;height:40px;padding:0 20px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--acc);font-size:15px}.bbo:disabled{opacity:.4}.bhint{font-size:13px;margin-top:4px;line-height:1.35}
 #buildb{position:absolute;left:10px;bottom:92px;z-index:7;width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center}#sigp,#buildp{position:absolute;left:10px;right:10px;bottom:160px;z-index:9;background:var(--card);color:var(--fg);border-radius:14px;padding:10px;font-size:13px;display:none}.veh{will-change:transform}
 .callmk{position:relative;width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid #e53935;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}.callpulse{position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(229,57,53,.6);animation:cpulse 1.2s infinite}@keyframes cpulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.4);opacity:0}}
-</style><link rel="stylesheet" href="./web499.css?rev=25">
+</style><link rel="stylesheet" href="./web499.css?rev=26">
 </head><body>
 <div id="map"></div>
 <div id="top">
@@ -1906,10 +1906,17 @@ function inPetThink(w,layout,plan,solid,people,pets,hour){
   w.path=[];w.state="idle";w.wait=3+Math.random()*6}
 var IN_MEM={};
 var PETCOL={DOG:"#8D6E63",CAT:"#FB8C00",RABBIT:"#EC407A",BIRD:"#29B6F6"};
+function stayingHere501(p,v){
+ return !!v&&p?.getaway?.id===v.id&&p.getaway.phase==="stay"&&!p.resp&&!p.yard499&&distM(p.lng,p.lat,v.lng,v.lat)<45
+}
+function atRetreat501(pt,c){
+ const owner=personById(pt.owner);
+ return !!owner?.getaway?.pets?.includes(pt.id)&&stayingHere501(owner,state.retreats?.find(v=>v.key===c.retreatKey))
+}
 function inHere(c){
   if(c.retreatKey){
     var v=state.retreats?.find(h=>h.key===c.retreatKey);
-    return v?state.people.filter(q=>q.getaway?.id===v.id&&q.getaway.phase==="stay"):[]
+    return v?state.people.filter(q=>stayingHere501(q,v)):[]
   }
   return state.people.filter(function(q){return q.home&&!q.getaway&&!q.yard499&&(window.LifeUI?.admitted(q)?q.run499.inside===c.unitKey:!q.run499?.door&&(c.unitKey?c.unitKey===q.unitKey:!q.unitKey||distM(q.home.lng,q.home.lat,c.home.lng,c.home.lat)>45))&&q.lng!=null&&distM(q.lng,q.lat,c.home.lng,c.home.lat)<45&&!(q.trip&&state.minutes<q.trip.until)&&!q.resp&&!(q.errand&&q.route&&q.route.length)&&!q.leash&&!q.toBed&&(!q.to||distM(q.lng,q.lat,c.home.lng,c.home.lat)<45)})}
 function openHomeInside(c){
@@ -2038,7 +2045,7 @@ function inStep(dt){
     else{w.path=think(w)||[];if(!w.path.length&&w.wait<=0)w.wait=2}
     if(w.moving){w.pose="walk";w.phase+=dt*9;w.face=inTurnTo(w.face,w.wantFace,900*dt);w.hx=w.x;w.hy=w.y}else{var lvs2=lvOf(w.level);inSettle(w,lvs2.layout,lvs2.solid,dt)}});
   // pets
-  var base=lvOf(0),homePets=state.pets.filter(function(pt){var o=state.people.filter(function(z){return z.id===pt.owner})[0];if(pt.walking||o?.tour?.animals?.includes(pt.id))return false;if(c.retreatKey)return !!(o?.getaway?.phase==="stay"&&o.getaway.pets?.includes(pt.id)&&state.retreats?.some(v=>v.key===c.retreatKey&&v.id===o.getaway.id));if(o?.getaway?.pets?.includes(pt.id))return false;return o&&o.home&&sameUnit(c,o)&&distM(o.home.lng,o.home.lat,c.home.lng,c.home.lat)<3&&(pt.kind!=="DOG"||!pt.walking)}),pids={};
+  var base=lvOf(0),homePets=state.pets.filter(function(pt){var o=state.people.filter(function(z){return z.id===pt.owner})[0];if(pt.walking||o?.tour?.animals?.includes(pt.id))return false;if(c.retreatKey)return atRetreat501(pt,c);if(o?.getaway?.pets?.includes(pt.id))return false;return o&&o.home&&sameUnit(c,o)&&distM(o.home.lng,o.home.lat,c.home.lng,c.home.lat)<3&&(pt.kind!=="DOG"||!pt.walking)}),pids={};
   homePets.forEach(function(pt){pids[pt.id]=1});
   Object.keys(U.pets).forEach(function(k){var pw=U.pets[k];if(pids[k]){pw.leaving=false;return}if(!pw.leaving){pw.leaving=true;pw.state="idle";pw.wait=0;pw.path=inWalkPath(base.plan,base.solid,inPetCell(pw),new Set([inDoorCell(U.layout)]),null)||[]}});
   homePets.forEach(function(pt){if(U.pets[pt.id])return;var dc=inDoorCell(U.layout),pw={pet:pt,x:(dc%HG.COLS)+0.5,y:Math.floor(dc/HG.COLS)+0.5,path:[],wait:Math.random()*3,state:"idle",leaving:false,phase:0};
@@ -3058,16 +3065,17 @@ function bxAct(a){
   if(a==="forget501"){delete state.trackDraft501;save();buildUI();return}
   if(BX.preview){
     if(a==="confirmRail"){
+      if(BX.preview.before!==JSON.stringify(railLines())){BX.preview=null;drawRail();BX.hint="Tracks changed. Preview again.";buildUI();return}
       BX.jundo.push(bxSnapshot());state.rail.lines=BX.preview.next;BX.preview=null;
       RAILSIG="";drawRail();save();BX.hint="Tracks updated.";buildUI();return;
     }
-    BX.preview=null;
+    BX.preview=null;drawRail();
     if(a==="cancelRail"){BX.hint="Preview cancelled.";buildUI();return}
   }
   if(a==="done"){bxCancelDraft();BUILD.on=false;bxReset();buildUI();drawRail();return}
   if(a.indexOf("k:")===0){bxCancelDraft();bxReset();BX.kind=a.slice(2);BX.hint=BX.kind==="bus"?"Buses: tap along a road to place stops. Each new stop joins the last one along the road. Then Finish line.":BX.kind==="ferry"?"Ferries: place piers with Pier on the shore, then use Route to tap from pier to pier (add points to go around land).":"Track: tap pins along a route, then Lay track.";buildUI();return}
   if(a.indexOf("m:")===0){BX.mode=a.slice(2);BX.pins=[];BX.sel=-1;BX.jfirst=null;BX.editLine=null;
-    BX.hint=BX.mode==="branch"?"Tap the track where your branch should start.":BX.mode==="join"?"Select the main line, then a branch with an end within 60 m.":BX.mode==="merge"?"Merge: tap one track you drew, then tap the other one. They become ONE line (stations from both), joined where their ends meet. Use this when two tracks are really one route.":BX.mode==="join"?"Join: tap on a track where another track runs beside it, and the other track moves onto it so both lines share the rails.":BHINT_TRAIN;buildUI();return}
+    BX.hint=BX.mode==="branch"?"Tap the track where your branch should start.":BX.mode==="join"?"Tap the middle of a short split to share rails, or choose a main line and a branch within 60 m.":BX.mode==="merge"?"Merge: tap one track you drew, then tap the other one. They become ONE line (stations from both), joined where their ends meet. Use this when two tracks are really one route.":BX.mode==="join"?"Join: tap on a track where another track runs beside it, and the other track moves onto it so both lines share the rails.":BHINT_TRAIN;buildUI();return}
   if(a.indexOf("b:")===0){if(BX.stops.length)bxCancelDraft();BX.bmode=a.slice(2);BX.hint=BX.bmode==="draw"?"Buses: tap along a road to place stops. Each new stop joins the last one along the road. Then Finish line.":BX.bmode==="edit"?"Tap right on a bus line to edit it.":"Tap a bus stop, or right on a line to erase it.";buildUI();return}
   if(a.indexOf("f:")===0){if(a.slice(2)!==BX.fmode){if(BX.orig||BX.pins.length)bxCancelDraft();BX.fmode=a.slice(2);BX.pins=[];BX.sel=-1;BX.hint={pier:"Tap the shore to place a pier.",route:"Tap a pier to start, add points over the water, and tap another pier to end. Then Finish route.",edit:"Tap right on a ferry route to pick it up and change it.",erase:"Tap a pier to erase it, or tap right on a route to erase the whole route."}[BX.fmode];buildUI()}return}
   if(a==="undo"){BX.pins.pop();BX.sel=-1;buildUI();return}
@@ -3139,6 +3147,35 @@ function bxEraseStation(q){
 }
 function bxSnapshot(){return JSON.parse(JSON.stringify(railLines()))}
 // Preview edits on copies. All stop indices remain attached to the same points.
+// Use the tapped alignment only between two common switches. Never move a station or a third branch.
+function previewSplit501(main,edge,tap){
+  const lines=railLines(),key=p=>p.join(","),index=new Map(main.pts.map((p,i)=>[key(p),i]));
+  if(index.size!==main.pts.length||bxSeg(tap,main.pts[edge],main.pts[edge+1]).d>25)return false;
+  const near=(a,b)=>a.every(p=>b.some((q,i)=>i&&bxSeg(p,b[i-1],q).d<=15));
+  for(const line of lines){
+    if(line===main)continue;
+    let prev=-1;
+    for(let j=0;j<line.pts.length;j++){
+      const end=index.get(key(line.pts[j]));if(end==null)continue;
+      const start=prev;prev=j;if(start<0||j-start>=100)continue;
+      const first=index.get(key(line.pts[start])),lo=Math.min(first,end),hi=Math.max(first,end);
+      if(edge<lo||edge>=hi||hi-lo>=100||line.stops.some(n=>n>start&&n<j))continue;
+      const keep=main.pts.slice(lo,hi+1),old=line.pts.slice(start,j+1);
+      if(first>end)keep.reverse();
+      if(JSON.stringify(keep)===JSON.stringify(old)||polyLen(keep).at(-1)>500||polyLen(old).at(-1)>500||!near(old,keep)||!near(keep,old))continue;
+      const removed=new Set(old.slice(1,-1).map(key));
+      if(lines.some(l=>l!==line&&l.pts.some(p=>removed.has(key(p)))))continue;
+      const next=bxSnapshot(),target=next[lines.indexOf(line)];
+      target.pts.splice(start,old.length,...keep);
+      if(new Set(target.pts.map(key)).size!==target.pts.length)continue;
+      target.stops=target.stops.map(n=>n>=j?n+keep.length-old.length:n);
+      BX.preview={next,path:keep,mode:"join",before:JSON.stringify(lines)};
+      BX.hint="Preview · Both services share the tapped rails between these switches. Confirm to save.";
+      drawRail();buildUI();return true
+    }
+  }
+  return false
+}
 function previewConnection(mode,base,branch){
   const lines=railLines(),next=bxSnapshot(),a=next[lines.indexOf(base)],b=next[lines.indexOf(branch)];
   const distance=(x,y)=>distM(x[0],x[1],y[0],y[1]);
@@ -3186,7 +3223,7 @@ function previewConnection(mode,base,branch){
     a.stops=[...new Set(a.stops.concat(b.stops.map(s=>s+offset)))].sort((x,y)=>x-y);
     next.splice(next.indexOf(b),1);path=a.pts;
   }
-  BX.preview={next,path,mode};
+  BX.preview={next,path,mode,before:JSON.stringify(lines)};drawRail();
   BX.hint="Preview · "+(mode==="merge"?"One line":"Two lines sharing a junction")+". Confirm to save, or cancel to keep both tracks unchanged.";
   buildUI();
 }
@@ -3241,6 +3278,7 @@ function buildTap(ll){
   if(m==="merge"||m==="join"){
     var hm=bxLineAt(ll,lines,26);
     if(!hm){BX.hint="Tap right on a track.";buildUI();return}
+    if(!BX.jfirst&&m==="join"&&previewSplit501(hm.l,hm.o.i,[ll.lng,ll.lat]))return;
     if(!BX.jfirst){BX.jfirst=hm.l;BX.hint=(m==="merge"?"Merge":"Join")+": now tap the other track.";buildUI();return}
     var A=BX.jfirst,B=hm.l;BX.jfirst=null;if(A===B){BX.hint="That's the same track. Tap a different one.";buildUI();return}
     return previewConnection(m,A,B);
@@ -5619,7 +5657,7 @@ var CI={
 function ageStage(a){return a<3?"Baby":a<5?"Toddler":a<13?"Child":a<18?"Teen":a<65?"Adult":"Senior"}
 function moodOf(p){return (p.hunger+p.energy+p.fun)/300}
 function moodLabel(m){return m>.8?["Happy","#4caf50"]:m>.6?["Content","#8bc34a"]:m>.4?["Okay","#ffc107"]:m>.2?["Stressed","#ff9800"]:["Miserable","#e53935"]}
-function bar(label,v,id){var w=Math.max(0,Math.min(100,v));return '<div class="need"><span>'+label+'</span><i><b id="nb-'+id+'" style="width:'+w+'%"></b></i><em id="nv-'+id+'">'+Math.round(w)+'%</em></div>'}
+function bar(label,v,id){var w=Math.max(0,Math.min(100,v));return '<div class="need"><span>'+label+'</span><i><b id="nb-'+id+'" style="width:'+w+'%"></b></i><em id="nv-'+id+'">'+Math.floor(w)+'%</em></div>'}
 function genderSym(g){return g==="Male"?"♂":g==="Female"?"♀":"⚧"}
 function twelve(m){var h=Math.floor(m/60)%24,mm=m%60,ap=h>=12?"PM":"AM";h=h%12;if(h===0)h=12;return h+":"+(mm<10?"0":"")+mm+" "+ap}
 function DU(mi){return SET.mi===false?Math.round(mi*1.609)+" km":Math.round(mi)+" miles"}
@@ -5660,7 +5698,7 @@ function renderCard(){
   var f=document.getElementById("cface");f.appendChild(faceCanvas(p.look,104));f.firstChild.style.cssText="width:52px;height:52px;border-radius:50%;border:2.5px solid #2f86d6;display:block";
   document.getElementById("cname").textContent=p.name+" "+genderSym(p.gender);
   document.getElementById("cx").onclick=function(){select(null)};
-  document.getElementById("cmin").onclick=function(){CT.min=!CT.min;renderCard()};
+  document.getElementById("cmin").onclick=function(){CT.min=!CT.min;renderCard();document.getElementById("cmin")?.focus({preventScroll:true})};
   if(window.LifeUI)LifeUI.card(p,tabs);
   updateCard();
 }
@@ -5783,7 +5821,7 @@ function updateCard(){
   var sub=document.getElementById("csub");if(!sub)return;
   sub.textContent=p.orient||"";
   document.getElementById("cst").textContent=statusText(p);
-  function set(id,v){var b=document.getElementById("nb-"+id),e=document.getElementById("nv-"+id);if(b){b.closest(".need")?.classList.toggle("low",v<22);b.style.width=Math.max(0,Math.min(100,v))+"%";e.textContent=Math.round(Math.max(0,Math.min(100,v)))+"%"}}
+  function set(id,v){var b=document.getElementById("nb-"+id),e=document.getElementById("nv-"+id);if(b){b.closest(".need")?.classList.toggle("low",v<22);b.style.width=Math.max(0,Math.min(100,v))+"%";e.textContent=Math.floor(Math.max(0,Math.min(100,v)))+"%"}}
   set("h",p.hunger);set("e",p.energy);set("f",p.fun);set("hl",p.health==null?100:p.health);set("social",p.social??80);set("wash",p.hygiene??90);
   var m=document.getElementById("cmood");if(m){var ml=moodLabel(moodOf(p));m.innerHTML='<span>Mood: '+ml[0]+'<span class="mood" style="background:'+ml[1]+'"></span></span>'+(p.traits||[]).map(function(k){var t=gi(TRAITS,k);return '<span class="ico-l" style="margin-left:6px">'+iconSvg(t[2],16)+t[1]+'</span>'}).join("")}
   var mo=document.getElementById("cmoney");if(mo)mo.textContent=money(p.money);
@@ -9174,7 +9212,7 @@ function svcCarUpdate(v,x,y,stopped=true){
 function vehRescale(){VEH.forEach(function(v){if(v.art){vehArtScale(v);return}if(v.car){var px=Math.round(32*SET.vs.emerg/100);v.im.style.width=v.im.style.height=px+"px";return}var pct=SET.vs[v.kind==="train"?"train":v.kind==="bus"?"bus":v.kind==="plane"?"plane":"emerg"];v.el.innerHTML=iconSvg(v.icon,Math.round(v.base*pct/100))})}
 function vehKill(f){VEH=VEH.filter(function(v){if(f(v)){v.m.remove();return false}return true})}
 function railGeo(){
-  var f=((state.rail&&state.rail.lines)||[]).map(function(l){return {type:"Feature",properties:{},geometry:{type:"LineString",coordinates:l.pts}}});
+  var f=(BX.preview?.next||railLines()).map(function(l){return {type:"Feature",properties:{},geometry:{type:"LineString",coordinates:l.pts}}});
   return {type:"FeatureCollection",features:f};
 }
 function drawRail(){
@@ -10836,5 +10874,5 @@ document.addEventListener("visibilitychange",function(){if(document.hidden)save(
 new MutationObserver(function(){var s=m.textContent;if(!s){m.style.display="none";return}
 if(typeof SET!=="undefined"&&SET.pop===false){m.style.display="none";return}
 m.style.display="block";clearTimeout(t);t=setTimeout(function(){m.style.display="none"},Math.min(12000,3500+s.length*45))}).observe(m,{childList:true,characterData:true,subtree:true});
-m.onclick=function(){m.style.display="none"}})();</script><script src="./nature501.js?rev=25"></script><script src="./transit501.js?rev=25"></script><script src="./school501.js?rev=25"></script><script src="./replay501.js?rev=25"></script><script src="./slots499.js?rev=25"></script>
+m.onclick=function(){m.style.display="none"}})();</script><script src="./nature501.js?rev=26"></script><script src="./transit501.js?rev=26"></script><script src="./school501.js?rev=26"></script><script src="./replay501.js?rev=26"></script><script src="./slots499.js?rev=26"></script>
 </body></html>

@@ -26,7 +26,7 @@ function settings(body,tab){
   body.prepend(el("h4","","Menu colors"),row);
  }
  if(tab==="Saves"){
-  body.prepend(el("small","","LifeSim · Beta 0.501 · Web revision 22"));
+  body.prepend(el("small","","LifeSim · Beta 0.501 · Web revision 26"));
   let row=el("div","life-row");
   btn(row,"Cloud saves & Android import",()=>{ $("setwrap").style.display="none";CloudMenu.open() });
   body.prepend(el("h4","","Sync & transfer"),row);
@@ -108,9 +108,20 @@ window.addEventListener("resize",closePop);
 function dropdown(owner,rows){
  if(pop?.owner===owner){closePop();return}
  closePop();pop=el("div","androidDrop");pop.owner=owner;owner.setAttribute("aria-expanded","true");
+ pop.setAttribute("role","group");pop.setAttribute("aria-label",owner.getAttribute("aria-label")||owner.textContent.replace("▾","").trim());
+ pop.onkeydown=e=>{
+  const items=Array.from(pop.children),idx=items.indexOf(document.activeElement);
+  const next={ArrowDown:(idx+1)%items.length,ArrowUp:(idx+items.length-1)%items.length,Home:0,End:items.length-1}[e.key];
+  if(Number.isInteger(next)){e.preventDefault();items[next].focus()}
+  else if(e.key==="Tab"&&((e.shiftKey&&idx===0)||(!e.shiftKey&&idx===items.length-1))){owner.focus();closePop()}
+ };
  document.body.append(pop);
  for(const [label,fn,on] of rows){
-  const item=btn(pop,label,()=>{closePop();fn()},on);if(label==="Delete")item.classList.add("danger");
+  const item=btn(pop,label,()=>{
+   const selector=owner.closest(".cardTiles")?(owner.classList.contains("section499")?".cardTiles .section499":".cardTiles button:last-child"):owner.id?"#"+owner.id:null;
+   closePop();fn();
+   if(document.activeElement===document.body)(owner.isConnected?owner:selector?document.querySelector(selector):null)?.focus({preventScroll:true})
+  },on);if(label==="Delete")item.classList.add("danger");
  }
  const r=owner.getBoundingClientRect(),h=pop.offsetHeight;
  pop.style.left=Math.max(6,Math.min(r.left,innerWidth-pop.offsetWidth-6))+"px";
@@ -229,7 +240,8 @@ function checkWatch(){
  if(watch.auto&&!dialog.open&&canEnter(watch.p)){inside(watch.p);watch.entered=!!(INU||HIV)}
 }
 function canEnter(p){
- return p.getaway?.phase==="stay"||state.people.some(q=>q.home&&distM(q.home.lng,q.home.lat,p.lng,p.lat)<25)||state.places.some(q=>distM(q.x,q.y,p.lng,p.lat)<45&&piHas(q))
+ if(p.resp||p.yard499||p.trip||p.getaway&&p.getaway.phase!=="stay")return false;
+ return (p.getaway&&state.retreats?.some(v=>stayingHere501(p,v)))||state.people.some(q=>q.home&&distM(q.home.lng,q.home.lat,p.lng,p.lat)<25)||state.places.some(q=>distM(q.x,q.y,p.lng,p.lat)<45&&piHas(q))
 }
 function card(p,tabs){
  closePop();
@@ -240,7 +252,7 @@ function card(p,tabs){
  if(CT.min)return;
  const tools=el("div","cardTiles");$("card").append(tools);
  const section=btn(tools,CT.tab+" ▾",()=>dropdown(section,tabs.map(t=>[t==="Explore"?"Explore · Pets, trips & more":t,()=>{CT.tab=t;renderCard()},t===CT.tab])));
- section.className="section499";
+ section.className="section499";section.setAttribute("aria-expanded","false");
  if(SET.palette==="Classic")btn(tools,"Phone",()=>phone(p,true)).className="link499";
  else{
   tile(tools,"Phone","phone",()=>phone(p,true),unreadFor(p));
@@ -254,11 +266,16 @@ function card(p,tabs){
   ["Open home",()=>openHomeDlg(p)],[p.fav?"Remove favorite":"Add favorite",()=>{p.fav=!p.fav;save();buildChips()}],
   [p.id===state.mainId?"Clear main character":"Make main character",()=>main(p)],
   ["Plan trip",()=>planTrip(p)],["Customize",()=>openCreate(p)],["Delete",()=>confirmDelete(p)]
- ]));action.className="link499";
+ ]));action.className="link499";action.setAttribute("aria-expanded","false");
  const handle=el("div","sizeHandle");handle.setAttribute("role","separator");handle.setAttribute("aria-label","Resize character details");handle.tabIndex=0;
  const b=el("div");b.id="cbody";$("card").append(handle,b);
  const preset=SET.panel||0,k="size488"+(Math.min(innerWidth,innerHeight)>=600?"tablet":"phone")+preset;
- function resize(height){b.style.maxHeight=Math.min(innerHeight*.6,Math.max(82,height))+"px"}
+ function resize(height){
+  const max=Math.max(82,Math.floor(innerHeight*.6)),value=Math.round(Math.min(max,Math.max(82,height)));
+  b.style.maxHeight=value+"px";
+  handle.setAttribute("aria-valuemin","82");handle.setAttribute("aria-valuemax",String(max));handle.setAttribute("aria-valuenow",String(value));
+  handle.setAttribute("aria-controls","cbody")
+ }
  resize(SET[k]||Math.min(640,Math.max(92,innerHeight*[.22,.29,.39,.54][preset])));
  let start;
  handle.onpointerdown=e=>{handle.setPointerCapture(e.pointerId);start=e.clientY+parseFloat(b.style.maxHeight)};
@@ -278,8 +295,18 @@ function extraSection(p,b){
    b.append(el("h4","",label));const row=el("div","life-row");b.append(row);
    for(const [name,fn] of items)btn(row,name,fn).className="ob";
   };
-  section("Home & hobbies",[["Grow & deliver",()=>farm(p)],["Night sky",()=>nightSky(p)],["Pets & Pawprints",()=>pawprints(p)],["Vacation homes",()=>retreats(p)],["Properties",()=>phone(p,false,"Homes")],["Music",()=>phone(p,false,"Music")],["Life",()=>phone(p,false,"Life")]]);
+  section("Home & hobbies",[["Grow & deliver",()=>farm(p)],["Night sky",()=>nightSky(p)],["Pets & Pawprints",()=>pawprints(p)],["Vacation homes",()=>retreats(p)],["Properties",()=>phone(p,false,"Homes")],["LifeSim FM",()=>apps(p).Radio()],["Neighborhood",()=>phone(p,false,"Town")],["Weekend Hunt",()=>weekend(p,()=>phone(p,false,"Homes"))],["Music",()=>phone(p,false,"Music")],["Life",()=>phone(p,false,"Life")]]);
   section("Travel & outings",[["Plan trip",()=>planTrip(p)],["Planner",()=>phone(p,false,"Planner")],["Transit",()=>phone(p,false,"Transit")]]);
+  const next=(state.vacs||[]).filter(v=>v.startAbs>=state.minutes&&(v.charId===p.id||v.party?.includes(p.id))).sort((a,b)=>a.startAbs-b.startAbs)[0];
+  if(next)b.append(el("p","","Next vacation · "+(next.dest||"Trip")+" · "+dateText(next.startAbs)+" · "+clockText(next.startAbs)));
+  const travel=p.getaway||p.tour;
+  if(travel){
+   const ids=new Set([p.id,...(travel.party||[])]),pets=new Set(travel.pets||travel.animals||[]);
+   for(const [aboard,label] of [[true,"Traveling pets"],[false,"Free home care"]]){
+    const names=state.pets.filter(q=>ids.has(q.owner)&&pets.has(q.id)===aboard).map(q=>q.name);
+    if(names.length)b.append(el("p","",label+" · "+names.join(", ")))
+   }
+  }
   section("Friends & family",[["Family",()=>familyDlg(p)],["Romance",()=>phone(p,false,"Romance")],["Messages",()=>inbox(p)]]);
  }else if(CT.tab==="Personality"){
   b.append(el("h4","","What makes "+p.name+" tick"));
@@ -317,7 +344,7 @@ function thought(p){
 function inside(p){
  close();
  const v=p.getaway&&state.retreats?.find(h=>h.id===p.getaway.id);
- if(v&&p.getaway.phase==="stay")return openHomeInside(house(p,v));
+ if(stayingHere501(p,v))return openHomeInside(house(p,v));
  const visitor=admitted(p);
  if(visitor){const host=state.people.find(q=>q.unitKey===visitor);if(host)return openHomeInside(host)}
  const resident=p.home&&distM(p.home.lng,p.home.lat,p.lng,p.lat)<25?p:state.people.find(q=>q.home&&distM(q.home.lng,q.home.lat,p.lng,p.lat)<25);
@@ -2111,7 +2138,7 @@ function apps(p){
    toggle.setAttribute("aria-pressed",String(on));
   }
  }
- function music(){
+ function music(openRadio=false){
   const b=screen("Music"),songs=p.tracks??=[];
   const draft=p.studio??={tempo:110,notes:[1,3,5,0,4,3,2,0],drums:[1,0,2,0,1,1,2,0]};
   const names=["Rest","C","D","E","F","G","A","B","C5"],hz=[0,262,294,330,349,392,440,494,523];
@@ -2127,6 +2154,7 @@ function apps(p){
    }
    return true
   }
+  if(openRadio===true)return radio(p,music,listen);
   btn(b,"LifeSim FM",()=>radio(p,music,listen));
   const title=el("input");title.placeholder="Track name";title.maxLength=42;title.value=draft.title||"";title.oninput=()=>draft.title=title.value;
   b.append(el("h3","","Studio"),title);
@@ -2153,7 +2181,7 @@ function apps(p){
   }
  }
 
- return {Music:music,Autonomy:autonomy,Contacts:()=>directory(),Calls:calls,Planner:planner,Romance:romance,Bank:bank,Order:order,Pets:pets,Homes:homes,Life:life,Feed:feed,Journal:()=>journal(),Gallery:()=>journal(true),Transit:transit,Town:townRecords};
+ return {Radio:()=>music(true),Music:music,Autonomy:autonomy,Contacts:()=>directory(),Calls:calls,Planner:planner,Romance:romance,Bank:bank,Order:order,Pets:pets,Homes:homes,Life:life,Feed:feed,Journal:()=>journal(),Gallery:()=>journal(true),Transit:transit,Town:townRecords};
 }
 function balance(p,label="Balance change"){
  const ledger=p.account??={last:p.money,entries:[]};

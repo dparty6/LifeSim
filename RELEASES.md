@@ -2,7 +2,11 @@
 
 Starting with Beta 0.500, plan each shared feature or fix for Android and web in the same release. Check both implementations and record any platform differences before publishing.
 
-## Beta 0.501 · Same Town, Same Day · Android build 501 and web revision 25
+## Beta 0.501 · Same Town, Same Day · Android build 501 and web revision 26
+
+- Choose Join and tap the middle of a short split to preview sharing the selected rails. Confirm or cancel before editing your map.
+- Character menus add keyboard navigation, matching need colors and shortcuts to LifeSim FM, Neighborhood and Weekend Hunt. Explore shows traveling pets and pets receiving home care.
+- Improved yard and builder controls with the on-screen keyboard. Vacation interiors now check each traveler's actual location.
 
 - Bus and train trips check departure times on arrival at the stop. One same-mode transfer is supported. A missed departure rolls forward and the rider pays once.
 - Solo car commands with plain stops resume from the driver's saved position. Roads are recalculated locally. Android can resume matching web track edits. Shared junctions and changed lines need review.
