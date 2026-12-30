@@ -26,7 +26,7 @@ function settings(body,tab){
   body.prepend(el("h4","","Menu colors"),row);
  }
  if(tab==="Saves"){
-  body.prepend(el("small","","LifeSim · Beta 0.501 · Web revision 20"));
+  body.prepend(el("small","","LifeSim · Beta 0.501 · Web revision 21"));
   let row=el("div","life-row");
   btn(row,"Cloud saves & Android import",()=>{ $("setwrap").style.display="none";CloudMenu.open() });
   body.prepend(el("h4","","Sync & transfer"),row);
@@ -2497,13 +2497,18 @@ function design(p,site,target,back,index=-1,level=0){
  btn(nav,draft?"Edit draft":"Start a draft",edit,true);
  if(draft){
   const fee=hbFree()?0:Math.ceil(Math.max(0,planValue(draft)-planValue(current)));
+  const tags=plan=>hbAllLevels(plan).flatMap(l=>l.furn.map(f=>f.item493).filter(Boolean)).sort();
+  const tracked=JSON.stringify(tags(current))===JSON.stringify(tags(draft));
+  const reviewed=JSON.stringify([homes[key],homes[dk]]);
   const ok=passable(draft);
+  if(!tracked)b.append(el("small","","Pack tracked furniture before replacing rooms."));
   if(!ok)b.append(el("small","","Keep a clear entrance and a route into each ground-floor room."));
   btn(nav,"Apply renovation · "+money(fee),()=>{
-   if(rentalActive(target)||!allowed()||!ok||p.money<fee||!homes[dk])return;
+   if(rentalActive(target)||!allowed()||!tracked||!ok||p.money<fee||!homes[dk])return;
+   if(reviewed!==JSON.stringify([homes[key],homes[dk]])){toast("The plan changed. Review it again.");revisit();return}
    if(!version("Before renovation"))return;p.money-=fee;
    write(key,homes[dk]);write(dk);save();design(p,site,target,back,0)
-  }).disabled=rentalActive(target)||!ok||p.money<fee||!allowed();
+  }).disabled=rentalActive(target)||!tracked||!ok||p.money<fee||!allowed();
   btn(nav,"Discard draft",()=>{write(dk);save();design(p,site,target,back)})
  }
  b.append(el("h3","","Then & Now"));
@@ -2542,11 +2547,12 @@ function design(p,site,target,back,index=-1,level=0){
      const shape=r=>roomRects(r).map(rect=>rect.join(",")).sort().join(" / ");
      if(!match||shape(match)!==shape(room))return toast("Choose rooms with matching floor outlines.");
      const prior=l.furn.filter(f=>hbFurnIn(room,f)),remove=dest.furn.filter(f=>hbFurnIn(match,f));
-     const stairs=items=>items.filter(f=>f.type.startsWith("stair")).map(f=>[f.type,f.x,f.y,f.rot||0].join(",")).sort().join("/");
+     const stairs=items=>items.filter(f=>f.type.startsWith("stair")).map(f=>[f.type,f.x,f.y,f.rot||0,f.sw||0,f.sh||0].join(",")).sort().join("/");
+     if([...prior,...remove].some(f=>f.item493))return toast("Pack tracked furniture before replacing this room.");
      if(stairs(prior)!==stairs(remove))return toast("The stair openings changed. Preview the complete floor plan instead.");
      dest.furn=dest.furn.filter(f=>f.type.startsWith("stair")||!remove.includes(f));
      for(const [k,[uid]] of dest.sleepers)if(remove.some(f=>f.uid===uid))dest.sleepers.delete(k);
-     for(const k of ["type","floor","color"])match[k]=room[k];
+     for(const k of ["type","floor","color","wall487"])match[k]=room[k];
      for(const f of prior)if(!f.type.startsWith("stair"))layAdd(dest,{...f,uid:0});
      Object.assign(data,hbToJson(dest));write(dk,result);save();design(p,site,target,back,-1,level)
     });

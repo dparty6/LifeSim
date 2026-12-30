@@ -420,6 +420,14 @@ await p.evaluate(()=>{
  if(!residents("Seaside").includes(a.id)||residents("Bay").includes(a.id))throw Error("membership");
  tag(a,39.2,"Bay");Life.phone(a,false,"Town");Life.phone(a,false,"Town");
  if(residents("Seaside").includes(a.id)||residents("Bay").filter(id=>id===a.id).length!==1)throw Error("move");
+ const newcomer={...b,id:918272,name:"River",home:null};
+ state.people.push(newcomer);
+ Life.phone(a,false,"Town");
+ if(residents("Bay").includes(newcomer.id))throw Error("unplaced resident");
+ tag(newcomer,39.6,"Harbor");Life.phone(a,false,"Town");
+ if(!residents("Harbor").includes(newcomer.id))throw Error("new home");
+ state.people=state.people.filter(q=>q!==newcomer);Life.phone(a,false,"Town");
+ if(residents("Harbor").includes(newcomer.id))throw Error("old membership");
  const t=Life.thread([a.id,b.id]);t.log=[{at:state.minutes,text:"Hello",by:b.id,react:{},seen:{}}];t.unread=[a.id];
  Life.chat(a,t);
  if(t.unread.includes(a.id)||!t.log[0].seen[a.id])throw Error("read mark");

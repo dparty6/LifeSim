@@ -22,24 +22,34 @@ const Replay501=(()=>{
   const t=Math.floor(state.minutes),slot=Math.floor(t/5);
   if(sample===slot&&owner===state.replay501)return;
   const data=log();sample=slot;if(!data.enabled)return;trim(data.rows,t);
-  const homes=new Map(),people=new Map();
+  const homes=new Map(),people=new Map(state.people.map(p=>[p.id,p])),walkers=new Map();
   function add(id,name,label,pos,why="",home=""){
    if(!Number.isFinite(pos?.lat)||!Number.isFinite(pos?.lng))return;
    const prev=last.get(id),lat=+pos.lat.toFixed(5),lon=+pos.lng.toFixed(5);
    label=String(label||"").slice(0,90);
-   if(prev&&Math.floor(prev[0]/1440)===Math.floor(t/1440)&&prev[3]===label&&(t-prev[0]<30||Math.abs(prev[4]-lat)+Math.abs(prev[5]-lon)<.001))return;
+   if(prev&&Math.floor(prev[0]/1440)===Math.floor(t/1440)&&prev[3]===label&&prev[6]===String(why||"").slice(0,80)&&prev[7]===home&&(t-prev[0]<30||Math.abs(prev[4]-lat)+Math.abs(prev[5]-lon)<.001))return;
    const row=[t,id,String(name).slice(0,48),label,lat,lon,String(why||"").slice(0,80),home];
    data.rows.push(row);total+=size(row);last.set(id,row)
   }
   for(const p of state.people){
    const home=p.home?Math.trunc(p.home.lat*20000)+","+Math.trunc(p.home.lng*20000):"";
-   homes.set(p.id,home);people.set(p.id,p);
-   add("p"+p.id,p.name,piAct(p),p,"",home)
+   homes.set(p.id,home);
+   const run=p.run499,driver=people.get(p.getaway?.driver501);
+   if(run?.pet!=null&&(!run.dogJob||run.index>0&&run.index<run.stops.length))walkers.set(run.pet,p);
+   const why=p.getaway?.waiting501?(p.routeWhy||"No connected road available"):
+    p.tour?.gt?.delay501>0&&p.tour.gt.fs>state.minutes?"Flight delayed by "+p.tour.gt.delay501+" minutes":
+    run?.retry501>Date.now()?"Waiting for a connected road":
+    driver&&driver!==p&&driver.getaway?.id===p.getaway.id&&driver.getaway.phase===p.getaway.phase&&p.getaway.phase!=="stay"?"Riding with "+driver.name:
+    run?.name?"Activity · "+run.name:p.tour?.dest?"Trip · "+p.tour.dest:
+    p.asleep?"Resting at home":p.phase==="work"?(isRemote(p.job)?"Remote shift":"Work or class"):
+    p.phase==="commute"?"Travel · "+(p.mode||"commute"):p.phase==="home"?"At home":"";
+   add("p"+p.id,p.name,piAct(p),p,why,home)
   }
   for(const pet of state.pets||[]){
    const p=people.get(pet.owner);if(!p)continue;
-   const away=pet.walking||p.tour?.animals?.includes(pet.id)||p.getaway?.pets?.includes(pet.id)||p.run499?.animal===pet.name;
-   add("a"+pet.id,pet.name,away?"With "+p.name:"At home",away?p:p.home,away?piAct(p):"",homes.get(p.id))
+   const onTrip=p.tour?.animals?.includes(pet.id)||(p.getaway?.pets?.includes(pet.id)&&state.minutes>=(p.getaway.start??0));
+   const lead=walkers.get(pet.id)||(onTrip?p:null);
+   add("a"+pet.id,pet.name,lead?"With "+lead.name:"At home",lead||p.home,lead?piAct(lead):"",homes.get(p.id))
   }
   if(slot%3===0){
 
@@ -47,7 +57,7 @@ const Replay501=(()=>{
     if(v.kind!=="bus"||v.icon!=="bus"||!v.line?.number||!v.line?.pts?.length||!v.cum?.length||!Number.isFinite(v.d))continue;
     const name=String(v.line.name||"Bus").slice(0,48),n=v.line.number;
     const [lng,lat]=polyAt(v.line.pts,v.cum,v.d);
-    add("b"+name+"@"+String(v.line.origin??"").slice(0,48)+"/"+n,name+" #"+n,"Bus service",{lat,lng})
+    add("b"+name+"@"+String(v.line.origin??"").slice(0,48)+"/"+n,name+" #"+n,"Bus service",{lat,lng},"Route · "+name)
    }
   }
   trim(data.rows,t)
@@ -93,7 +103,7 @@ const Replay501=(()=>{
     for(const q of new Map(past.map(q=>[q[1],q])).values())dot(q,"#b4cbd2",5);
     for(const q of trail)dot(q,"#68d9cf",6);
     dot(r,"white",16);dot(r,"#118783",10);
-    canvas.setAttribute("aria-label",caption(r)+" · "+trail.length+" recorded positions");title.textContent=caption(r);reason.textContent=r[6];slider.setAttribute("aria-valuetext",title.textContent);
+    canvas.setAttribute("aria-label",caption(r)+" · "+trail.length+" recorded positions");title.textContent=caption(r);reason.textContent=r[6]===r[3]?'':r[6];slider.setAttribute("aria-valuetext",title.textContent);
     links.replaceChildren();
     for(let i=Math.max(idx-2,0);i<=Math.min(selected.length-1,idx+4);i++)button(links,caption(selected[i]),()=>{idx=i;slider.value=i;draw()},idx===i)
    }
