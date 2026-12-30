@@ -68,6 +68,73 @@ const Transit501=(()=>{
    Object.assign(v,{sched,source501:l,cum,d:0,dir:1,wait:0,unit501:k});VEH.push(v)
   }
  }
+ // Search actual platform times, including a change to a second line.
+ function journey(kind,from,to,now,services=VEH){
+  if(from==null||to==null||from===to)return null;
+  const routes=services.filter(v=>v.sched&&v.unit501===0&&v.icon===kind).map(v=>{
+   const l=v.source501;
+   const ids=v.line.stops.map((j,i)=>kind==="bus"?l.stops[i]?.id:
+    state.places.find(p=>p.type==="TRAIN_STATION"&&distM(p.x,p.y,...l.pts[j])<35)?.id);
+   return {v,ids}
+  });
+  const frontier=new Map([[from,{at:now,legs:[]}]]);
+  let best=null;
+  for(let pass=0;pass<2;pass++){
+   const prior=new Map(frontier);
+   for(const {v,ids} of routes)ids.forEach((id,i)=>{
+    const entry=prior.get(id);
+    if(!entry||entry.legs.length!==pass)return;
+    for(let dir of [-1,1]){
+     const dep=v.sched.next(i,dir>0,entry.at);
+     if(!Number.isFinite(dep))continue;
+     for(let j=i+dir;j>=0&&j<ids.length;j+=dir){
+      const end=ids[j],at=dep+v.sched.ride(i,j);
+      if(end==null||!Number.isFinite(at)||at<=dep||at>=(frontier.get(end)?.at??Infinity))continue;
+      const item={at,legs:[...entry.legs,{v,i,j,dep,at}]};
+      frontier.set(end,item);if(end===to)best=item
+     }
+    }
+   })
+  }
+  if(!best)return null;
+  return best.legs.map(({v,i,j,dep,at})=>{
+   const a=v.line.stops[i],b=v.line.stops[j],pts=v.line.pts.slice(Math.min(a,b),Math.max(a,b)+1);
+   if(a>b)pts.reverse();
+   const stages=[];
+   for(let k=i,dir=Math.sign(j-i);k!==j;k+=dir){
+    const start=k===i?0:v.sched.ride(i,k);
+    const end=v.sched.ride(i,k+dir);
+    const run=v.sched.ride(k,k+dir);
+    const meters=s=>Math.abs(v.cum[v.line.stops[s]]-v.cum[a]);
+    stages.push({start:Math.max(start,end-run),end,a:meters(k),b:meters(k+dir)})
+   }
+   return {name:v.line.name,dep,at,pts,cum:polyLen(pts),stages}
+  })
+ }
+ function advance(p,dt){
+  const t=p.trip,r=t.service501,now=state.minutes;
+  p.phase="TRAVEL";
+  if(!r.legs){
+   if(distM(p.lng,p.lat,r.x,r.y)>3){
+    const mode=p.mode;p.mode="Walk";
+    try{if(!walkTo(p,dt,r.x,r.y,"station501"+r.from)){r.status=routeWait501.get(p)===now?"Waiting for a road to the stop":"Walking to "+r.stop;return true}}
+    finally{p.mode=mode}
+   }
+   // The actual arrival can be later than the estimate shown at booking.
+   const legs=journey(r.kind,r.from,r.to,now);
+   if(!legs||p.money<r.fare){p.trip=null;p.route=null;toast(!legs?"No connecting service":"Cannot afford the fare");return true}
+   p.money-=r.fare;r.legs=legs;t.until=legs.at(-1).at;p.route=null
+  }
+  if(now>=t.until)return false;
+  const leg=r.legs.find(l=>l.at>now);
+  if(!leg)return false;
+  r.status=now<leg.dep?(leg===r.legs[0]?"Waiting for ":"Changing to ")+leg.name+" · "+clockText(leg.dep):"Riding "+leg.name;
+  const elapsed=now-leg.dep,seg=leg.stages.find(s=>s.end>=elapsed)||leg.stages.at(-1);
+  const f=Math.max(0,Math.min(1,(elapsed-seg.start)/Math.max(.00001,seg.end-seg.start)));
+  const d=seg.a+(seg.b-seg.a)*(f*f*(3-2*f)*.55+.45*f);
+  [p.lng,p.lat]=polyAt(leg.pts,leg.cum,d);
+  return true
+ }
  function board(){
   const routes=VEH.filter(v=>v.sched&&v.unit501===0),now=state.minutes;
   const body=Life.page("Departures",()=>{Life.close();renderSettings()});
@@ -117,5 +184,5 @@ const Transit501=(()=>{
   }
   Life.btn(body,"Refresh times",board)
  }
- return {clock,build,board}
+ return {clock,build,board,journey,advance}
 })();

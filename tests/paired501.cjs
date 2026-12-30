@@ -45,6 +45,41 @@ const output=await p.evaluate(()=>{
 assert.equal(output.length,clocks.length);
 for(let i=0;i<output.length;i++)assert.equal(output[i],clocks[i],"clock mismatch "+i);
 console.log("51840 vehicle states and 4320 departures including missed service PASS");
+await p.evaluate(()=>{
+ const old=VEH,minutes=state.minutes;
+ try{
+  VEH=[];
+  const line=(a,b,x,offset)=>{
+   const pts=[[x,40],[x+.01,40]],cum=polyLen(pts);
+   VEH.push({unit501:0,icon:"bus",line:{pts,stops:[0,1],name:a+b},source501:{stops:[{id:a},{id:b}]},cum,
+    sched:Transit501.clock(cum,cum[1],"bus",{direction:1,dwell:offset},1)})
+  };
+  line("a","b",-75,.5);line("b","c",-74.99,1);
+  const route=t=>Transit501.journey("bus","a","c",t);
+  const first=route(100),late=route(first[0].dep+.1);
+  if(first.length!==2||late[0].dep<=first[0].dep||late[1].dep<late[0].at||Transit501.journey("bus","c","a",100))throw Error("connection timing");
+  let rider={money:12,lat:40,lng:-75,trip:{service501:{kind:"bus",from:"a",to:"c",fare:3,x:-75,y:40}}};
+  state.minutes=first[0].dep+.1;
+  Transit501.advance(rider,1);
+  rider=JSON.parse(JSON.stringify(rider));
+  state.minutes=late[0].at;
+  Transit501.advance(rider,1);
+  if(Math.abs(rider.lng+74.99)>1e-7||!rider.trip.service501.status.includes("Changing"))throw Error("wrong transfer");
+  state.minutes=(late[1].dep+late[1].at)/2;
+  Transit501.advance(rider,1);
+  if(Math.abs(rider.lng+74.985)>1e-7||rider.money!==9)throw Error("boarding");
+  state.minutes=late[1].at;
+  if(Transit501.advance(rider,1))throw Error("arrival")
+ }finally{VEH=old;state.minutes=minutes}
+});
+console.log("Late boarding, saved passenger, transfer and single fare PASS");
+await p.evaluate(()=>{
+ const p={lat:0,lng:0},site={lng:0,lat:30/MPD_Y};
+ const flags=[true,false,false,false,false,true],sites={deer:site,road:{}};
+ if(Nature501.activeSite(flags,sites,3)!==site||Nature501.activeSite(flags,sites,15)!==sites.road||Nature501.activeSite(flags,sites,6))throw Error("crossing times");
+ if(Math.abs(Nature501.limit(p,0,.001,80,site)-17)>.01||Nature501.limit(p,0,-.001,80,site)!==80||Nature501.limit(p,.001,0,80,site)!==80)throw Error("yield direction")
+});
+console.log("Deer, crosswalk timing and road approach PASS");
 const timing=JSON.parse(execFileSync(CONVERT_JAVA,['-ea','-cp',CONVERT_CP,'School501']));
 assert.deepEqual(await p.evaluate(()=>{
  const c=School501.clock([.25,.25,.75],23),out=[];
@@ -198,6 +233,30 @@ holiday.people.forEach((q,i)=>{
  q.getaway={id:"cottage20",name:"Sunrise",phase:"out",days:2,party:[1,2,3],pets:[71]};
 });
 const copyTown=async data=>p.evaluate(env=>CloudMenu.convert(env),convert501(data));
+{
+ let a=structuredClone(fixture);delete a.disp;
+ Object.assign(a.people[0],{mode:"Car",lng:-75.02,homeTask:{name:"Go home"}});
+ a=await copyTown(a);
+ assert.equal(a.people[0].driveQueue501[0].name,"Go home");
+ a.people[0].driveQueue501.unshift({name:"Stop",mode:"CAR",lat:40,lon:-75.01,duration:15});
+ a=await copyTown(a);
+ a=await p.evaluate(t=>{
+  const old=state,route=routeXY,node=nodeAt,speed=spd,step=stepSig;
+  try{
+   state=t;const driver=t.people[0];
+   routeXY=()=>[1];nodeAt=()=>({x:-75.01,y:40});spd=()=>100;
+   stepSig=(p,x,y,left)=>{p.lng=(x+p.lng)/2;return -1};
+   LifeUI.move(driver,1);
+   driver.route=null;
+   return t
+  }finally{state=old;routeXY=route;nodeAt=node;spd=speed;stepSig=step}
+ },a);
+ a=await copyTown(a);
+ assert(Math.abs(a.people[0].lng+75.015)<1e-8);
+ assert.equal(a.people[0].id,1);
+ assert.deepEqual(a.people[0].driveQueue501.map(j=>[j.lon,j.name]),[[-75.01,"Stop"],[-75,"Go home"]]);
+ console.log("Private car driver, position, destination and next stop PASS")
+}
 for(const stage of [1,3]){
  let data=structuredClone(fixture);
  const call=data.disp.calls[0],r=call.resp[0];
@@ -361,6 +420,62 @@ console.log("Return flight clock and door-to-door airport transfer PASS");
 let staying=await p.evaluate(env=>CloudMenu.convert(env),convert501(trip));
 for(const person of staying.people){
  assert.deepEqual(person.tour.party,[1,2]);assert.equal(person.tour.stage,"stay");assert.deepEqual(person.tour.animals,[71]);
+}
+const probe=process.env.PROBE501;
+if(probe){
+ function native(env,label){
+  const file=path.join(probe,label+".json");
+  fs.writeFileSync(file,JSON.stringify(env));
+  execFileSync(CONVERT_JAVA,["@args","Persist501",file,label+"-"],{cwd:probe});
+  return [0,1,2].map(i=>JSON.parse(fs.readFileSync(path.join(probe,label+"-"+i+".json"))))
+ }
+ const check=(town,t)=>{
+  assert.equal(town.minutes,t);
+  assert.deepEqual(town.people.map(c=>[c.id,c.money,c.lng,c.lat,c.tour?.stage,c.tour?.party,c.tour?.animals]),
+   [[1,432,-75.01,40.01,"stay",[1,2],[71]],[2,100,-75.01,40.01,"stay",[1,2],[71]]])
+ };
+ const wide=structuredClone(fixture);
+ wide.people[0].id=wide.mainId=5000000123;
+ wide.pets[0].id=6000000045;wide.pets[0].owner=wide.mainId;
+ wide.disp.calls[0].id=7000000067;wide.disp.calls[0].resp[0].pid=wide.mainId;
+ wide.threads=[];wide.cal=[];wide.vacs=[];
+ const env=convert501(wide),saved=JSON.parse(env.state);
+ assert.equal(saved.shared501,1);
+ const [wideSave]=native(env,"ids");
+ const recovered=await p.evaluate(e=>CloudMenu.convert(e),wideSave);
+ assert.equal(recovered.people[0].origin501,"5000000123");
+ assert.equal(recovered.pets[0].paw.origin501,"6000000045");
+ assert.equal(recovered.importCalls[0].origin501,"7000000067");
+ assert.equal(recovered.importCalls[0].resp[0].pid,recovered.people[0].id);
+ assert.equal(recovered.pets[0].owner,recovered.people[0].id);
+ const driving=structuredClone(fixture);delete driving.disp;
+ driving.people[0].driveQueue501=[{name:"Stop",mode:"CAR",lon:-75.004,lat:40.002,duration:15},{name:"Go home",mode:"CAR",lon:-75,lat:40,duration:0}];
+ const [driveReload]=native(convert501(driving),"drive");
+ const driver=(await p.evaluate(e=>CloudMenu.convert(e),driveReload)).people[0];
+ assert.deepEqual(driver.driveQueue501,driving.people[0].driveQueue501);
+ assert.equal(driver.lng,driving.people[0].lng);
+ console.log("Stable large IDs, crew, owner references and native private car reload PASS");
+ const initial=structuredClone(trip);
+ for(const c of initial.people){c.lat=40.01;c.lng=-75.01}
+ const browserHop=(data,advance)=>p.evaluate(async ({data,advance})=>{
+  const old=state;
+  try{
+   const town=data.app?CloudMenu.convert(data):data;
+   state=town;
+   if(advance)for(let m=0;m<60;m++){town.minutes++;for(const c of town.people)tourStep(c)}
+   TownSlots.write(JSON.stringify(town));await TownSlots.flush();
+   return JSON.parse(localStorage.getItem(TownSlots.key(TownSlots.active)))
+  }finally{state=old}
+ },{data,advance});
+ const first=await browserHop(initial,false);
+ check(first,1600);
+ const [start,mid,end]=native(convert501(first),"web-first");
+ for(const [env,t] of [[start,1600],[mid,1660],[end,1660]])check(await browserHop(env,false),t);
+ const second=await browserHop(start,true);
+ check(second,1660);
+ const [back]=native(convert501(second),"native-first");
+ check(await browserHop(back,false),1660);
+ console.log("Native World and Storage plus browser slot, both directions and one hour PASS")
 }
 const hour=await p.evaluate(town=>{
  state.speed=0;state.minutes=town.minutes+60;

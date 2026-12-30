@@ -10,6 +10,7 @@ const CloudMenu=(()=>{
  function convert(o){
   if(!o||o.app!=="lifesim")throw Error("Select a LifeSim backup.");
   const a=decode(o.state);
+  if(a?.shared501!=null&&a.shared501!==1)throw Error("Unsupported shared save version. Update LifeSim before importing.");
   if(o.web===1){
    if(!a||!Array.isArray(a.people)||!Number.isFinite(a.minutes)||a.people.some(p=>!p||!point(p.lat,p.lng)))throw Error("Invalid web town.");
    delete a.syncId500;return a;
@@ -43,6 +44,12 @@ const CloudMenu=(()=>{
     mode:MODES.find(m=>m.toUpperCase()===c.mode)||"Walk",traits:String(c.traits||"").split(",").filter(k=>TRAITS.some(t=>t[0]===k)),coffee:!!c.coffee};
    const pos=c.here501||c.tourPos494||c.connected473?.livePos;
    if(pos&&point(pos.lat,pos.lon))Object.assign(p,point(pos.lat,pos.lon));
+   const commands=c.connected473?.commands;
+   if(Array.isArray(commands)&&commands.length&&commands.length<=12&&commands.every(j=>
+     j?.mode==="CAR"&&typeof j.name==="string"&&point(j.lat,j.lon)&&Number.isFinite(j.duration)&&
+     Object.keys(j).every(k=>["name","lat","lon","mode","duration","until"].includes(k)))){
+    p.driveQueue501=commands.map(j=>({...j}))
+   }
    p.xp=Object.fromEntries("COOKING FITNESS MUSIC READING GARDENING ART VIDEOGAMES CYCLING RUNNING BAKING FISHING WRITING PHOTOGRAPHY CRAFTS".split(" ").map((k,i)=>[k,Math.max(0,num(+String(c.xp||"").split(",")[i]))]));
    p.items=Array.isArray(c.items501)?c.items501.filter(v=>typeof v==="string"):String(c.items||"").split(",").filter(Boolean);
    if(Array.isArray(c.connected473?.album485))p.travelPhotos=c.connected473.album485.slice(-36).reverse().filter(photo=>Array.isArray(photo?.faces)).map(photo=>{

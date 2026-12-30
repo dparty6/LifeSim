@@ -195,6 +195,7 @@ function quick(p,key="Quick",edit=false){
  const extra=pins.filter(x=>!options.includes(x));
  if(extra.length)b.append(el("strong","","Pinned"));
  for(const name of extra)btn(b,name,()=>doAction(p,name));
+ if(p.driveQueue501?.length)btn(b,"Cancel drive · "+p.driveQueue501[0].name,()=>{delete p.driveQueue501;p.route=null;save();quick(p,key)});
  if(p.homeTask)btn(b,"Cancel · "+p.homeTask.name,()=>{delete p.homeTask;p.route=null;save();quick(p,key)});
  btn(b,"Edit pins",()=>quick(p,key,true));
 }
@@ -329,7 +330,7 @@ function inside(p){
 function task(p,name){
  if(!p.home||p.yard499||p.run499||p.trip||p.tour||p.resp||p.getaway||p.stay)return toast("A home and a free character are needed.");
  if(name==="Eat"&&!(p.meals>0)&&p.money<5)return toast("A meal costs $5.");
- p.homeTask={name};p.route=null;save();toast("Heading home · "+name);
+ delete p.driveQueue501;p.homeTask={name};p.route=null;save();toast("Heading home · "+name);
 }
 function move(p,dt){
  if(p.yard499){
@@ -342,6 +343,24 @@ function move(p,dt){
   delete p.yard499
  }
  if(p.run499)return progressRun(p,dt);
+ if(p.driveQueue501?.length&&!p.trip&&!p.tour&&!p.getaway&&!p.stay){
+  const q=p.driveQueue501,j=q[0];
+  if(j.until==null){
+   const mode=p.mode;p.mode="Car";
+   try{if(!walkTo(p,dt,j.lon,j.lat,"drive501:"+j.lon+","+j.lat))return true}
+   finally{p.mode=mode}
+   j.until=state.minutes+j.duration;p.route=null;
+  }
+  if(state.minutes>=j.until){
+   q.shift();
+   if(!q.length){
+    if(homeDist(p)>15)q.push({mode:"CAR",name:"Return home",lat:p.home.lat,lon:p.home.lng,duration:0});
+    else delete p.driveQueue501
+   }
+   save()
+  }
+  return true
+ }
  if(p.getaway){
   const g=p.getaway,driver=g.driver501!=null?personById(g.driver501):null;
   if(driver&&driver!==p&&driver.getaway?.id===g.id&&driver.getaway.phase===g.phase){
@@ -379,6 +398,11 @@ function move(p,dt){
  return true;
 }
 function status(p){
+ if(p.driveQueue501?.length&&!p.trip&&!p.tour&&!p.getaway&&!p.stay&&!p.run499){
+  const job=p.driveQueue501[0];
+  return routeWait501.get(p)===state.minutes?"Waiting for a connected road":job.until!=null?job.name:"Driving · "+job.name
+ }
+ if(p.trip?.service501)return p.trip.service501.status;
  if(p.tour?.leg?.retry501>state.minutes||p.resp?.r?.retry501>state.minutes)return "Waiting for a road connection";
  if(p.resp?.r?.transfer){const t=p.resp.r.transfer;return (t.until==null?"Taking a patient to ":"At ")+(placeById(t.hospital)?.name||"the hospital")}
  if(p.tour?.party){

@@ -317,7 +317,7 @@ function importCivic(o,a,town,decode,point,num){
   if(!point(c.lat,c.lng)||!Object.hasOwn(DK,c.kind)||c.state>=2&&!c.crew?.some(r=>r.stage===3)||DK[c.kind].em===false)continue;
   const id=Number.isSafeInteger(c.id)&&c.id>0&&c.id<=100000000&&!callIds.has(c.id)?c.id:town.disp.nid++;
   callIds.add(id);town.disp.nid=Math.max(town.disp.nid,id+1);
-  town.importCalls.push({id,kind:c.kind,x:c.lng,y:c.lat,start:num(c.t,town.minutes),state:0,stage:Math.max(0,Math.min(Math.floor(num(c.stage)),DK[c.kind].st.length-1)),work:Math.max(0,num(c.work)),resp:[],firstArrival:-1,aid:{}});
+  town.importCalls.push({id,origin501:String(c.origin501??c.id??id),kind:c.kind,x:c.lng,y:c.lat,start:num(c.t,town.minutes),state:0,stage:Math.max(0,Math.min(Math.floor(num(c.stage)),DK[c.kind].st.length-1)),work:Math.max(0,num(c.work)),resp:[],firstArrival:-1,aid:{}});
   restoreCrew(town.importCalls.at(-1),c,town,point,num,assigned);
   if(c.state>=2)Object.assign(town.importCalls.at(-1),{state:2,endAt:town.minutes})
  }
