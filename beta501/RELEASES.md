@@ -2,15 +2,17 @@
 
 Starting with Beta 0.500, plan each shared feature or fix for Android and web in the same release. Check both implementations and record any platform differences before publishing.
 
-## Beta 0.501 · Same Town, Same Day · Android build 501 and web revision 21
+## Beta 0.501 · Same Town, Same Day · Android build 501 and web revision 22
 
+- School buses use nearby road connections for scheduled school visits. Check Actions for pickup times or opt out. Siblings share a stop. Service pauses on holidays, snow days and weekends.
+- Long trips wait for a road connection. Pet care records carry between devices, including water and vacation care.
 - Room previews support matching irregular outlines and stair openings across floors. Tracked pieces need to be packed before replacement. Floor notes, paint and furniture IDs carry across imports.
 - Weekly routines now handle empty days and overnight sleep like Android. A custom day still takes priority.
 - Replay follows the walker who collected a dog and shows recorded activity details. Cloud previews carry more travel and dispatch information.
 - Owner trips keep nearby household passengers together. Guests from another home make their own way. Missing road connections can put a drive on hold.
 - Transfers keep separate same-minute messages, read receipts, album subjects and recent hospital discharges. Plan history retains up to 12 versions within 256 KiB.
 - Updated menu contrast, keyboard controls and explanations of offline texting options.
-- Calendar → Replay opens While You Were Away. Browse snapshots of today or yesterday, pick a resident, family, household, pet or bus, and scrub through the recorded moments. The map is a relative position diagram. The simulation keeps its current speed. Pause first to freeze live time.
+- Calendar → Replay opens While You Were Away. Browse snapshots of today or yesterday, pick a resident, family, household, pet or bus, and scrub through the recorded moments. Neighborhood uses already loaded roads. Full trail fits the recorded positions without downloading tiles. The simulation keeps its current speed. Pause first to freeze live time.
 - Family follows the main character and direct family relationships across homes. Household follows the shared home. Ferries are excluded from the bus list.
 - In Trains → Track, choose Save draft & exit. Resume new track pins on either platform after importing a copy. Finish edits to existing web lines on the web. Keep the original town until you have checked the copy.
 - Recording starts with this version. The newest observations share a 256 KB budget with a maximum of 2,500 rows. Busy towns can fill that before yesterday ends. Stop & clear erases the local history. Previous backups may still contain it.

@@ -50,6 +50,7 @@ const CloudMenu=(()=>{
     return {id:photo.id,at:num(photo.t),label:String(photo.caption||"Group photo"),place:String(photo.place501||""),faces:photo.faces.slice(0,24).map((look,i)=>({name:String(names[i]||"Guest"),look:androidLook(look)}))}
    });
    p.familyIds=Array.isArray(c.connected473?.familyChatIds)?c.connected473.familyChatIds.filter(id=>id!==c.id):[];
+   p.schoolBus501=c.connected473?.bus!==false;
    p.garage501=Array.isArray(c.connected473?.garage)?c.connected473.garage:[];
    for(const k of ["carModel","shift","hobby","partJob","partBiz","partShift","trainLevel","trainUntil","goal","goalDone"])if(c[k]!=null)p[k]=c[k];
    if(c.carOwner>=0)p.carOwner=c.carOwner;
@@ -82,7 +83,7 @@ const CloudMenu=(()=>{
    if(q.type==="HOTEL")Object.assign(z,{rate:num(q.rt,90),rateSum:num(q.rs),rateN:num(q.rn),dirty:num(q.dy),reviews:String(q.rv||"")});
   }
   for(const q of a.pets||[])if(ids.has(q.owner)&&PETKINDS.some(k=>k[0]===q.kind))
-   pets.push({id:q.id,paw:q.paw491||{},owner:q.owner,name:String(q.name),kind:q.kind,hunger:num(q.hunger,.9),happy:num(q.happy,.8),born:num(q.born)});
+   pets.push({id:q.id,care501:a.district475?.animals?.[q.id]||{},paw:q.paw491||{},owner:q.owner,name:String(q.name),kind:q.kind,hunger:num(q.hunger,.9),happy:num(q.happy,.8),born:num(q.born)});
   for(const r of a.relations||[])if(ids.has(r.a)&&ids.has(r.b)){
    const k=r.married?"SPOUSE":r.kind;
    rels.push({a:r.a,b:r.b,k:RELK.some(row=>row[0]===k)?k:"RELATIVE",bond:num(r.bond,50)});
@@ -130,7 +131,7 @@ const CloudMenu=(()=>{
  async function playCopy(town,n){
   if(!n||localStorage.getItem(slotKey(n)))throw Error("No empty slot available. Your current town has been kept.");
   town.set={palette:SET.palette,theme:SET.theme,h24:SET.h24,...town.set};
-  save();await TownSlots.flush();
+  TownSlots.write(saveSnapshot());await TownSlots.flush();
   await TownSlots.install(n,JSON.stringify(town));
   localStorage.setItem("lifesim-preview501-slot",String(n));
   try{sessionStorage.setItem("loadedCopy",String(n))}catch{}
@@ -221,7 +222,11 @@ const CloudMenu=(()=>{
     [Math.max(0,calls.length-town.importCalls.length),"calls omitted or already closed"],
     [town.importCalls.filter(c=>!c.resp?.length).length,"calls awaiting dispatch"],
     [town.importCalls.reduce((n,c)=>n+c.resp.filter(r=>r.rigId<0).length,0),"responders without a matched vehicle"],
-    [Math.max(0,residents.length-town.people.length),"residents omitted"]
+    [Math.max(0,residents.length-town.people.length),"residents omitted"],
+    [Math.max(0,(source.pets||[]).length-town.pets.length),"pets without a matched owner"],
+    [Math.max(0,(source.district475?.buildings492||[]).reduce((n,b)=>n+(b.units?.length||0),0)-town.blocks492.reduce((n,b)=>n+b.units.length,0)),"apartments without valid building data"],
+    [residents.filter(c=>c.tour?.rent||c.tour?.car).length,"rental vehicles to check"],
+    [residents.filter(c=>c.connected473?.bus!==false&&c.age>=5&&c.age<=17&&c.schedule?.some(s=>s.kind==="VISIT")).length,"student routes to recalculate on local roads"]
    ].filter(([n])=>n>0);
    if(warnings.length){
     body.append(el("h3","","Review before importing"));
