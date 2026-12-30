@@ -25,6 +25,26 @@ function convert501(town){
  execFileSync(CONVERT_JAVA,['-cp',CONVERT_CP,'Test500',src,dst]);
  return JSON.parse(fs.readFileSync(dst,'utf8'))
 }
+const clocks=JSON.parse(execFileSync(CONVERT_JAVA,['-cp',CONVERT_CP,'ClockCheck501'],{maxBuffer:2000000}));
+const output=await p.evaluate(()=>{
+ const result=[];
+ for(const kind of ["train","bus","ferry"])for(const direction of [-1,0,1]){
+  const line=Transit501.clock([0,900,2700,4800],4800,kind,{direction});
+  for(let tick=0;tick<5760;tick++){
+   const time=tick/4,[d,dir]=line.at(1,time);result.push(Math.round(d*1000)*dir);
+   if(tick%24===0){
+    const depart=line.next(1,direction>=0,time);
+    result.push(Math.round(depart*100000),Math.round(line.next(1,direction>=0,depart+.001)*100000))
+   }
+  }
+ }
+ const s=Transit501.clock([0,900,2700],2700,"bus",{weekday:"Night",weekend:"Night"});
+ if(s.active(720)||!s.active(1400)||s.next(0,true,720)<1260)throw Error("overnight service");
+ return result
+});
+assert.equal(output.length,clocks.length);
+for(let i=0;i<output.length;i++)assert.equal(output[i],clocks[i],"clock mismatch "+i);
+console.log("51840 vehicle states and 4320 departures including missed service PASS");
 const timing=JSON.parse(execFileSync(CONVERT_JAVA,['-ea','-cp',CONVERT_CP,'School501']));
 assert.deepEqual(await p.evaluate(()=>{
  const c=School501.clock([.25,.25,.75],23),out=[];
@@ -86,6 +106,8 @@ await p.evaluate(()=>{
 fixture.busLines=[{id:"bus-alpha",name:"Shore",pts:[[-75,40],[-74.99,40],[-74.95,40.01]],stops:[{id:"north",name:"North",x:-75,y:40},{id:"south",name:"South",x:-74.95,y:40.01}],stopIdx:[0,2]}];
 fixture.rail={lines:[{id:"through",name:"Through",pts:[[-75,40],[-74.99,40],[-74.98,40]],stops:[0,1,2]},{id:"branch",name:"Branch",pts:[[-74.99,40],[-75,40.03]],stops:[0,1]}]};
 fixture.threads[0].pins=[2];fixture.threads[0].mute=[1];fixture.threads[0].unread=[2];
+Object.assign(fixture.rail.lines[0],{service501:{direction:-1,weekday:"Peak",weekend:"Off"},fleet501:3,color:"#fe8811"});
+fixture.rail.level=2;
 fixture.threads[0].log[0].seen={2:true};
 fixture.threads[0].log.push({by:1,text:"Back soon",at:1500,seen:{},quote:"See you",photo:true});
 fixture.patients=[{id:"out",hospital:"h",start:900,end:1600,name:"M",why:"Checkup"},{id:"in",hospital:"h",start:1520,end:1660,name:"P",why:"Observation"}];
@@ -118,7 +140,9 @@ for(let i=0;i<2;i++){
  assert.equal(town.busLines[0].id,"bus-alpha");assert.deepEqual(town.busLines[0].pts,fixture.busLines[0].pts);
  assert.deepEqual(town.busLines[0].stops.map(s=>s.id),["north","south"]);
  assert.deepEqual(town.pets[0],fixture.pets[0]);
- assert.equal(town.people[1].schoolBus501,false);assert.equal(s.schoolBus501,true);assert.equal(s.shift,2);assert.equal(s.dayPlans[3][0].b,"park");
+ assert.equal(town.rail.level,2);assert.deepEqual(town.rail.lines[0].service501,{direction:-1,weekday:"Peak",weekend:"Off"});
+assert.equal(town.rail.lines[0].fleet501,3);assert.equal(town.rail.lines[0].color,"#fe8811");
+assert.equal(town.people[1].schoolBus501,false);assert.equal(s.schoolBus501,true);assert.equal(s.shift,2);assert.equal(s.dayPlans[3][0].b,"park");
  assert.equal(s.garage501[0].model,"SEDAN");assert.equal(town.people[1].items?.length||0,0);
  const schedule=await p.evaluate(person=>[0,1,2,3,7].map(day=>itemsForDay(person,day).map(q=>[q.s,q.k])),s);
  assert.deepEqual(schedule,[[[0,"SLEEP"],[420,"HOME"],[1320,"SLEEP"]],[[420,"HOME"],[800,"WORK"],[1320,"SLEEP"]],[[0,"HOME"]],[[480,"WORK"]],[[0,"SLEEP"],[420,"HOME"],[1320,"SLEEP"]]]);
@@ -174,6 +198,58 @@ holiday.people.forEach((q,i)=>{
  q.getaway={id:"cottage20",name:"Sunrise",phase:"out",days:2,party:[1,2,3],pets:[71]};
 });
 const copyTown=async data=>p.evaluate(env=>CloudMenu.convert(env),convert501(data));
+for(const stage of [1,3]){
+ let data=structuredClone(fixture);
+ const call=data.disp.calls[0],r=call.resp[0];
+ const pts=[[-75.02,40.01],[-75.01,40.01],[-75,40.01],[-75,40]];
+ const cum=await p.evaluate(ps=>polyLen(ps),pts);
+ Object.assign(r,{stage,pts,cum,tot:cum.at(-1),d:cum[1],leg:stage===1?0:2,sx:pts[0][0],sy:pts[0][1]});
+ if(stage===3)call.state=2;
+ for(let i=0;i<2;i++){
+  data=await copyTown(data);
+  const [c]=data.importCalls;
+  assert.equal(c.id,4);assert.equal(c.resp.length,1);
+  const crew=c.resp[0];assert.deepEqual(crew.pts,pts);assert.equal(crew.leg,r.leg);
+  assert(Math.abs(crew.d-r.d)<.01);assert.equal(crew.rigId,8);assert.equal(crew.pid,1);
+  assert.deepEqual([crew.cx,crew.cy,crew.stage],[r.cx,r.cy,r.stage]);
+ }
+ await p.evaluate(({data,stage})=>{
+  const old=state,create=svcCarMake,draw=svcCarUpdate;
+  try{
+   state=data;svcCarMake=()=>({});svcCarUpdate=()=>{};
+   const c=data.importCalls[0],r=c.resp[0],x=r.cx;
+   respStep(c,r,.05);
+   if(stage===1?r.cx<=x:r.cx>=x)throw Error("wrong direction");
+   VEH.splice(VEH.indexOf(r.veh),1);
+  }finally{state=old;svcCarMake=create;svcCarUpdate=draw}
+ },{data,stage})
+}
+console.log("Emergency crew, incident ID, outbound and return distance and motion PASS");
+await p.evaluate(t=>{
+ const old=state;
+ try{
+  state=t;state.minutes=540;state.speed=0;
+  RAILSIG=BLSIG="";trainsRebuild();busesRebuild();
+  const through=VEH.filter(v=>v.line?.name==="Through");
+  if(through.length!==3||through[0].sched.direction!==-1)throw Error("fleet");
+  vehTick(0,0);
+  Transit501.board();const rows=document.querySelectorAll("dialog details");
+  if(rows.length<3)throw Error("missing board");
+  for(const row of rows){row.open=true;row.ontoggle()}
+  if(!document.querySelector("dialog").innerText.includes("Platform"))throw Error("no platform");
+  if(!document.querySelector("dialog").innerText.includes("min wait"))throw Error("no connecting train");
+  Life.close()
+ }finally{state=old;RAILSIG=BLSIG="";vehKill(v=>v.sched)}
+},town);
+console.log("Scheduled map vehicles and departure board PASS");
+const picnic=structuredClone(fixture);
+delete picnic.disp;
+picnic.farms490={"800000,-1500000":{margin:8,plot:[["Grill",2,-2,false],["Bench",4,-2,false]]}};
+picnic.parties=[{startAbs:1560,minutes:120,activity:"cookout",hostId:1,guests:[1,2],fed:[2]}];
+const moved=await copyTown(await copyTown(picnic));
+assert.deepEqual(moved.parties[0].fed,[2]);assert.deepEqual(moved.parties[0].guests,[1,2]);
+assert.equal(moved.parties[0].hostId,1);assert.deepEqual(moved.farms490["800000,-1500000"].plot,picnic.farms490["800000,-1500000"].plot);
+console.log("Yard pieces, cookout and single meal history across two transfers PASS");
 const outing=structuredClone(holiday);
 for(const q of outing.people){
  delete q.getaway;

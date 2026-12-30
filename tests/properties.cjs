@@ -302,7 +302,14 @@ await p.evaluate(()=>{
  if(!r.transfer||state.patients.at(-1).hospital!=="clinic14")throw Error("hospital");
  startBack(call,r);r.transfer.path=[];respStep(call,r,1);
  if(r.transfer.until!==state.minutes+12)throw Error("handover");
- state.minutes+=13;respStep(call,r,1);respStep(call,r,5000);
+ state.minutes+=13;respStep(call,r,1);
+ const lookup=vehRoute;
+ try{
+  vehRoute=()=>null;respStep(call,r,1);
+  if(r.stage!==3||r.cx!==hospital.x||!r.retry501)throw Error("missing ambulance return road");
+  state.minutes+=3;vehRoute=(x,y,tx,ty)=>[[x,y],[tx,y],[tx,ty]];
+  respStep(call,r,1);respStep(call,r,5000);respStep(call,r,1)
+ }finally{vehRoute=lookup}
  if(r.stage!==4||pById(r.pid))throw Error("ambulance return")
 })
 console.log("Group booking, split billing, party reload, NPC responder and ambulance handover PASS")
@@ -341,12 +348,15 @@ await p.evaluate(()=>{
 await tap("Edit yard")
 await p.getByLabel("Yard item").selectOption("Grill")
 await p.locator("dialog canvas").click({position:{x:189,y:12},timeout:3000})
-await tap("More");await tap("Host cookout");await tap("Guest");await tap("Schedule cookout")
+await p.getByLabel("Yard item").selectOption("Bench")
+await p.locator("dialog canvas").click({position:{x:90,y:12},timeout:3000})
+await tap("More");await tap("Host cookout");await tap("Guest");const paid=await p.evaluate(()=>[state.people[0].money,state.minutes]);await tap("Buy food and invite")
+assert.deepEqual(await p.evaluate(()=>[state.people[0].money,state.parties.at(-1)?.startAbs]),[paid[0]-12,paid[1]+120]);
 await p.evaluate(()=>{
  const [a,b]=state.people,pt=state.parties.at(-1);
  if(pt?.activity!=="cookout")throw Error("cookout");
  state.minutes=pt.startAbs+36;partyTick();partyTick();
- if(a.hunger!==65||b.hunger!==65||!b.hg.text.startsWith("Eating"))throw Error("meal");
+ if(a.hunger!==85||b.hunger!==85||!b.hg.text.startsWith("Eating"))throw Error("meal");
  state.minutes+=60;partyTick();
  if(!a.hg.text.startsWith("Cleaning"))throw Error("cleanup")
 })
@@ -434,7 +444,11 @@ await p.evaluate(()=>{
  const bubble=document.querySelector("dialog .thread [role=button]");bubble.focus()
 });
 await p.keyboard.press("Space");
-await tap("Care");
+assert.equal(await p.evaluate(()=>document.activeElement.textContent),"Reply");
+for(let n=0;n<5;n++)await p.keyboard.press("Tab");
+assert.equal(await p.evaluate(()=>document.activeElement.textContent),"Care");
+await p.keyboard.press("Enter");
+assert(await p.evaluate(()=>document.activeElement.getAttribute("aria-label")?.includes("React or reply")));
 await p.evaluate(()=>{
  const a=state.people[0],t=state.threads.find(x=>x.log[0]?.text==="Hello");
  if(t.log[0].react[a.id]!=="Care")throw Error("keyboard reaction");
@@ -442,6 +456,25 @@ await p.evaluate(()=>{
 });
 await tap("More");await tap("Texting style");await p.evaluate(()=>Object.defineProperty(window,"LanguageModel",{value:undefined,configurable:true}));await tap("Automatic");
 assert.match(await p.locator("dialog [role=status]").innerText(),/Classic offline/);
+await p.evaluate(()=>{
+ const before=state.minutes;
+ for(const [z,h,season,w,expected] of [
+  [16,12,0,"CLEAR",[1,3,4,5]],[15,23,1,"CLEAR",[0,2,3]],[16,23,1,"RAIN",[0,3,5]],
+  [14,12,3,"SNOW",[3]],[13,12,2,"CLEAR",[3,4]],[12,12,1,"CLEAR",[]]
+ ]){
+  const f=Nature501.visible(z,h>=22||h<6,h,season,w);
+  if(f.join()!==f.map((_,i)=>expected.includes(i)).join())throw Error("season "+season)
+ }
+ const cv=document.createElement("canvas");cv.width=300;cv.height=180;
+ const c=cv.getContext("2d"),pos={x:150,y:90,len:60,angle:.45},sites={road:pos,deer:pos,grove:pos,shore:pos,lake:pos};
+ for(let i=0;i<6;i++){
+  c.clearRect(0,0,300,180);
+  Nature501.paint(c,300,180,Array.from({length:6},(_,j)=>j===i),sites,i===4?8:3,2,false);
+  if(!c.getImageData(0,0,300,180).data.some(v=>v))throw Error("invisible effect "+i);
+ }
+ if(state.minutes!==before)throw Error("changed clock")
+});
+console.log("Nature visibility and six map effects PASS");
 const checks=await p.evaluate(()=>{
  const test=Life.page("Theme test"),chosen=Life.btn(test,"Chosen",()=>{},true),normal=Life.btn(test,"Normal",()=>{},false);
  const lum=s=>s.match(/[0-9.]+/g).slice(0,3).map(n=>+n/255).reduce((a,n,i)=>a+[.2126,.7152,.0722][i]*(n<=.04045?n/12.92:((n+.055)/1.055)**2.4),0);

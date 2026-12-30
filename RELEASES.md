@@ -2,7 +2,13 @@
 
 Starting with Beta 0.500, plan each shared feature or fix for Android and web in the same release. Check both implementations and record any platform differences before publishing.
 
-## Beta 0.501 · Same Town, Same Day · Android build 501 and web revision 23
+## Beta 0.501 · Same Town, Same Day · Android build 501 and web revision 24
+
+- Open Departures in vehicle settings for train, bus and ferry times, platforms and connecting services. Direction, operating hours, vehicle counts and custom colors travel with supported lines.
+- Emergency crews keep their incident, vehicle and route progress through transfers. Disconnected roads trigger a retry.
+- Backyard cookouts require seats and food. Guests eat once, then help with cleanup. Yard pieces and cookout plans transfer with the town.
+- Nature & crossings in Map details controls seasonal flocks, geese, deer, fireflies, shoreline highlights and crosswalks. These are visual effects in the web preview.
+- Keyboard reactions return focus to the message. Yard and building controls adjust to the visible screen.
 
 - Group road trips keep nearby household passengers with the driver. Guests in separate cars can arrive independently.
 - A transfer during sightseeing keeps the destination and visit timer. Flight travelers walk around town without a rental and head home after landing. Missing routes retry.
@@ -72,7 +78,7 @@ Browser tests cover a narrow-screen booking, a road break, split charges at depa
 
 ## Known differences to revisit
 
-- Compare the remaining outdoor art, animations, nested menus and accessibility on physical devices. Cookouts use the web hangout scheduler. Room restoration requires matching rectangular rooms without stairs. The web album stores portrait snapshots. Check older imported plans and room notes against Android.
+- Compare the remaining outdoor art, animations, nested menus and accessibility on physical devices. Cookouts use the web hangout scheduler. Room restoration requires matching outlines and stair connections. The web album stores portrait snapshots. Check older imported plans and room notes against Android.
 - Unsupported calls may need new dispatch. Neighborhood membership still depends on imported records. Compare imported hospital timelines against Android.
-- Check in-flight travel, grouped tours and offline road routing against real devices. Tour timing is approximate. A disconnected delivery can fall back to direct travel. Local map tile files are not in the Android cloud snapshot.
+- Check in-flight travel, grouped tours and offline road routing against real devices. Tour timing is approximate. Express, demand, disruption and passenger routing logic can still differ. Local map tile files are not in the Android cloud snapshot.
 - Validate large private towns separately. Browser regression fixtures use fictional residents and synthetic roads.

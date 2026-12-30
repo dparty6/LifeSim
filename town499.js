@@ -68,12 +68,18 @@ function restoreCrew(c,record,town,point,num,assigned){
   if(r.stage===3&&r.hospital&&r.phase<3){
    response.transfer={hospital:String(r.hospital),until:r.phase===2?num(r.until):null}
   }
-  if(r.stage===1){
-   const remaining=(r.route||[]).slice(Math.max(0,num(r.leg)+1)).filter(v=>point(v[0],v[1])).map(([y,x])=>[x,y]);
-   if(remaining.length){
-    response.pts=[[pos.lng,pos.lat],...remaining];
-    response.cum=polyLen(response.pts);response.tot=response.cum.at(-1)
-   }else response.failed=true
+  // Android appends the scene after the drivable polyline.
+  if(!response.transfer&&r.road!==false&&Array.isArray(r.route)&&r.route.length>=2&&r.route.every(v=>point(v?.[0],v?.[1]))){
+   response.pts=r.route.slice(0,r.route.length>=3?-1:undefined).map(([y,x])=>[x,y]);
+   response.cum=polyLen(response.pts);response.tot=response.cum.at(-1);
+   const progress=Math.min(response.tot,Math.max(0,num(r.progress)));
+   if(r.stage===3){
+    response.leg=r.leg===1?2:r.leg===2?3:0;
+    response.d=response.leg===3?0:response.tot-progress
+   }else{
+    response.leg=r.stage===2||r.leg===1?1:0;
+    response.d=response.leg?response.tot:progress
+   }
   }
   if(r.stage===2)c.firstArrival=num(record.first,town.minutes);
   assigned.add(r.id);c.resp.push(response);c.state=1;p.lng=pos.lng;p.lat=pos.lat
@@ -152,7 +158,15 @@ function importDistrict(o,a,town,decode,point,num){
   seen.add(z.id);town.places.push({...z,type,kind:kindOfType(type)||"fun"});
  };
  const rail=decode(o.rail||{}),bus=decode(o.bus||{}),air=decode(o.air||{});
- town.rail={lines:[]};town.busLines=[];town.ferry={piers:[],routes:[]};
+ const network=decode(o.network498||{}),counts=decode(o.counts||{}),colors=decode(o.colors||{});
+ function service(kind,line){
+  const cfg=network[kind+"/"+line.name],color=colors[line.name],fleet=counts[line.name];
+  if(cfg&&typeof cfg==="object"&&!Array.isArray(cfg))line.service501=cfg;
+  if(Number.isInteger(fleet)&&fleet>0)line.fleet501=Math.min(40,fleet);
+  if(Number.isInteger(color))line.color="#"+(color&0xffffff).toString(16).padStart(6,"0");
+  return line
+ }
+ town.rail={level:Math.max(0,Math.min(3,num(rail.level))),lines:[]};town.busLines=[];town.ferry={piers:[],routes:[]};
  for(const l of rail.lines||[]){
   const pts=coords(l.pts);
   if(pts.length<2)continue;
@@ -164,7 +178,7 @@ function importDistrict(o,a,town,decode,point,num){
    if(!stops.includes(idx))stops.push(idx);
    add(stop(s),"TRAIN_STATION");
   }
-  town.rail.lines.push({id:l.id501??crypto.randomUUID(),name:String(l.name||"Rail"),pts,stops:stops.sort((x,y)=>x-y)});
+  town.rail.lines.push(service("rail",{id:l.id501??crypto.randomUUID(),name:String(l.name||"Rail"),pts,stops:stops.sort((x,y)=>x-y)}));
  }
  const pier=z=>{if(!town.ferry.piers.some(q=>q.id===z.id))town.ferry.piers.push(z)};
  for(const s of bus.piers||[])if(point(s.lat,s.lon))pier(stop(s));
@@ -175,10 +189,10 @@ function importDistrict(o,a,town,decode,point,num){
   for(const seg of segments){for(const p of seg.slice(1))pts.push(p);stopIdx.push(pts.length-1)}
   const line={id:l.id501??crypto.randomUUID(),name:String(l.name||"Line"),pts,stopIdx};
   if(l.ferry){
-   stops.forEach(pier);town.ferry.routes.push({...line,piers:stops.map(z=>z.id)});
+   stops.forEach(pier);town.ferry.routes.push(service("water",{...line,piers:stops.map(z=>z.id)}));
   }else{
    stops.forEach(s=>add(s,"BUS_STOP"));
-   town.busLines.push({...line,stops,segs:[null,...segments],color:/^#[a-f0-9]{6}$/i.test(l.color)?l.color:BUSCOLS[0]});
+   town.busLines.push(service("bus",{...line,stops,segs:[null,...segments],color:/^#[a-f0-9]{6}$/i.test(l.color)?l.color:BUSCOLS[0]}));
   }
  }
  town.airfields=[];
@@ -240,6 +254,21 @@ function importDistrict(o,a,town,decode,point,num){
   if(c.unit492)p.unitKey="unit-"+String(c.unit492);
   LifeUI.readFarm(town,p,a.district475?.homes?.[c.unit492||hbKey(p)]);
  });
+ town.parties=[];
+ const members501=new Map(town.people.map(q=>[q.id,q]));
+ const eaten501=new Map(a.characters.map(q=>[q.id,q.connected473?.out489?.ate]));
+ for(const event of a.parties||[]){
+  const start=event.start,dur=num(event.min,120);
+  if(event.act!=="cookout"||!Number.isFinite(start)||dur<=0||start+dur<=town.minutes)continue;
+  const guests=[...new Set(event.guests||[])].filter(id=>members501.has(id));
+  if(!guests.includes(event.host))continue;
+  const id="cookout-"+event.host+"-"+start;
+  town.parties.push({id,hostId:event.host,startAbs:start,minutes:dur,guests,activity:"cookout",title:"Backyard cookout",prev:{},fed:guests.filter(k=>eaten501.get(k)===start)});
+  for(const k of guests){
+   const person=members501.get(k);
+   if(!person.hg||person.hg.s>start)person.hg={s:start,e:start+dur,text:"Backyard cookout",home:1,pid:id}
+  }
+ }
  restoreStays(a,town,point);
 }
 
@@ -283,10 +312,12 @@ function importCivic(o,a,town,decode,point,num){
   hist:a.callLog||[],ledger:a.ledger||[],eq:{FIRE:0,POLICE:0,EMS:0,...a.equip},nid:Math.max(num(a.rigSeq,1),...rigs.map(r=>num(r.id)+1)),
   stlv:a.stationLvl||{},scalls:Object.fromEntries(entries.map(([k,v])=>[k,[v.n,v.m]])),slog:Object.fromEntries(entries.map(([k,v])=>[k,v.log||[]]))};
  importTownRecords(o,town,decode,point,num);
- town.importCalls=[];const assigned=new Set();
+ town.importCalls=[];const assigned=new Set(),callIds=new Set();
  for(const c of a.incidents||[]){
   if(!point(c.lat,c.lng)||!Object.hasOwn(DK,c.kind)||c.state>=2&&!c.crew?.some(r=>r.stage===3)||DK[c.kind].em===false)continue;
-  town.importCalls.push({id:town.disp.nid++,kind:c.kind,x:c.lng,y:c.lat,start:num(c.t,town.minutes),state:0,stage:Math.max(0,Math.min(Math.floor(num(c.stage)),DK[c.kind].st.length-1)),work:Math.max(0,num(c.work)),resp:[],firstArrival:-1,aid:{}});
+  const id=Number.isSafeInteger(c.id)&&c.id>0&&c.id<=100000000&&!callIds.has(c.id)?c.id:town.disp.nid++;
+  callIds.add(id);town.disp.nid=Math.max(town.disp.nid,id+1);
+  town.importCalls.push({id,kind:c.kind,x:c.lng,y:c.lat,start:num(c.t,town.minutes),state:0,stage:Math.max(0,Math.min(Math.floor(num(c.stage)),DK[c.kind].st.length-1)),work:Math.max(0,num(c.work)),resp:[],firstArrival:-1,aid:{}});
   restoreCrew(town.importCalls.at(-1),c,town,point,num,assigned);
   if(c.state>=2)Object.assign(town.importCalls.at(-1),{state:2,endAt:town.minutes})
  }

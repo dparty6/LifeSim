@@ -241,3 +241,10 @@ body[data-palette] .life-box button:disabled:not(.sw){
  color:color-mix(in oklab,var(--fg),var(--bg) 25%)!important;
  border-color:var(--line)!important;
 }
+
+.life-box:has(.yard-window){top:var(--visualTop,50dvh);bottom:auto;transform:translateY(-50%);margin-block:0;max-height:min(94dvh,var(--visibleHeight,94dvh))}
+#hbwrap{top:var(--builderTop,0px);height:var(--builderHeight,100dvh);bottom:auto;overflow:auto;scroll-padding:8px}
+#hbtop{overflow-x:auto;flex-shrink:0}
+#hbtop button{flex-shrink:0}
+#hbctl{flex-shrink:0;max-height:min(42dvh,calc(var(--builderHeight,100dvh) * .42),300px)}
+.life-box :is(.thread [role=button],.yard-window):focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
