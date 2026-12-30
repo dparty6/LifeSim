@@ -2,7 +2,11 @@
 
 Starting with Beta 0.500, plan each shared feature or fix for Android and web in the same release. Check both implementations and record any platform differences before publishing.
 
-## Beta 0.501 · Same Town, Same Day · Android build 501 and web revision 26
+## Beta 0.501 · Same Town, Same Day · Android build 501 and web revision 27
+
+- Use arrow keys and Enter in the yard to select, place or move an item. Escape clears selection. Household members using yard equipment appear at their activity.
+- Replay keeps keyboard focus when switching views or people. Migration now follows the map bearing and hemisphere.
+- Still checking seasonal map and yard visuals, nested menus, character panels, keyboard insets, accessibility, real phone and tablet layouts, and Android replay. Shared release remains on hold.
 
 - Choose Join and tap the middle of a short split to preview sharing the selected rails. Confirm or cancel before editing your map.
 - Character menus add keyboard navigation, matching need colors and shortcuts to LifeSim FM, Neighborhood and Weekend Hunt. Explore shows traveling pets and pets receiving home care.

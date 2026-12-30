@@ -73,7 +73,7 @@ const Nature501=(()=>{
   }
   return out
  }
- function paint(c,w,h,f,s,t,n,autumn,minutes=t){
+ function paint(c,w,h,f,s,t,n,south,minutes=t,bearing=0){
   function dot(x,y,rx,ry,color){c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill()}
   function at(p,fn){c.save();c.translate(p.x,p.y);c.rotate(p.angle||0);fn();c.restore()}
   if(f[3]){
@@ -107,15 +107,24 @@ const Nature501=(()=>{
    c.fillStyle="#fffff5dd";for(let i=-3;i<=3;i++)c.fillRect(-4,i*2.6,8,1.6);
    if(t%12<5){const y=(t%12-2.5)*5;dot(0,y,3.2,3.2,"#553831");dot(0,y+.8,2.5,2.5,"#ffd4af")}
   });
-  if(f[4]&&t%36<16)for(let i=-n-1;i<=n+1;i++){
-   const x=t%36/16*(w+80)-40-Math.abs(i)*11,y=h*(autumn?.25:.58)+i*9+(autumn?1:-1)*x*.12;
-   c.strokeStyle="#344255";c.lineWidth=1.4;c.beginPath();c.moveTo(x-4,y-Math.sin(t*4+i)*3);c.lineTo(x,y);c.lineTo(x+4,y-Math.sin(t*4+i)*3);c.stroke()
+  if(f[4]&&minutes%44<11){
+   const shift=minutes%44/11,dir=south?1:-1;
+   c.save();c.translate(w/2,h/2);c.rotate(-bearing*Math.PI/180);
+   c.translate(w*(shift-.5)*.5,h*dir*(shift-.5));
+   c.strokeStyle="#3b4651e6";
+   for(let i=-4;i<=4;i++){
+    const x=i*12,y=-dir*Math.abs(i)*10,flap=Math.sin(minutes*4+i)*2;
+    for(const side of [-1,1]){
+     c.beginPath();c.moveTo(x,y);c.lineTo(x+side*2.1,y+dir*1.2);c.lineTo(x+side*5.1,y+flap);c.lineWidth=1.4;c.stroke()
+    }
+   }
+   c.restore()
   }
  }
  function draw(c,w,h,z,center,now){
   crossing=null;
   const level=Math.min(3,Math.max(0,SET.natureLevel501??1));if(!level)return;
-  if(lastMap!==map){lastMap=map;map.on("moveend",()=>{scanKey=""});map.on("idle",()=>{if(!Object.keys(sites).length)scanKey=""})}
+  if(lastMap!==map){lastMap=map;scanKey='';sites={};map.on("moveend",()=>{scanKey=""});map.on("idle",()=>{if(!dirtyAt)scanKey=""})}
   const season=Climate.season(center.lat,Math.floor(state.minutes/1440));
   const f=visible(z,isNight(null),solarHour(center.lat,center.lng),season,WX.w).map((v,i)=>v&&!((SET.natureOff501||0)&(1<<i)));
   if(!f.some(Boolean)||map.isMoving())return;
@@ -124,7 +133,7 @@ const Nature501=(()=>{
   if(dirtyAt&&now>=dirtyAt){dirtyAt=0;if(f.some((v,i)=>v&&i!==4))sites=scan(w,h,f)}
   const t=state.minutes%1440,site=activeSite(f,sites,t);
   if(site)crossing=map.unproject([site.x,site.y]);
-  c.save();try{paint(c,w,h,f,sites,t,level,season===2,state.minutes)}finally{c.restore()}
+  c.save();try{paint(c,w,h,f,sites,t,level,(season===2)!==(center.lat<0),state.minutes,map.getBearing())}finally{c.restore()}
  }
  function activeSite(f,s,t){
   if(f[0]&&s.deer&&t%48>=1.2&&t%48<=4.8)return s.deer;
