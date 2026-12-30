@@ -1560,7 +1560,11 @@ function departGroup(v){
   tourMk(a,{dest:v.dest,full:true,road:!dp,days:v.days,base,stage:dp?"toap":"ride",ap:v.ap,dp,leaveAbs:end-travel,end,
    rest:!!v.rest,itinerary:{...v.itinerary},rk:spotKind(v.dest),rental:!dp||v.rent,party:people.map(q=>q.id),groupId:v.id,animals:v.pets||[]});
   if(dp)a.errand={kind:"air",x:v.ap.x,y:v.ap.y,name:v.ap.name};
-  else tourLeg(a,to,trMins([a.lng,a.lat],to));
+  else{
+   const lead=people[0];
+   if(lead!==a&&lead.home&&a.home&&mDist(lead.home,a.home)<35&&mDist(lead,a)<35)a.tour.driver501=lead.id;
+   tourLeg(a,to,trMins([a.lng,a.lat],to))
+  }
  }
  toast(people.map(a=>a.name).join(", ")+" left for "+base.name)
 }
@@ -2504,19 +2508,22 @@ function design(p,site,target,back,index=-1,level=0){
  }
  btn(nav,draft?"Edit draft":"Start a draft",edit,true);
  if(draft){
-  const fee=hbFree()?0:Math.ceil(Math.max(0,planValue(draft)-planValue(current)));
+  const fee=hbFree()?0:Math.max(0,planValue(draft)-planValue(current));
   const tags=plan=>hbAllLevels(plan).flatMap(l=>l.furn.map(f=>f.item493).filter(Boolean)).sort();
   const tracked=JSON.stringify(tags(current))===JSON.stringify(tags(draft));
   const reviewed=JSON.stringify([homes[key],homes[dk]]);
+  const need=()=>site!==target?0:Math.max(target.plan?.ids?.length||0,state.people.filter(q=>q.getaway?.id===target.id).length);
+  const beds=hbBedCount(draft);
+  if(beds<need())b.append(el("small","","Keep "+need()+" sleeping spots for scheduled visitors."));
   const ok=passable(draft);
   if(!tracked)b.append(el("small","","Pack tracked furniture before replacing rooms."));
   if(!ok)b.append(el("small","","Keep a clear entrance and a route into each ground-floor room."));
   btn(nav,"Apply renovation · "+money(fee),()=>{
-   if(rentalActive(target)||!allowed()||!tracked||!ok||p.money<fee||!homes[dk])return;
+   if(beds<need()||rentalActive(target)||!allowed()||!tracked||!ok||p.money<fee||!homes[dk])return;
    if(reviewed!==JSON.stringify([homes[key],homes[dk]])){toast("The plan changed. Review it again.");revisit();return}
    if(!version("Before renovation"))return;p.money-=fee;
    write(key,homes[dk]);write(dk);save();design(p,site,target,back,0)
-  }).disabled=rentalActive(target)||!tracked||!ok||p.money<fee||!allowed();
+  }).disabled=beds<need()||rentalActive(target)||!tracked||!ok||p.money<fee||!allowed();
   btn(nav,"Discard draft",()=>{write(dk);save();design(p,site,target,back)})
  }
  b.append(el("h3","","Then & Now"));

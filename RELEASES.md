@@ -2,7 +2,11 @@
 
 Starting with Beta 0.500, plan each shared feature or fix for Android and web in the same release. Check both implementations and record any platform differences before publishing.
 
-## Beta 0.501 · Same Town, Same Day · Android build 501 and web revision 22
+## Beta 0.501 · Same Town, Same Day · Android build 501 and web revision 23
+
+- Group road trips keep nearby household passengers with the driver. Guests in separate cars can arrive independently.
+- A transfer during sightseeing keeps the destination and visit timer. Flight travelers walk around town without a rental and head home after landing. Missing routes retry.
+- Renovation reviews protect beds needed by vacation guests. Disabled menu choices are easier to distinguish from selected ones.
 
 - School buses use nearby road connections for scheduled school visits. Check Actions for pickup times or opt out. Siblings share a stop. Service pauses on holidays, snow days and weekends.
 - Long trips wait for a road connection. Pet care records carry between devices, including water and vacation care.

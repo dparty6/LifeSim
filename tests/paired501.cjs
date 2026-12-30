@@ -174,6 +174,26 @@ holiday.people.forEach((q,i)=>{
  q.getaway={id:"cottage20",name:"Sunrise",phase:"out",days:2,party:[1,2,3],pets:[71]};
 });
 const copyTown=async data=>p.evaluate(env=>CloudMenu.convert(env),convert501(data));
+const outing=structuredClone(holiday);
+for(const q of outing.people){
+ delete q.getaway;
+ q.tour={stage:"ride",road:true,rental:true,party:[1,2,3],base:{x:-75.03,y:40.03,name:"Seaside"},leaveAbs:2600,end:3200,dest:"the beach"};
+}
+const resumed=await copyTown(await copyTown(outing));
+assert.equal(resumed.people[1].tour.driver501,1);assert.equal(resumed.people[2].tour.driver501,null);
+await p.evaluate(data=>{
+ const old=state;
+ try{
+  state=data;state.speed=0;
+  const [lead,rider,guest]=state.people,leg=lead.tour.leg;
+  leg.pts=[leg.a,[-75.03,40.01],leg.b];leg.cum=polyLen(leg.pts);leg.s=state.minutes-10;leg.e=state.minutes+10;
+  tourStep(rider);tourStep(lead);
+  if(lead.lng!==rider.lng||lead.lat!==rider.lat||lead.lng===leg.a[0]||guest.lat!==39)throw Error("shared route");
+  state.minutes+=12;tourStep(lead);
+  if(rider.tour.stage!=="stay"||rider.lng!==lead.lng||guest.tour.stage!=="ride")throw Error("separate arrivals");
+ }finally{state=old}
+},resumed);
+console.log("Road tour driver, rider and independent guest across two imports PASS");
 const road=await copyTown(holiday);
 assert.equal(road.retreats[0].id,"cottage20");assert.equal(road.retreats[0]["Pet supplies"],2);
 assert.equal(road.people[1].getaway.driver501,1);assert.equal(road.people[2].getaway.driver501,null);
@@ -206,6 +226,62 @@ console.log("Owner drive, shared car, separate guest, road wait and both flight 
 const trip=structuredClone(fixture);
 delete trip.disp;
 trip.people.forEach(person=>person.tour={stage:"stay",road:true,party:[1,2],animals:[71],base:{x:-75.01,y:40.01,name:"The beach"},leaveAbs:2900,end:3100,dest:"the beach"});
+for(const road of [true,false])for(const rental of road?[true]:[true,false]){
+ let stopTown=structuredClone(trip);
+ stopTown.places=[{id:"park",type:"PARK",x:-75.012,y:40.013,name:"Bay Park"}];
+ for(const q of stopTown.people)Object.assign(q.tour,{road,rental,ap:{x:-75,y:40},dp:[-76,41],flightMin:83,origMode:"Bike",st:{state:2,stop:"park",until:1687}});
+ for(let n=0;n<2;n++){
+  stopTown=await p.evaluate(env=>CloudMenu.convert(env),convert501(stopTown));
+  for(const q of stopTown.people){
+   assert.deepEqual([q.tour.st?.stop,q.tour.st?.until,q.lng,q.lat,q.tour.party],["park",1687,-75.012,40.013,[1,2]]);
+   if(!road)assert.deepEqual([q.mode,q.tour.flightMin,q.tour.rental],[rental?"Car":"Walk",83,rental]);
+  }
+ }
+ const result=await p.evaluate(town=>{
+  const old=state;
+  try{
+   state=town;state.speed=0;state.minutes=1686;
+   for(const q of state.people)tourStep(q);
+   const answer=state.people.map(q=>[q.tour.st.state,q.money,q.tourAct.includes("Bay Park")]);
+   state.minutes++;tourStep(state.people[0]);answer.push(state.people[0].tour.st.state);
+   tourEnd(state.people[0]);answer.push(state.people[0].mode);return answer
+  }finally{state=old}
+ },stopTown);
+ assert.deepEqual(result,[[2,432,true],[2,100,true],0,"Bike"])
+}
+await p.evaluate(()=>{
+ const old=state,roads=roadsReady,noroute=window.NOROUTE,lookup=routeBit,node=nodeAt,next=TR_NEXT;
+ try{
+  state={minutes:1600};roadsReady=false;window.NOROUTE=true;
+  const q={lng:-75,lat:40,mode:"Walk",tour:{}};
+  tourLeg(q,[-75.01,40],5);
+  if(tourLegStep(q)||q.tourAct!=="Waiting for a route")throw Error("route failure");
+  state.minutes+=100;roadsReady=true;TR_NEXT=0;
+  routeBit=(a,b,c,bit)=>{if(bit!==4)throw Error("not walking");return {path:[0,1,2]}};
+  nodeAt=i=>i===1?null:{x:-75-i*.005,y:40};
+  if(tourLegStep(q)||q.lng!==-75||q.tour.leg.pts)throw Error("missing node");
+  nodeAt=i=>({x:-75-i*.005,y:40});TR_NEXT=0;state.minutes+=11;
+  if(tourLegStep(q)||q.lng!==-75||!q.tour.leg.pts)throw Error("jump after retry");
+  state.minutes+=25;if(!tourLegStep(q)||q.lng!==-75.01)throw Error("arrival")
+ }finally{state=old;roadsReady=roads;window.NOROUTE=noroute;routeBit=lookup;nodeAt=node;TR_NEXT=next}
+});
+console.log("Road and flight sightseeing, timed group stops, rental choice, route retry PASS");
+const airport=structuredClone(trip);
+for(const q of airport.people)Object.assign(q.tour,{stage:"fly2",road:false,rental:true,ap:{x:-75.02,y:40.01},dp:[-76,41],flightMin:83,landAt:1640,origMode:"Bike"});
+const flying=await copyTown(airport);
+assert.equal(flying.people[0].trip.until,1640);
+const landed=await p.evaluate(data=>{
+ const old=state;
+ try{state=data;state.minutes=1640;
+  for(const q of state.people)tourLanded(q);
+  return state
+ }finally{state=old}
+},flying);
+for(const person of (await copyTown(landed)).people){
+ assert.equal(person.tour.stage,"ride2");assert.equal(person.tour.airportHome501,true);
+ assert.deepEqual(person.tour.leg.a,[-75.02,40.01]);assert.deepEqual(person.tour.leg.b,[-75,40]);
+}
+console.log("Return flight clock and door-to-door airport transfer PASS");
 let staying=await p.evaluate(env=>CloudMenu.convert(env),convert501(trip));
 for(const person of staying.people){
  assert.deepEqual(person.tour.party,[1,2]);assert.equal(person.tour.stage,"stay");assert.deepEqual(person.tour.animals,[71]);
