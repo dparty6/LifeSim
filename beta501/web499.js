@@ -43,6 +43,8 @@ const dialog=el("dialog","life-box");
 if(window.visualViewport){
  const fitKeyboard=()=>{
   const v=window.visualViewport;
+  document.documentElement.style.setProperty("--builderHeight",v.height+"px");
+  document.documentElement.style.setProperty("--builderTop",v.offsetTop+"px");
   dialog.style.setProperty("--visibleHeight",Math.max(160,v.height-12)+"px");
   dialog.style.setProperty("--visualTop",v.offsetTop+v.height/2+"px");
  };
@@ -377,12 +379,13 @@ function move(p,dt){
  return true;
 }
 function status(p){
+ if(p.tour?.leg?.retry501>state.minutes||p.resp?.r?.retry501>state.minutes)return "Waiting for a road connection";
  if(p.resp?.r?.transfer){const t=p.resp.r.transfer;return (t.until==null?"Taking a patient to ":"At ")+(placeById(t.hospital)?.name||"the hospital")}
  if(p.tour?.party){
   const t=p.tour,others=t.party.map(id=>personById(id)).filter(q=>q&&q!==p&&q.tour?.groupId===t.groupId&&q.tour.stage===t.stage&&distM(q.lng,q.lat,p.lng,p.lat)<60);
   const pets=state.pets.filter(q=>q.owner===p.id&&t.animals?.includes(q.id));
   const withNames=[...others,...pets].map(q=>q.name);
-  const action=t.breakUntil>state.minutes?"Roadside break":({toap:"Heading to the airport",fly:"Flying to "+t.dest,fly2:"Flying home",ride:"Going to "+t.base.name,ride2:"Leaving "+t.base.name,stay:p.tourAct||"Staying at "+t.base.name})[t.stage]||"Traveling";
+  const action=t.airportHome501?"Heading home from the airport":t.breakUntil>state.minutes?"Roadside break":({toap:"Heading to the airport",fly:"Flying to "+t.dest,fly2:"Flying home",ride:"Going to "+t.base.name,ride2:"Leaving "+t.base.name,stay:p.tourAct||"Staying at "+t.base.name})[t.stage]||"Traveling";
   return action+(withNames.length?" with "+withNames.join(", "):"")
  }
  if(p.yard499)return outdoor[p.yard499.name];
@@ -639,32 +642,43 @@ function paintPiece(c,name,w,h,bed){
 
 
 function cookout(p,f){
- const b=page("Host cookout",()=>yard(p,f)),chosen=new Set();
+ const b=page("Backyard cookout",()=>yard(p,f)),chosen=new Set();
  if(!f.plot.some(v=>v[0]==="Grill"&&yardPath(p,f,v).length)||p.age<18){
   b.append(el("p","","An adult host and an accessible grill are required."));return
  }
  b.append(el("strong","","Invite guests"));
  const names=row(b);
  for(const q of new Set([...household(p),...contacts(p)])){
-  if(q===p||!q.home)continue;
+  if(q===p||!q.home||q.tour||q.getaway||q.trip)continue;
   const button=btn(names,q.name,()=>{
    if(chosen.has(q))chosen.delete(q);else chosen.add(q);
-   button.classList.toggle("primary",chosen.has(q))
+   button.classList.toggle("primary",chosen.has(q));button.setAttribute("aria-pressed",String(chosen.has(q)));review()
   })
  }
- const when=el("select");when.setAttribute("aria-label","Cookout start");
- for(const [title,n] of [["In one hour",60],["In three hours",180],["Tomorrow at noon",2160-localAt(p.lat,p.lng)%1440]])when.add(new Option(title,n));
- b.append(when,el("small","","Two hours · Grill, eat together and clean up"));
- btn(b,"Schedule cookout",()=>{
-  const at=state.minutes+Number(when.value);
-  if(!chosen.size)return toast("Choose a guest.");
-  if([p,...chosen].some(q=>hangoutsOf(q).some(v=>v.startAbs<at+120&&v.startAbs+v.minutes>at)||q.tour||q.getaway))return toast("Someone already has plans.");
-  if(scheduleGroupHangout(p,[...chosen],at,p,null,null,120,"cookout",false,"Cookout"))close()
- },true)
+ const seats=f.plot.reduce((s,v)=>s+(v[0]==="Bench"?2:v[0]==="Patio set"?4:0),0);
+ const info=el("p"),note=el("small");b.append(info,note);
+ let sent=false;
+ function review(){
+  const at=state.minutes+120,total=chosen.size+1,cost=total*6;
+  info.textContent="In 2 hours · "+total+" of "+seats+" seats · Food "+money(cost);
+  const busy=[p,...chosen].some(q=>q.tour||q.getaway||q.trip||hangoutsOf(q).some(v=>v.startAbs<at+120&&v.startAbs+v.minutes>at));
+  note.textContent=total>seats?"Add a bench or patio set for your guests.":p.money<cost?"Not enough for food.":busy?"Someone already has plans.":!chosen.size?"Choose a guest.":"Two hours · Grill, eat together and clean up";
+  invite.disabled=sent||busy||!chosen.size||total>seats||p.money<cost;
+  return {cost,at}
+ }
+ const invite=btn(b,"Buy food and invite",()=>{
+  const {cost,at}=review();if(invite.disabled)return;
+  sent=true;invite.disabled=true;p.money-=cost;
+  if(scheduleGroupHangout(p,[...chosen],at,p,null,null,120,"cookout",false,"Backyard cookout"))close();
+  else{p.money+=cost;sent=false;review()}
+ },true);
+ review()
 }
 function yard(p,f){
  const b=page("Edit yard",()=>farm(p)),tools=row(b),pick=el("select"),note=el("small"),wrap=el("div","yard-window"),canvas=el("canvas");
  tools.classList.add("yard-tools501");
+ wrap.tabIndex=0;wrap.setAttribute("role","region");wrap.setAttribute("aria-label","Yard plan. Use arrow keys to scroll.");
+ note.setAttribute("role","status");canvas.setAttribute("aria-label","Yard layout");
  pick.setAttribute("aria-label","Yard item");
  const plot=f.plot??=[],undo=f.undo501??=[];
  const use=btn(tools,"Use",()=>{
@@ -2302,6 +2316,8 @@ function chat(p,t){
  });
  btn(tools,"Send selfie",()=>send("Sent a selfie",true));
  input.placeholder="Message";input.maxLength=220;input.setAttribute("aria-label","Message");
+ feed.setAttribute("role","region");feed.setAttribute("aria-label","Message history");
+ info.setAttribute("role","status");
  form.append(input,el("button","primary","Send"));b.append(tools,feed,info,form);
  function send(text,photo=false,pin=null){
   text=clean500(text.trim());if(text==="[Message hidden]")return toast("Please remove harmful language.");if(!text)return;
@@ -2337,13 +2353,18 @@ function chat(p,t){
    }
    if(Object.keys(m.react).length)bubble.append(el("small","",Object.values(m.react).join(" · ")));
    bubble.tabIndex=0;bubble.setAttribute("role","button");bubble.onkeydown=e=>{if(e.target===bubble&&(e.key==="Enter"||e.key===" ")){e.preventDefault();bubble.click()}};
-   bubble.onclick=()=>{
+   const index=feed.childElementCount;
+   bubble.setAttribute("aria-label",bubble.textContent+" · React or reply");
+   bubble.onclick=e=>{
+    if(e.target.closest("button"))return;
     info.replaceChildren();
     for(const choice of ["Reply","Love","Like","Haha","Wow","Care","Sad","Cancel"])btn(info,choice,()=>{
      if(choice==="Reply"){quote=(q?.name||"")+": "+m.text.slice(0,50);input.focus()}
      else if(choice!=="Cancel"){if(m.react[p.id]===choice)delete m.react[p.id];else m.react[p.id]=choice}
-     draw();save()
-    })
+     draw();save();
+     if(choice!=="Reply")feed.children[index]?.focus()
+    });
+    if(e.detail===0)info.querySelector("button")?.focus()
    };
    feed.append(bubble);
   }
@@ -3134,6 +3155,7 @@ function mapDetails(b){
  box.append(el("h4","","Map details"),el("p","","Street names and route numbers"));
  const road=row(box);
  for(const [name,n] of [["Off",0],["Small",.85],["Normal",1],["Large",1.3]])btn(road,name,()=>{SET.streetScale=n;roadLabels();save();renderIcons(b)},n===(SET.streetScale??1));
+ Nature501.controls(box);
  box.append(el("p","","Marker presets · changes stay with this view"));
  choices(box,presets,view,name=>{
   store();SET.markerView=name;
