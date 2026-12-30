@@ -1,7 +1,7 @@
 @font-face{font-family:Nunito;src:url(nunito.ttf) format("truetype");font-display:swap}
 body:not([data-palette=Classic]),body:not([data-palette=Classic]) :is(button,input,select,textarea){font-family:Nunito,system-ui,sans-serif}
 body{--ink:#fffaf0;--accent:#8de4cf}
-body[data-palette]:not([data-palette=Classic]){--fg:var(--ink);--acc:var(--accent);--chip:color-mix(in srgb,var(--bg),var(--acc) 13%);--row:color-mix(in srgb,var(--bg),var(--acc) 8%);--card:color-mix(in srgb,var(--bg),var(--acc) 5%);--btn:var(--chip);--mut:color-mix(in srgb,var(--fg),var(--bg) 25%);--line:color-mix(in srgb,var(--fg),var(--bg) 66%);--accc:var(--chip)}
+body[data-palette]:not([data-palette=Classic]){--fg:var(--ink);--acc:var(--accent);--chip:color-mix(in oklab,var(--bg),var(--acc) var(--panelMix,17%));--row:color-mix(in srgb,var(--bg),var(--acc) 8%);--card:color-mix(in srgb,var(--bg),var(--acc) 5%);--btn:var(--chip);--mut:color-mix(in oklab,var(--fg),var(--bg) 18%);--line:color-mix(in srgb,var(--fg),var(--bg) 66%);--accc:var(--chip)}
 #top{padding:8px 10px 0;pointer-events:none}
 #top>*{pointer-events:auto}
 #stat,#card,#setcard,#addcard,#calcard,#dlgcard,#pcard,.life-box{border-radius:20px;box-shadow:0 7px 25px #07172935;border:1px solid color-mix(in srgb,var(--fg) 14%,transparent)}
@@ -232,3 +232,12 @@ canvas.portrait499,#map .person.sel canvas.portrait499{outline:0!important;borde
 @media(max-height:500px){.yard-window{min-height:120px}.life-box{max-height:96dvh}}
 #buildp{max-height:58dvh;overflow-y:auto;overscroll-behavior:contain}
 #hbctl{max-height:min(42dvh,300px);padding-bottom:env(safe-area-inset-bottom,0px)}
+
+body.th-light[data-palette]{--panelMix:10.5%}
+body[data-palette] button:not(.sw):disabled:not(.wallColor):is(.on,.selected,[aria-pressed],.primary,.ob),
+body[data-palette] .life-box button:disabled:not(.sw){
+ opacity:1;cursor:not-allowed;
+ background:color-mix(in oklab,var(--bg),var(--fg) 12%)!important;
+ color:color-mix(in oklab,var(--fg),var(--bg) 25%)!important;
+ border-color:var(--line)!important;
+}

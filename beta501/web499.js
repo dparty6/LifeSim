@@ -26,7 +26,7 @@ function settings(body,tab){
   body.prepend(el("h4","","Menu colors"),row);
  }
  if(tab==="Saves"){
-  body.prepend(el("small","","LifeSim · Beta 0.501 · Preview revision 22"));
+  body.prepend(el("small","","LifeSim · Beta 0.501 · Web revision 22"));
   let row=el("div","life-row");
   btn(row,"Cloud saves & Android import",()=>{ $("setwrap").style.display="none";CloudMenu.open() });
   body.prepend(el("h4","","Sync & transfer"),row);
@@ -1560,7 +1560,11 @@ function departGroup(v){
   tourMk(a,{dest:v.dest,full:true,road:!dp,days:v.days,base,stage:dp?"toap":"ride",ap:v.ap,dp,leaveAbs:end-travel,end,
    rest:!!v.rest,itinerary:{...v.itinerary},rk:spotKind(v.dest),rental:!dp||v.rent,party:people.map(q=>q.id),groupId:v.id,animals:v.pets||[]});
   if(dp)a.errand={kind:"air",x:v.ap.x,y:v.ap.y,name:v.ap.name};
-  else tourLeg(a,to,trMins([a.lng,a.lat],to));
+  else{
+   const lead=people[0];
+   if(lead!==a&&lead.home&&a.home&&mDist(lead.home,a.home)<35&&mDist(lead,a)<35)a.tour.driver501=lead.id;
+   tourLeg(a,to,trMins([a.lng,a.lat],to))
+  }
  }
  toast(people.map(a=>a.name).join(", ")+" left for "+base.name)
 }
@@ -2199,11 +2203,11 @@ function conversations500(p,t){
      if(await globalThis.LanguageModel?.availability()!=="available"){note.textContent="No local language model ready in this browser. Choose Classic or Automatic.";return}
     }catch{note.textContent="Local conversations unavailable.";return}
    }
-   localStorage.setItem("chat-preview501",mode);conversations500(p,t)
-  },mode===(localStorage.getItem("chat-preview501")||"Automatic"))
+   localStorage.setItem("chat500",mode);conversations500(p,t)
+  },mode===(localStorage.getItem("chat500")||"Automatic"))
  }
  note.setAttribute("role","status");
- const chosen=localStorage.getItem("chat-preview501")||"Automatic";
+ const chosen=localStorage.getItem("chat500")||"Automatic";
  if(chosen==="Classic")note.textContent="Classic is active. Instant replies work offline without a download.";
  else {
   note.textContent="Checking offline conversations…";
@@ -2214,7 +2218,7 @@ function conversations500(p,t){
 }
 let generating500=false;
 async function dynamic500(t,q,p,m){
- const mode=localStorage.getItem("chat-preview501")||"Automatic",api=globalThis.LanguageModel;
+ const mode=localStorage.getItem("chat500")||"Automatic",api=globalThis.LanguageModel;
  if(!api||mode==="Classic"||generating500||t.ids.length!==2||q.age<18||p.age<18)return;
  generating500=true;
  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),7000);
@@ -2504,19 +2508,22 @@ function design(p,site,target,back,index=-1,level=0){
  }
  btn(nav,draft?"Edit draft":"Start a draft",edit,true);
  if(draft){
-  const fee=hbFree()?0:Math.ceil(Math.max(0,planValue(draft)-planValue(current)));
+  const fee=hbFree()?0:Math.max(0,planValue(draft)-planValue(current));
   const tags=plan=>hbAllLevels(plan).flatMap(l=>l.furn.map(f=>f.item493).filter(Boolean)).sort();
   const tracked=JSON.stringify(tags(current))===JSON.stringify(tags(draft));
   const reviewed=JSON.stringify([homes[key],homes[dk]]);
+  const need=()=>site!==target?0:Math.max(target.plan?.ids?.length||0,state.people.filter(q=>q.getaway?.id===target.id).length);
+  const beds=hbBedCount(draft);
+  if(beds<need())b.append(el("small","","Keep "+need()+" sleeping spots for scheduled visitors."));
   const ok=passable(draft);
   if(!tracked)b.append(el("small","","Pack tracked furniture before replacing rooms."));
   if(!ok)b.append(el("small","","Keep a clear entrance and a route into each ground-floor room."));
   btn(nav,"Apply renovation · "+money(fee),()=>{
-   if(rentalActive(target)||!allowed()||!tracked||!ok||p.money<fee||!homes[dk])return;
+   if(beds<need()||rentalActive(target)||!allowed()||!tracked||!ok||p.money<fee||!homes[dk])return;
    if(reviewed!==JSON.stringify([homes[key],homes[dk]])){toast("The plan changed. Review it again.");revisit();return}
    if(!version("Before renovation"))return;p.money-=fee;
    write(key,homes[dk]);write(dk);save();design(p,site,target,back,0)
-  }).disabled=rentalActive(target)||!tracked||!ok||p.money<fee||!allowed();
+  }).disabled=beds<need()||rentalActive(target)||!tracked||!ok||p.money<fee||!allowed();
   btn(nav,"Discard draft",()=>{write(dk);save();design(p,site,target,back)})
  }
  b.append(el("h3","","Then & Now"));

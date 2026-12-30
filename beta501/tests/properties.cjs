@@ -270,7 +270,7 @@ await p.evaluate(()=>{
  const [a,b]=state.people;
  if(!b.tour||b.tour.groupId!==a.tour.groupId)throw Error("trip reload");
  if(Life.plannedPlace(a.tour,state.places,12)?.name!=="Bayside Park")throw Error("planned stop");
- a.tour.leg.sf=1;a.tour.leg.s=state.minutes-10;a.tour.leg.e=state.minutes+10;
+ const leg=a.tour.leg;leg.pts=[leg.a,[leg.a[0],leg.b[1]],leg.b];leg.cum=polyLen(leg.pts);a.tour.leg.s=state.minutes-10;a.tour.leg.e=state.minutes+10;
  if(tourLegStep(a)||a.tour.breakUntil!==state.minutes+15)throw Error("rest break");
  a.tour.stage=b.tour.stage="stay";
  a.lat=b.lat=a.tour.base.y;a.lng=b.lng=a.tour.base.x;
@@ -445,9 +445,11 @@ assert.match(await p.locator("dialog [role=status]").innerText(),/Classic offlin
 const checks=await p.evaluate(()=>{
  const test=Life.page("Theme test"),chosen=Life.btn(test,"Chosen",()=>{},true),normal=Life.btn(test,"Normal",()=>{},false);
  const lum=s=>s.match(/[0-9.]+/g).slice(0,3).map(n=>+n/255).reduce((a,n,i)=>a+[.2126,.7152,.0722][i]*(n<=.04045?n/12.92:((n+.055)/1.055)**2.4),0);
+ const off=Life.btn(test,"Disabled",()=>{},true);off.disabled=true;
  const results=[];
  for(const name of ["Vanilla","Midnight","Strawberry","Lavender","Ocean","Forest","Sunset","Classic"])for(const mode of ["light","dark","black"]){
   SET.theme=mode;SET.palette=name;applyTheme();const s=getComputedStyle(chosen);
+  if(getComputedStyle(off).backgroundColor===s.backgroundColor||getComputedStyle(off).cursor!=="not-allowed")throw Error("disabled "+name+" "+mode);
   const pair=[lum(s.color),lum(s.backgroundColor)].sort((a,b)=>a-b);
   if((pair[1]+.05)/(pair[0]+.05)<4.5||s.backgroundColor===getComputedStyle(normal).backgroundColor)results.push([name,mode,s.color,s.backgroundColor]);
  }
@@ -466,6 +468,23 @@ for(const [width,height] of [[360,800],[800,360],[768,1024],[1024,768]]){
  })
 }
 console.log("Neighborhood moves, read status, keyboard reaction, offline fallback, 24 color combinations and four large text layouts PASS");
+ await p.evaluate(()=>{
+  const a=state.people[0],key="test-paid",draft="draft-"+key;
+  a.unitKey=key;a.money=200;state.set.freeBuild=false;
+  const h={name:"Bay",owner:a.id,id:"bay",lat:40,lng:-75,units:[{key,name:"Suite",floor:1}]};
+  state.blocks492=[h];state.homes[key]=hbToJson(hbStarter());
+  state.homes[draft]=structuredClone(state.homes[key]);
+  state.homes[draft].i.push({t:"nightstand",x:9,y:7,u:888,r:0});
+  Life.apartments(a,h)
+ });
+ await tap("Design");
+ await p.evaluate(()=>{
+  const button=Array.from(document.querySelectorAll("dialog button")).find(b=>b.textContent.includes("Apply renovation"));
+  if(!button||button.disabled||!button.textContent.includes("$40"))throw Error("price "+button?.textContent);
+  button.click();button.click();
+  if(state.people[0].money!==160||state.homes["draft-test-paid"]||!state.homes["test-paid"].i.some(i=>i.u===888))throw Error("paid twice or missing furniture");
+ });
+ console.log("Paid apartment renovation and double click PASS");
  assert.deepEqual(errors,[]);console.log("PASS");
 }finally{await browser.close();srv.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

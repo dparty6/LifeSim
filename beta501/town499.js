@@ -8,12 +8,21 @@ function resumeTour(p,c,town,point,num){
  const base={x:t.lo,y:t.la,name:String(t.rn||t.dest||"Vacation")};
  const ap={x:t.dlo,y:t.dla,name:"Airport"},dp=[t.plo,t.pla];
  const back=t.st===6||road,returnTo=back?[p.home.lng,p.home.lat]:dp;
- const start=pos||([12,3,4,11].includes(t.st)?{lat:t.la,lng:t.lo}:t.st===2?{lat:t.pla,lng:t.plo}:p.home);
+ const start=pos||([12,3,4,11].includes(t.st)?{lat:t.la,lng:t.lo}:t.st===2?{lat:t.pla,lng:t.plo}:t.st===6&&point(t.dla,t.dlo)?{lat:t.dla,lng:t.dlo}:p.home);
  p.lat=start.lat;p.lng=start.lng;
  const origMode=MODES.find(m=>m.toUpperCase()===t.mode)||p.mode;
  const dest=String(t.dest||base.name),end=Math.max(now,t.lv)+trMins([base.x,base.y],returnTo)+Math.max(0,num(t.fm))+180;
  p.tripDest=dest;
- const tour=p.tour={stage,road:back,full:true,dest,base,ap,dp,t0:now,leaveAbs:t.lv,end,days:Math.max(1,Math.ceil((end-now)/1440)),origMode,origFuel:num(t.fuel,p.fuel),rental:!!t.rent,rk:String(t.rk||"park"),amuse:t.rk==="amuse"};
+ const tour=p.tour={stage,road,airportHome501:t.st===6,full:true,dest,base,ap,dp,t0:now,leaveAbs:t.lv,end,days:Math.max(1,Math.ceil((end-now)/1440)),origMode,origFuel:num(t.fuel,p.fuel),rental:!!t.rent,rk:String(t.rk||"park"),amuse:t.rk==="amuse"};
+ tour.flightMin=num(t.fm,0);
+ if(!road&&["ride","ride2","stay"].includes(stage))p.mode=stage==="stay"&&!tour.rental?"Walk":"Car";
+ if(stage==="stay"&&t.visitStop!=null&&Number.isFinite(t.visitEnd)&&Math.min(t.visitEnd,t.lv)>now){
+  const stop=town.places.find(z=>String(z.id)===String(t.visitStop));
+  if(stop){
+   tour.st={state:2,stop:stop.id,until:Math.min(t.visitEnd,t.lv),photos:0};
+   p.lng=stop.x;p.lat=stop.y;p.phase="shop";p.tourAct="Visiting "+stop.name
+  }
+ }
  if(stage==="ride"||stage==="ride2"){
   const from=[p.lng,p.lat],to=stage==="ride"?[base.x,base.y]:returnTo;
   tour.leg={a:from,b:to,s:now,e:now+trMins(from,to,p),w:now,rt:0,pts:null,sf:0}
@@ -93,14 +102,18 @@ function restoreStays(a,town,point){
      const pos=point(c.tourPos494?.lat,c.tourPos494?.lon)||leader;
      q.lat=pos.lat;q.lng=pos.lng;q.tripDest=leader.tripDest;
      q.tour={...structuredClone(main),origMode:q.mode,origFuel:q.fuel};
+     if(main.stage==="stay"&&main.st?.state===2&&!c.tour?.st){q.lat=leader.lat;q.lng=leader.lng;q.phase=leader.phase;q.tourAct=leader.tourAct}
+     if(!main.road&&main.stage==="stay")q.mode=leader.mode;
      q.trip=leader.trip?structuredClone(leader.trip):null;
      q.errand=leader.errand?structuredClone(leader.errand):null;
      if(main.stage==="stay"&&distM(q.lng,q.lat,main.base.x,main.base.y)>100&&c.tour?.st===494)q.tour.stage="ride";
      if(["ride","ride2"].includes(q.tour.stage)){
-      const from=[q.lng,q.lat],to=q.tour.stage==="ride"?[main.base.x,main.base.y]:main.road?[q.home.lng,q.home.lat]:main.dp;
+      const from=[q.lng,q.lat],to=q.tour.stage==="ride"?[main.base.x,main.base.y]:main.road||main.airportHome501?[q.home.lng,q.home.lat]:main.dp;
       q.tour.leg={a:from,b:to,s:town.minutes,e:town.minutes+trMins(from,to,q),w:town.minutes}
      }
     }
+    if(main.road&&leader.home&&q.home&&q!==leader&&!c.connected473?.drive494&&mDist(q.home,leader.home)<35&&mDist(q,leader)<35)
+     q.tour.driver501=leader.id;
     Object.assign(q.tour,{groupId:"import-"+id+"-"+main.end,party,animals,itinerary:{...itinerary},rest:!!plan?.rest495&&q.tour.stage==="ride",t0:Number.isFinite(plan?.start)?plan.start:main.t0})
    }
    continue
