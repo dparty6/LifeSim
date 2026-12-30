@@ -29,6 +29,48 @@ await p.evaluate(()=>{
  guest.home={lat:main.lat+.002,lng:main.lng+.003};
  state.pets=[{id:1,kind:"DOG",name:"Pip",owner:guest.id,hunger:1,happy:1,born:0}];
 });
+const originalView=p.viewportSize();
+for(const [width,height] of [[390,844],[844,390],[768,1024],[1024,768]]){
+ await p.setViewportSize({width,height});
+ await p.evaluate(()=>{
+  Life.close();state.speed=0;const c=state.people[0];select(c);CT.min=false;CT.tab="Status";renderCard()
+ });
+ const result=await p.evaluate(()=>{
+  const main=state.people[0],old=state.people,mode=main.mode,age=main.age,fav=main.fav,player=state.mainId,palette=SET.palette;
+  const labels=()=>Array.from(document.querySelectorAll(".androidDrop button"),b=>b.textContent);
+  const check=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify([a,b]))};
+  try{
+   let cases=0;
+   for(const classic of [false,true])for(const car of [false,true])for(const family of [false,true]){
+    SET.palette=classic?"Classic":"Vanilla";state.people=family?[main,{...main,id:922}]:[main];main.age=30;main.mode=car?"Car":"Walk";
+    main.fav=car;state.mainId=family?main.id:null;renderCard();
+    const section=document.querySelector(".cardTiles .section499");
+    section.click();
+    check(labels(),["Status","Explore · Pets, trips & more","Personality","Home","Schedule",...(car?["Car"]:[]),...(family?["Relationships"]:[])]);
+    section.click();
+    check(!!document.querySelector(".cardTiles [aria-label=Quick]"),!classic);
+    const actions=document.querySelector(".cardTiles button:last-child");actions.click();
+    check(labels(),["Menu size · "+["Compact","Normal","Large","Extra tall"][SET.panel||0],"Watch their day","Locate",following===main?"Stop following":"Follow","Open home",car?"Remove favorite":"Add favorite",family?"Clear main character":"Make main character","Plan trip","Customize","Delete"]);
+    const r=document.querySelector(".androidDrop").getBoundingClientRect();
+    if(r.left<0||r.top<0||r.right>innerWidth+1||r.bottom>innerHeight+1)throw Error("actions outside viewport");
+    actions.click();cases++
+   }
+   return cases
+  }finally{SET.palette=palette;state.people=old;state.mainId=player;main.mode=mode;main.age=age;main.fav=fav;renderCard()}
+ });
+ assert.equal(result,8);
+ const actions=p.locator(".cardTiles button:last-child");
+ await actions.focus();await p.keyboard.press("Enter");await p.keyboard.press("End");
+ assert.equal(await p.evaluate(()=>document.activeElement.textContent),"Delete");
+ await p.keyboard.press("Escape");
+ assert(await actions.evaluate(e=>e===document.activeElement));
+ const handle=p.getByRole("separator",{name:"Resize character details"});
+ await handle.focus();await p.keyboard.press("ArrowUp");
+ assert(Number(await handle.getAttribute("aria-valuenow"))>=82);
+ await p.evaluate(()=>select(null))
+}
+await p.setViewportSize(originalView);
+console.log("32 conditional character menu cases, keyboard focus and resize PASS");
 const tap=name=>p.locator('dialog').getByRole('button',{name,exact:true}).click({timeout:4000});
 await p.evaluate(()=>{
  Life.close();state.speed=0;

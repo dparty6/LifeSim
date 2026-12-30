@@ -25,6 +25,51 @@ function convert501(town){
  execFileSync(CONVERT_JAVA,['-cp',CONVERT_CP,'Test500',src,dst]);
  return JSON.parse(fs.readFileSync(dst,'utf8'))
 }
+if(process.env.PROBE501){
+ const d=process.env.PROBE501;
+ execFileSync(CONVERT_JAVA,["@args","StayProbe"],{cwd:d});
+ const stay=JSON.parse(fs.readFileSync(path.join(d,"stay-result.json"),"utf8"));
+ await p.evaluate(env=>{
+  const old=state,open=openHomeInside;
+  try{
+   state=CloudMenu.convert(env);
+   for(const person of state.people){
+    let entered=false;
+    openHomeInside=home=>{
+     if(home.homeName!=="Sunrise"||inHere(home).length!==2||state.pets.filter(pt=>atRetreat501(pt,home)).map(p=>p.id).join()!=="71")throw Error("guest or pet mismatch");
+     entered=true
+    };
+    Life.inside(person);
+    if(!entered)throw Error("no interior")
+   }
+   const host=state.people[0];host.lng-=.1;
+   if(inHere({retreatKey:state.retreats[0].key}).includes(host))throw Error("visitor still at home")
+  }finally{state=old;openHomeInside=open}
+ },stay);
+ console.log("Native and web Go inside, travelers and selected same-name pet PASS");
+  const split=JSON.parse(JSON.parse(fs.readFileSync(path.join(d,"fixture-split.json"),"utf8")).state);
+ execFileSync(CONVERT_JAVA,["@args","RailProbe"],{cwd:d});
+ const native=JSON.parse(fs.readFileSync(path.join(d,"preview.json"),"utf8"));
+ const edges=paths=>[...new Set(paths.flatMap(ps=>ps.slice(1).map((p,i)=>[p.join(","),ps[i].join(",")].sort().join("|"))))].sort();
+ const preview=await p.evaluate(town=>{
+  const old=state,build=BUILD.on,bx=BX,saveFn=save;
+  try{
+   save=()=>{};state=town;BUILD.on=true;BX={...BX,kind:"train",mode:"join",jundo:[]};bxReset();
+   const initial=JSON.stringify(railLines()),start=()=>previewSplit501(railLines()[0],1,[-75,40]);
+   if(!start()||JSON.stringify(railLines())!==initial)throw Error("mutating preview");
+   const draft=railGeo().features.map(f=>f.geometry.coordinates);
+   bxAct("cancelRail");
+   if(BX.preview||railGeo().features[1].geometry.coordinates[2][1]===40)throw Error("cancel");
+   start();railLines()[0].name="Changed";bxAct("confirmRail");
+   if(railLines()[0].name!=="Changed"||BX.preview)throw Error("stale");
+   start();bxAct("confirmRail");
+   if(JSON.stringify(railLines().map(l=>l.pts))!==JSON.stringify(draft))throw Error("committed path");
+   return draft
+  }finally{save=saveFn;state=old;BUILD.on=build;BX=bx;drawRail();buildUI()}
+ },split);
+ assert.deepEqual(edges(preview),edges(native));
+ console.log("Android and browser split preview, cancel, stale edit and confirm PASS")
+}
 const clocks=JSON.parse(execFileSync(CONVERT_JAVA,['-cp',CONVERT_CP,'ClockCheck501'],{maxBuffer:2000000}));
 const output=await p.evaluate(()=>{
  const result=[];
@@ -442,6 +487,9 @@ if(probe){
  const env=convert501(wide),saved=JSON.parse(env.state);
  assert.equal(saved.shared501,1);
  const [wideSave]=native(env,"ids");
+ execFileSync(CONVERT_JAVA,["@args","RouteProbe"],{cwd:probe});
+ console.log("Native dispatch wait, recovery, recall and hospital route PASS");
+
  const recovered=await p.evaluate(e=>CloudMenu.convert(e),wideSave);
  assert.equal(recovered.people[0].origin501,"5000000123");
  assert.equal(recovered.pets[0].paw.origin501,"6000000045");
