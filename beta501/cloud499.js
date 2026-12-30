@@ -16,7 +16,7 @@ const CloudMenu=(()=>{
   }
   if(!Array.isArray(a?.characters)||!a.characters.length)throw Error("This Android save has no playable characters.");
   const ids=new Set(),people=[],threads=[],homes={},places=[],pets=[],rels=[],messages=new Set();
-  const town={shared501:1,trackDraft501:a.trackDraft501,replay501:a.replay501,people,homes,places,threads,pets,rels,minutes:num(a.gameMinutes,480),speed:0,funds:num(a.funds),clockOff:num(a.clockOff,-5),clockSet:!!a.clockSet};
+  const town={name:String(a.district475?.town501||"Town").slice(0,48),shared501:1,trackDraft501:a.trackDraft501,replay501:a.replay501,people,homes,places,threads,pets,rels,minutes:num(a.gameMinutes,480),speed:0,funds:num(a.funds),clockOff:num(a.clockOff,-5),clockSet:!!a.clockSet};
   const layouts=decode(o.homes||"{}");
   function history(h,key){
    const versions=[];
@@ -217,7 +217,7 @@ const CloudMenu=(()=>{
   if(!o.web){
    const source=decode(o.state), residents=source.characters||[], calls=source.incidents||[];
    const warnings=[
-    [residents.filter(c=>c.tour||c.vacation||c.trip).length,"active trips to check for route or arrival changes"],
+    [residents.filter(c=>c.tour||c.vacation||c.trip||c.away>town.minutes||c.connected473?.trip485).length,"active trips to check for route or arrival changes"],
     [Math.max(0,calls.length-town.importCalls.length),"calls omitted or already closed"],
     [town.importCalls.filter(c=>!c.resp?.length).length,"calls awaiting dispatch"],
     [town.importCalls.reduce((n,c)=>n+c.resp.filter(r=>r.rigId<0).length,0),"responders without a matched vehicle"],
@@ -306,7 +306,7 @@ const CloudMenu=(()=>{
   const writes=chunks.map((s,i)=>({update:{name:name+"c"+i,fields:{d:{stringValue:s}}}}));
   writes.push({currentDocument:old?{updateTime:old.updateTime}:{exists:false},update:{name,fields:{
     updatedAt:{integerValue:String(Date.now())},n:{integerValue:String(chunks.length)},device:{stringValue:"Web"},
-    preview:{stringValue:[String(state.name||"Town").slice(0,48),dateText(state.minutes),clockText(state.minutes),state.people.find(p=>p.id===state.mainId)?.name||"No main character",state.people.length+" people",(state.pets||[]).length+" pets",(state.places||[]).length+" places"].join(" · ")}
+    preview:{stringValue:[String(state.name||"Town").slice(0,48),dateText(state.minutes),clockText(state.minutes),state.people.find(p=>p.id===state.mainId)?.name||"No main character",state.people.length+" people",(state.pets||[]).length+" pets",(state.places||[]).length+" places",state.people.some(p=>p.getaway||p.tour||p.run499||p.trip)?"Check travel routes and arrival times":"",state.importCalls?.length?"Check vehicle assignments":"",state.rail?.lines?.length?"Finish existing track edits on web":""].filter(Boolean).join(" · ")}
   }}});
   const result=await api(":commit",uid,{writes});
   return result.writeResults?.at(-1)?.updateTime;

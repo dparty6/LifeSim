@@ -26,9 +26,9 @@ function convert501(town){
  return JSON.parse(fs.readFileSync(dst,'utf8'))
 }
 const home={lat:40,lng:-75},fixture={trackDraft501:{mode:"track",pins:[[-75,40],[-75,40.01]]},minutes:1600,mainId:1,people:[
- {home,id:1,name:"Sam",lat:40.01,lng:-75.01,money:432,travelPhotos:[{at:1200,label:"Picnic",place:"Park",faces:[{name:"Sam",look:{hairStyle:7,glasses:true}}]}],origin501:"5000000123",bm:9,bd:13,social:27,hygiene:45,venueCounts:{park:5},items:["art:Sun, moon","kite","kite"],xp:{ART:99},garage501:[{model:"SEDAN"}],familyIds:[2],dayPlans:{3:[{s:480,k:"WORK"}]},shift:2},
+ {home,id:1,name:"Sam",lat:40.01,lng:-75.01,money:432,travelPhotos:[{at:1200,label:"Picnic",place:"Park",faces:[{name:"Sam",look:{hairStyle:7,glasses:true}}]}],origin501:"5000000123",bm:9,bd:13,social:27,hygiene:45,venueCounts:{park:5},items:["art:Sun, moon","kite","kite"],xp:{ART:99},garage501:[{model:"SEDAN"}],familyIds:[2],sched:[{s:0,k:"SLEEP",d:1},{s:1320,k:"SLEEP",d:3},{s:800,k:"WORK",d:2}],dayPlans:{3:[{s:480,k:"WORK",b:"park"}]},shift:2},
  {home,id:2,name:"Alex",lat:40,lng:-75,money:100,carOwner:1}],
- pets:[{id:71,name:"Flo",kind:"DOG",owner:1,hunger:.73,paw:{look:{fur:2}}}],
+ pets:[{id:71,name:"Flo",kind:"DOG",owner:1,hunger:.73,happy:.61,born:9,paw:{look:{fur:2},water:67,trail:[{t:1120,why:"Feed pet"}]}}],
  threads:[{ids:[1,2],log:[{text:"Back soon",at:1500,by:1,react:{2:"Heart"}}]}],
  cal:[{start:2000,title:"Lunch",pid:1,weekly:true}],vacs:[{charId:2,startAbs:3900,dest:"the beach",days:2,cost:99}],
  disp:{rigs:[{id:8,type:"ENGINE",st:"Firehouse"}],calls:[{kind:"CAT_TREE",id:4,x:-75,y:40,start:1580,state:1,stage:0,work:3,resp:[{pid:1,rigId:8,svc:"FIRE",stage:2,cx:-75.01,cy:40.01}]}]},
@@ -80,6 +80,11 @@ for(let i=0;i<2;i++){
  assert.deepEqual(town.rail.lines.map(({id,pts,stops})=>({id,pts,stops})),fixture.rail.lines.map(({id,pts,stops})=>({id,pts,stops})));
  assert.equal(town.busLines[0].id,"bus-alpha");assert.deepEqual(town.busLines[0].pts,fixture.busLines[0].pts);
  assert.deepEqual(town.busLines[0].stops.map(s=>s.id),["north","south"]);
+ assert.deepEqual(town.pets[0],fixture.pets[0]);
+ assert.equal(s.shift,2);assert.equal(s.dayPlans[3][0].b,"park");
+ assert.equal(s.garage501[0].model,"SEDAN");assert.equal(town.people[1].items?.length||0,0);
+ const schedule=await p.evaluate(person=>[0,1,2,3,7].map(day=>itemsForDay(person,day).map(q=>[q.s,q.k])),s);
+ assert.deepEqual(schedule,[[[0,"SLEEP"],[420,"HOME"],[1320,"SLEEP"]],[[420,"HOME"],[800,"WORK"],[1320,"SLEEP"]],[[0,"HOME"]],[[480,"WORK"]],[[0,"SLEEP"],[420,"HOME"],[1320,"SLEEP"]]]);
  assert.equal(town.minutes,1600);assert.equal(s.money,432);
  assert.deepEqual([s.origin501,s.bm,s.bd,s.social,s.hygiene,s.venueCounts.park],["5000000123",9,13,27,45,5]);
  assert.equal(town.importCalls[0].resp[0].rigId,8);
@@ -100,6 +105,28 @@ const discharged=convert501({...town,minutes:1660}),records=JSON.parse(discharge
 assert.equal(records.p.length,0);assert.equal(records.past501.length,2);
 assert.equal(JSON.parse(discharged.state).characters[0].money,432);
 console.log("Read receipts, pins, mute, duplicate sends, album subjects, discharge boundary, repeat import and UTF-8 history PASS");
+let apartment=structuredClone(fixture);
+apartment.name="Harbor";apartment.people[0].unitKey="unit-bay";
+const upper={v:2,r:[{t:1,a:2,b:2,c:8,d:8,f:0,k:0,x:[[8,2,10,5]],wall487:3}],i:[{t:"bed_s",x:3,y:3,r:0,u:9,item493:"unique",finish493:321}],s:[{c:1,u:9,k:0}]};
+const lower={v:2,r:[{t:1,a:2,b:2,c:8,d:8,f:0,k:0}],i:[{t:"stairs",x:2,y:2,u:1,r:0}],L:{1:upper}};
+apartment.homes={"unit-bay":lower,"draft-unit-bay":structuredClone(lower)};
+apartment.homes["draft-unit-bay"].L[1].r[0].f=2;
+apartment.blocks492=[{name:"Harbor",id:"block",lat:40,lng:-75,owner:1,units:[{key:"unit-bay",name:"Bay",floor:2,notes:{"1/0":"Window seat"},versions:[{data:lower,at:1111,label:"Original",notes:{"1/0":"First night"}}]}]}];
+for(let i=0;i<2;i++){
+ const copy=convert501(apartment);
+ apartment=await p.evaluate(env=>CloudMenu.convert(env),copy);
+ assert.equal(apartment.name,"Harbor");
+ const unit=apartment.blocks492[0].units[0];
+ assert.equal(unit.notes["1/0"],"Window seat");
+ assert.equal(unit.versions[0].notes["1/0"],"First night");
+ assert.equal(apartment.people[0].unitKey,"unit-bay");assert.equal(apartment.people[0].money,432);
+ assert.equal(apartment.homes["draft-unit-bay"].L[1].r[0].f,2);
+ assert.equal(apartment.homes["unit-bay"].L[1].r[0].f,0);
+ const edited=await p.evaluate(raw=>hbToJson(hbFromJson(raw)),apartment.homes["unit-bay"].L[1]);
+ assert.deepEqual(edited.s,upper.s);assert.equal(edited.i[0].item493,"unique");assert.equal(edited.i[0].finish493,321);
+ assert.equal(edited.r[0].wall487,3);assert.deepEqual(edited.r[0].x,upper.r[0].x);
+}
+console.log("Apartment draft, floor notes, bed assignment, walls and furniture identity PASS");
 const holiday=structuredClone(fixture);
 delete holiday.disp;delete holiday.vacs;
 holiday.retreats=[{id:"cottage20",name:"Sunrise",key:"vac-cottage20",owner:1,lng:-74,lat:41,price:1200,"Pet supplies":2}];
@@ -192,6 +219,23 @@ await p.evaluate(()=>{
    const bar=el.querySelector("input");bar.value=bar.max;bar.oninput();
    if(!el.querySelector("h4").textContent.includes(last))throw Error("replay "+mode);
   }
+  state.minutes=1560;
+  state.pets=[{id:1,name:"Pip",owner:1,walking:true},{id:2,name:"Pip",owner:1}];
+  const walker=state.people[1];
+  walker.run499={name:"Dog walking",dogJob:true,index:0,pet:1,stops:[{},{},{}]};
+  const last=id=>state.replay501.rows.filter(r=>r[1]===id).at(-1);
+  Replay501.record();
+  if(last("a1")[3]!=="At home")throw Error("dog left before pickup");
+  walker.run499.index=1;state.minutes+=5;Replay501.record();
+  if(last("a1")[3]!=="With Pat"||last("a1")[4]!==41||last("a2")[4]!==40||last("p2")[6]!=="Activity · Dog walking")throw Error("wrong walker or pet");
+  walker.run499.index=3;state.minutes+=5;Replay501.record();
+  if(last("a1")[3]!=="At home"||last("a1")[4]!==40)throw Error("dog stayed after dropoff");
+  state.people[0].getaway={id:7,phase:"stay",pets:[2]};state.minutes+=5;Replay501.record();
+  if(last("a2")[3]!=="With Sam")throw Error("vacation pet");
+  state.people[2].tour={gt:{delay501:20,fs:1605}};state.minutes+=5;Replay501.record();
+  if(last("p3")[6]!=="Flight delayed by 20 minutes")throw Error("delay reason");
+  state.minutes=1610;Replay501.record();
+  if(last("p3")[6].includes("delayed"))throw Error("stale reason");
  }finally{state=saved;VEH.splice(0,VEH.length,...vehicles)}
 });
 assert.deepEqual(errors,[]);console.log("Paired converter and replay PASS");

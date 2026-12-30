@@ -2,8 +2,11 @@
 
 Starting with Beta 0.500, plan each shared feature or fix for Android and web in the same release. Check both implementations and record any platform differences before publishing.
 
-## Beta 0.501 · Same Town, Same Day · Android build 501 and web revision 20
+## Beta 0.501 · Same Town, Same Day · Android build 501 and web revision 21
 
+- Room previews support matching irregular outlines and stair openings across floors. Tracked pieces need to be packed before replacement. Floor notes, paint and furniture IDs carry across imports.
+- Weekly routines now handle empty days and overnight sleep like Android. A custom day still takes priority.
+- Replay follows the walker who collected a dog and shows recorded activity details. Cloud previews carry more travel and dispatch information.
 - Owner trips keep nearby household passengers together. Guests from another home make their own way. Missing road connections can put a drive on hold.
 - Transfers keep separate same-minute messages, read receipts, album subjects and recent hospital discharges. Plan history retains up to 12 versions within 256 KiB.
 - Updated menu contrast, keyboard controls and explanations of offline texting options.
