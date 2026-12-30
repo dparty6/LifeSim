@@ -10,6 +10,7 @@ const CloudMenu=(()=>{
  function convert(o){
   if(!o||o.app!=="lifesim")throw Error("Select a LifeSim backup.");
   const a=decode(o.state);
+  if(a?.shared501!=null&&a.shared501!==1)throw Error("Unsupported shared save version. Update LifeSim before importing.");
   if(o.web===1){
    if(!a||!Array.isArray(a.people)||!Number.isFinite(a.minutes)||a.people.some(p=>!p||!point(p.lat,p.lng)))throw Error("Invalid web town.");
    delete a.syncId500;return a;
@@ -43,6 +44,12 @@ const CloudMenu=(()=>{
     mode:MODES.find(m=>m.toUpperCase()===c.mode)||"Walk",traits:String(c.traits||"").split(",").filter(k=>TRAITS.some(t=>t[0]===k)),coffee:!!c.coffee};
    const pos=c.here501||c.tourPos494||c.connected473?.livePos;
    if(pos&&point(pos.lat,pos.lon))Object.assign(p,point(pos.lat,pos.lon));
+   const commands=c.connected473?.commands;
+   if(Array.isArray(commands)&&commands.length&&commands.length<=12&&commands.every(j=>
+     j?.mode==="CAR"&&typeof j.name==="string"&&point(j.lat,j.lon)&&Number.isFinite(j.duration)&&
+     Object.keys(j).every(k=>["name","lat","lon","mode","duration","until"].includes(k)))){
+    p.driveQueue501=commands.map(j=>({...j}))
+   }
    p.xp=Object.fromEntries("COOKING FITNESS MUSIC READING GARDENING ART VIDEOGAMES CYCLING RUNNING BAKING FISHING WRITING PHOTOGRAPHY CRAFTS".split(" ").map((k,i)=>[k,Math.max(0,num(+String(c.xp||"").split(",")[i]))]));
    p.items=Array.isArray(c.items501)?c.items501.filter(v=>typeof v==="string"):String(c.items||"").split(",").filter(Boolean);
    if(Array.isArray(c.connected473?.album485))p.travelPhotos=c.connected473.album485.slice(-36).reverse().filter(photo=>Array.isArray(photo?.faces)).map(photo=>{
@@ -133,7 +140,7 @@ const CloudMenu=(()=>{
   town.set={palette:SET.palette,theme:SET.theme,h24:SET.h24,...town.set};
   TownSlots.write(saveSnapshot());await TownSlots.flush();
   await TownSlots.install(n,JSON.stringify(town));
-  localStorage.setItem("lifesim-preview501-slot",String(n));
+  localStorage.setItem("lifesim-slot",String(n));
   try{sessionStorage.setItem("loadedCopy",String(n))}catch{}
   const url=new URL(location.href);url.searchParams.delete("cloud");url.searchParams.set("town",String(n));
   resetting=true;location.replace(url.href);
@@ -316,7 +323,7 @@ const CloudMenu=(()=>{
   const result=await api(":commit",uid,{writes});
   return result.writeResults?.at(-1)?.updateTime;
  }
- const autoKey="life-preview501-auto-"+SLOT;
+ const autoKey="life-auto500-"+SLOT;
  let active=false,last=0;
  function policy(){
   try{return JSON.parse(localStorage.getItem(autoKey))}catch{return null}
@@ -373,7 +380,7 @@ const CloudMenu=(()=>{
     try{
      save();await TownSlots.flush();
      if(!localStorage.getItem(slotKey(n)))throw Error("Slot no longer available.");
-     localStorage.setItem("lifesim-preview501-slot",String(n));resetting=true;location.reload()
+     localStorage.setItem("lifesim-slot",String(n));resetting=true;location.reload()
     }catch(e){resetting=false;status.textContent=e.message}
    });
   }
@@ -399,7 +406,7 @@ const CloudMenu=(()=>{
    return;
   }
   const uid=user.uid;
-  b.append(el("small","","Separate preview saves · Cloud slots are shared with the main site. Playing preview slot "+SLOT+" · "+state.people.length+" people. Load & play opens a separate copy. Your current town stays saved."));
+  b.append(el("small","","Currently playing web slot "+SLOT+" · "+state.people.length+" people. Load & play opens a separate copy. Your current town stays saved."));
   btn(actions,"Sign out",()=>run(async()=>{await lib.signOut(auth);localStorage.removeItem(autoKey);localStorage.removeItem(autoKey+"-conflict");user=null;if(b.isConnected)open()}));
   status.textContent=user.email;
   const enableAuto=autoControls(b,uid,status,run);

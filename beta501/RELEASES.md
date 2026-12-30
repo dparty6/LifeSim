@@ -2,7 +2,12 @@
 
 Starting with Beta 0.500, plan each shared feature or fix for Android and web in the same release. Check both implementations and record any platform differences before publishing.
 
-## Beta 0.501 · Same Town, Same Day · Android build 501 and web revision 24
+## Beta 0.501 · Same Town, Same Day · Android build 501 and web revision 25
+
+- Bus and train trips check departure times on arrival at the stop. One same-mode transfer is supported. A missed departure rolls forward and the rider pays once.
+- Solo car commands with plain stops resume from the driver's saved position. Roads are recalculated locally. Android can resume matching web track edits. Shared junctions and changed lines need review.
+- Cars yield at visible wildlife and pedestrian crossings. Ocean edges follow the tide cycle.
+- Shared save checks now cover a fictional vacation party after one game hour in both engines. Physical phone and tablet checks are still pending.
 
 - Open Departures in vehicle settings for train, bus and ferry times, platforms and connecting services. Direction, operating hours, vehicle counts and custom colors travel with supported lines.
 - Emergency crews keep their incident, vehicle and route progress through transfers. Disconnected roads trigger a retry.

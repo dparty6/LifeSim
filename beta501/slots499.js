@@ -1,13 +1,13 @@
 // Keep existing small towns in localStorage. Large towns use an IndexedDB record
 // with a small per-slot pointer. Commit the record before publishing the pointer.
 const TownSlots=(()=>{
- const active=Number(localStorage.getItem("lifesim-preview501-slot"))||1;
- const key=n=>"lifesim-preview501-v1"+(n===1?"":"-s"+n);
+ const active=Number(localStorage.getItem("lifesim-slot"))||1;
+ const key=n=>"lifesim-web-test-v1"+(n===1?"":"-s"+n);
  const prefix="town-db:",source=localStorage.getItem(key(active));
  let expected=source,pointer=source?.startsWith(prefix)?source:null,initial,db,latest,pending;
  async function access(id,value){
   db??=await new Promise((resolve,reject)=>{
-   const req=indexedDB.open("lifesim-preview501-towns",1);
+   const req=indexedDB.open("lifesim-towns",1);
    req.onupgradeneeded=()=>req.result.createObjectStore("towns");
    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
   });
@@ -57,7 +57,7 @@ const TownSlots=(()=>{
   for(const name of ["web499","town499","cloud499"]){
    await new Promise((resolve,reject)=>{
     const el=document.createElement("script");el.onload=resolve;el.onerror=reject;
-    el.src="./"+name+".js?rev=22";document.body.append(el);
+    el.src="./"+name+".js?rev=25";document.body.append(el);
    });
   }
  }
@@ -68,7 +68,7 @@ TownSlots.start().catch(()=>{
  panel.textContent="LifeSim couldn’t open web slot "+TownSlots.active+". Retry loading or switch slots. Your saved copy has not been reset.";
  for(const n of [1,2,3]){
   const b=document.createElement("button");b.textContent=n===TownSlots.active?"Retry":"Open slot "+n;
-  b.onclick=()=>{localStorage.setItem("lifesim-preview501-slot",String(n));location.reload()};
+  b.onclick=()=>{localStorage.setItem("lifesim-slot",String(n));location.reload()};
   panel.append(b);
  }
  document.body.append(panel);panel.showModal();

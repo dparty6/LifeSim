@@ -179,7 +179,7 @@ input,select,textarea{background:var(--row);color:var(--fg);border:1px solid var
 #buildp{background:var(--bg)!important;left:8px!important;right:8px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;border-radius:16px!important;padding:12px!important;font-size:14px!important;box-shadow:0 4px 18px rgba(0,0,0,.45)}.brow{display:flex;gap:6px;align-items:center;margin-bottom:6px}.bscroll{overflow-x:auto;scrollbar-width:none}.bttl{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:500}.bdone{background:none;border:0;color:var(--acc);font-size:16px;font-weight:600;padding:8px 10px}.bchip{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:15px}.bchip.on{background:var(--card)}.bbt{flex:none;height:40px;padding:0 22px;border-radius:20px;border:0;background:var(--acc);color:var(--onacc);font-size:15px;font-weight:600}.bbt:disabled{background:color-mix(in srgb,var(--fg) 12%,transparent);color:color-mix(in srgb,var(--fg) 38%,transparent)}.bbo{flex:none;height:40px;padding:0 20px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--acc);font-size:15px}.bbo:disabled{opacity:.4}.bhint{font-size:13px;margin-top:4px;line-height:1.35}
 #buildb{position:absolute;left:10px;bottom:92px;z-index:7;width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center}#sigp,#buildp{position:absolute;left:10px;right:10px;bottom:160px;z-index:9;background:var(--card);color:var(--fg);border-radius:14px;padding:10px;font-size:13px;display:none}.veh{will-change:transform}
 .callmk{position:relative;width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid #e53935;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}.callpulse{position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(229,57,53,.6);animation:cpulse 1.2s infinite}@keyframes cpulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.4);opacity:0}}
-</style><link rel="stylesheet" href="./web499.css?rev=24">
+</style><link rel="stylesheet" href="./web499.css?rev=25">
 </head><body>
 <div id="map"></div>
 <div id="top">
@@ -7022,8 +7022,11 @@ function needsDrain(p,sim){          // Android tickNeeds: hunger, energy and fu
 function personTick(p,dt,el){
   window.School501?.clear(p);
   if(p.resp){p.phase="RESPOND";return}
-  if(window.LifeUI&&LifeUI.move(p,dt))return;
-  if(window.School501?.move(p,dt)){if(el)el.style.opacity=1;return}
+  if(p.trip?.service501){
+    if(el)el.style.visibility="";
+    if(Transit501.advance(p,dt))return
+  }else if(window.LifeUI&&LifeUI.move(p,dt))return;
+  if(!p.trip&&window.School501?.move(p,dt)){if(el)el.style.opacity=1;return}
   if(p.tour?.stage==="toap"&&!p.errand&&p.doing!=="air"){
    const ap=p.tour.ap;p.errand={kind:"air",x:ap.x,y:ap.y,name:ap.name};p.route=routeXY(p,ap.x,ap.y);p.ri=0
   }
@@ -8375,9 +8378,14 @@ function tripDlg(p){
       Array.prototype.forEach.call(b.querySelectorAll("[data-tm]"),function(x){x.onclick=function(){mode=x.getAttribute("data-tm");draw()}});
       Array.prototype.forEach.call(b.querySelectorAll("[data-fd]"),function(x){x.onclick=function(){tripDlg.days=+x.getAttribute("data-fd");draw()}});
       Array.prototype.forEach.call(b.querySelectorAll("[data-ride]"),function(x){x.onclick=function(){
-        var q=state.places.filter(function(z){return z.id===x.getAttribute("data-ride")})[0],fare=p.pass500>state.minutes?0:mode==="bus"?3:8,st=nearestStop(p,mode==="bus"?"BUS_STOP":"TRAIN_STATION");
-        var d=distM(st.q.x,st.q.y,q.x,q.y),mins=Math.max(6,Math.round(d/(mode==="bus"?350:700))+5);
-        p.money-=fare;startTrip(p,state.minutes+mins,q.x,q.y,"arrived at "+q.name+" by "+mode);toast(p.name+" boards the "+mode+" ("+mins+" min)");close();
+        var q=state.places.filter(function(z){return String(z.id)===x.getAttribute("data-ride")})[0],fare=p.pass500>state.minutes?0:mode==="bus"?3:8,st=nearestStop(p,mode==="bus"?"BUS_STOP":"TRAIN_STATION");
+        if(!st||st.d>900||!q||p.trip||p.resp||p.money<fare)return toast("Check the departure stop and fare.");
+        trainsRebuild();busesRebuild();
+        const legs=Transit501.journey(mode,st.q.id,q.id,state.minutes+st.d/84);
+        if(!legs)return toast("No scheduled connection. Check Departures in Settings.");
+        p.trip={until:legs.at(-1).at,lng:q.x,lat:q.y,msg:"arrived at "+q.name+" by "+mode,
+          service501:{kind:mode,from:st.q.id,to:q.id,x:st.q.x,y:st.q.y,stop:st.q.name,fare,status:"Heading to "+st.q.name}};
+        p.route=p.errand=p.doing=null;select(null);save();toast(legs.map(l=>l.name+" · "+clockText(l.dep)).join(" → "));close();
       }});
       Array.prototype.forEach.call(b.querySelectorAll("[data-fl]"),function(x){x.onclick=function(){
         var w=WORLDAP.filter(function(z){return z[1]===x.getAttribute("data-fl")})[0],ap=nearestStop(p,"AIRPORT"),days=tripDlg.days||3,km=distM(ap.q.x,ap.q.y,w[3],w[2])/1000,cost=Math.round(150+km*.08+days*90);
@@ -9217,13 +9225,13 @@ function busesRebuild(){
     var a=r[i],b=r[(i+1)%r.length];
     var seg=vehRoute(a.x,a.y,b.x,b.y,600);
     if(!seg){ok=false;break}
-    stops.push(pts.length);
+    stops.push(Math.max(0,pts.length-1));
     pts=pts.concat(i===0?seg:seg.slice(1));
   }
   if(!ok){BUSRETRY=Date.now()+4000;return}       // roads still downloading: buses appear once the streets are ready
   BUSSIG=sig;vehKill(function(v){return v.kind==="bus"});
   var cum=polyLen(pts);
-  for(var k=0;k<2;k++){var v=vehMake("bus","bus",34);v.line={pts:pts,stops:stops};v.cum=cum;v.d=cum[cum.length-1]*(k?.5:0);v.dir=1;v.loop=true;v.wait=0;v.speed=160;VEH.push(v)}
+  Transit501.build({name:"Local loop",pts,stopIdx:stops.concat(pts.length-1),stops:r.concat(r[0]),service501:{direction:1},fleet501:2},"bus",0)
 }
 function vehTick(sim,dt){
   if(!map)return;
@@ -10482,10 +10490,11 @@ function sigLimit(p,x,y,left){        // how far this car may go along its next 
   return left;
 }
 function stepSig(p,x,y,left){
-  if(!sigOn()||p.resp||!sigS().list.length)return stepToward(p,x,y,left);
+  const signals=sigOn()&&sigS().list.length;
+  if(p.resp||(!signals&&!Nature501.crossing))return stepToward(p,x,y,left);
   var ok=false;try{ok=drives(p)}catch(e){}
   if(!ok)return stepToward(p,x,y,left);
-  var lim=sigLimit(p,x,y,left);
+  var lim=Nature501.limit(p,x,y,signals?sigLimit(p,x,y,left):left);
   if(lim>=left)return stepToward(p,x,y,left);
   p.sigAt=performance.now();stepToward(p,x,y,Math.max(0,lim));return -1;
 }
@@ -10827,5 +10836,5 @@ document.addEventListener("visibilitychange",function(){if(document.hidden)save(
 new MutationObserver(function(){var s=m.textContent;if(!s){m.style.display="none";return}
 if(typeof SET!=="undefined"&&SET.pop===false){m.style.display="none";return}
 m.style.display="block";clearTimeout(t);t=setTimeout(function(){m.style.display="none"},Math.min(12000,3500+s.length*45))}).observe(m,{childList:true,characterData:true,subtree:true});
-m.onclick=function(){m.style.display="none"}})();</script><script src="./nature501.js?rev=24"></script><script src="./transit501.js?rev=24"></script><script src="./school501.js?rev=24"></script><script src="./replay501.js?rev=24"></script><script src="./slots499.js?rev=24"></script>
+m.onclick=function(){m.style.display="none"}})();</script><script src="./nature501.js?rev=25"></script><script src="./transit501.js?rev=25"></script><script src="./school501.js?rev=25"></script><script src="./replay501.js?rev=25"></script><script src="./slots499.js?rev=25"></script>
 </body></html>
